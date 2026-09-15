@@ -3580,6 +3580,10 @@
   "@alreadyConnected": {},
   "requestMoreInfo": "Request more info",
   "@requestMoreInfo": {},
+  "messageAction": "Message",
+  "@messageAction": {
+    "description": "Caption under the start-chat (Chat_start) button"
+  },
   "noIncomingRequests": "No incoming contact requests",
   "@noIncomingRequests": {},
   "noOutgoingRequests": "No outgoing contact requests",

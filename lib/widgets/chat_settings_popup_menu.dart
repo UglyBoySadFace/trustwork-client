@@ -9,6 +9,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/groups/leave_group_action.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'matrix.dart';
 
 enum ChatPopupMenuActions { details, mute, unmute, emote, leave, search }
@@ -51,6 +52,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
       children: [
         const SizedBox.shrink(),
         PopupMenuButton<ChatPopupMenuActions>(
+          icon: const TwIcon(TwIcons.dotsVertical),
           useRootNavigator: true,
           onSelected: (choice) async {
             switch (choice) {
@@ -104,7 +106,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                 value: ChatPopupMenuActions.details,
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline_rounded),
+                    const TwIcon(TwIcons.informationCircle),
                     const SizedBox(width: 12),
                     Text(L10n.of(context).chatDetails),
                   ],

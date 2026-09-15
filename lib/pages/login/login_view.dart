@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/widgets/layouts/login_scaffold.dart';
+import 'package:fluffychat/widgets/trustwork/trustwork_logo_and_name.dart';
 import 'login.dart';
 
 class LoginView extends StatelessWidget {
@@ -35,7 +36,10 @@ class LoginView extends StatelessWidget {
               children: <Widget>[
                 Hero(
                   tag: 'info-logo',
-                  child: Image.asset('assets/banner_transparent.png'),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32),
+                    child: Center(child: TrustworkLogoAndName(scale: 2)),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Padding(

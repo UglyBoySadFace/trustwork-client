@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_svg/flutter_svg.dart';
 
+export 'package:fluffychat/widgets/trustwork/tw_icons.dart';
+
 /// A reference to a Trustwork SVG icon in `assets/icons/`.
 @immutable
 class TwIconData {
@@ -9,10 +11,6 @@ class TwIconData {
 
   const TwIconData(this.assetPath);
 }
-
-/// Catalogue of exported Figma icons. Filled by plan 02, e.g.
-/// `static const call = TwIconData('assets/icons/call.svg');`.
-abstract final class TwIcons {}
 
 /// Renders a [TwIconData] tinted with [color] (defaults to the ambient
 /// [IconTheme] colour), mirroring the [Icon] API.

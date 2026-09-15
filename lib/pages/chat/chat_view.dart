@@ -20,6 +20,7 @@ import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/widgets/chat_settings_popup_menu.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'package:fluffychat/widgets/unread_rooms_badge.dart';
 import '../../utils/stream_extension.dart';
 import 'chat_emoji_picker.dart';
@@ -150,7 +151,7 @@ class ChatView extends StatelessWidget {
                 )))
           IconButton(
             onPressed: controller.onPhoneButtonTap,
-            icon: const Icon(Icons.call_outlined),
+            icon: const TwIcon(TwIcons.call),
             tooltip: L10n.of(context).placeCall,
           ),
         EncryptionButton(controller.room),
@@ -374,8 +375,9 @@ class ChatView extends StatelessWidget {
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          L10n.of(context)
-                                              .pendingGroupInviteBanner,
+                                          L10n.of(
+                                            context,
+                                          ).pendingGroupInviteBanner,
                                         ),
                                       ),
                                       const SizedBox(width: 12),
@@ -409,9 +411,10 @@ class ChatView extends StatelessWidget {
                                       const SizedBox(
                                         width: 16,
                                         height: 16,
-                                        child: CircularProgressIndicator.adaptive(
-                                          strokeWidth: 2,
-                                        ),
+                                        child:
+                                            CircularProgressIndicator.adaptive(
+                                              strokeWidth: 2,
+                                            ),
                                       ),
                                       const SizedBox(width: 12),
                                       Text(L10n.of(context).loadingPleaseWait),

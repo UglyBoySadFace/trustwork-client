@@ -24,7 +24,7 @@ class SettingsSwitchListTileState extends State<SettingsSwitchListTile> {
   @override
   Widget build(BuildContext context) {
     final subtitle = widget.subtitle;
-    return SwitchListTile.adaptive(
+    return SwitchListTile(
       value: widget.setting.value,
       title: Text(widget.title),
       subtitle: subtitle == null ? null : Text(subtitle),

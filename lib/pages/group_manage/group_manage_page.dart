@@ -11,6 +11,7 @@ import 'package:fluffychat/utils/groups/groups_service.dart';
 import 'package:fluffychat/utils/groups/leave_group_action.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 
 /// Member management for a Trustwork group: member list with names from the
 /// middleware (Matrix profiles are blank), admin add/remove actions, and a
@@ -56,9 +57,7 @@ class _GroupManagePageState extends State<GroupManagePage> {
     final groupId = _groupId;
     if (groupId == null) return;
     try {
-      final result = await TrustworkApiService.instance.getGroupDetail(
-        groupId,
-      );
+      final result = await TrustworkApiService.instance.getGroupDetail(groupId);
       if (!mounted) return;
       var suggestions = <MemberSuggestion>[];
       if (result.admin.matrixUserId == Matrix.of(context).client.userID) {
@@ -66,9 +65,7 @@ class _GroupManagePageState extends State<GroupManagePage> {
           final fetched = await TrustworkApiService.instance.listSuggestions(
             groupId,
           );
-          suggestions = fetched
-              .where((s) => s.status == 'pending')
-              .toList();
+          suggestions = fetched.where((s) => s.status == 'pending').toList();
         } on DioException catch (_) {
           // Suggestions are secondary — don't block the member list on them.
         }
@@ -148,9 +145,7 @@ class _GroupManagePageState extends State<GroupManagePage> {
         .whereType<String>()
         .toSet();
     final candidates =
-        Matrix.of(context)
-            .contactsCache
-            .entries
+        Matrix.of(context).contactsCache.entries
             .where((c) => !memberIds.contains(c.key))
             .toList()
           ..sort((a, b) => a.value.compareTo(b.value));
@@ -211,9 +206,7 @@ class _GroupManagePageState extends State<GroupManagePage> {
         .whereType<String>()
         .toSet();
     final candidates =
-        Matrix.of(context)
-            .contactsCache
-            .entries
+        Matrix.of(context).contactsCache.entries
             .where((c) => !memberIds.contains(c.key))
             .toList()
           ..sort((a, b) => a.value.compareTo(b.value));
@@ -280,9 +273,7 @@ class _GroupManagePageState extends State<GroupManagePage> {
                       ),
                       if (sheetError != null)
                         Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16.0,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
                           child: Text(
                             sheetError!,
                             style: TextStyle(
@@ -339,9 +330,9 @@ class _GroupManagePageState extends State<GroupManagePage> {
       ),
     );
     if (sent == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.of(context).suggestionSent)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(L10n.of(context).suggestionSent)));
     }
   }
 
@@ -405,9 +396,7 @@ class _GroupManagePageState extends State<GroupManagePage> {
         .where((m) => m.status == 'joined' || m.status == 'invited')
         .toList();
     return Scaffold(
-      appBar: AppBar(
-        title: Text(detail?.name ?? L10n.of(context).manageGroup),
-      ),
+      appBar: AppBar(title: Text(detail?.name ?? L10n.of(context).manageGroup)),
       body: detail == null || visibleMembers == null
           ? Center(
               child: error == null
@@ -479,10 +468,8 @@ class _GroupManagePageState extends State<GroupManagePage> {
                     ),
                     title: Text(L10n.of(context).memberSuggestions),
                     trailing: pendingSuggestions.isEmpty
-                        ? const Icon(Icons.chevron_right_outlined)
-                        : Badge(
-                            label: Text('${pendingSuggestions.length}'),
-                          ),
+                        ? const TwIcon(TwIcons.chevronRight)
+                        : Badge(label: Text('${pendingSuggestions.length}')),
                     onTap: busy
                         ? null
                         : () => context.go(

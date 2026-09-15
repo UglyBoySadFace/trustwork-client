@@ -7,6 +7,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/client_chooser_button.dart';
 import 'package:fluffychat/utils/sync_status_localization.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import '../../widgets/matrix.dart';
 
 class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
@@ -66,14 +67,14 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                   ? controller.isSearchMode
                         ? IconButton(
                             tooltip: L10n.of(context).cancel,
-                            icon: const Icon(Icons.close_outlined),
+                            icon: const TwIcon(TwIcons.crossCircle),
                             onPressed: controller.cancelSearch,
                             color: theme.colorScheme.onPrimaryContainer,
                           )
                         : IconButton(
                             onPressed: controller.startSearch,
-                            icon: Icon(
-                              Icons.search_outlined,
+                            icon: TwIcon(
+                              TwIcons.search,
                               color: theme.colorScheme.onPrimaryContainer,
                             ),
                           )

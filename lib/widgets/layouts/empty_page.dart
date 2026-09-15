@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
+
 class EmptyPage extends StatelessWidget {
   static const double _width = 400;
   const EmptyPage({super.key});
@@ -19,12 +21,10 @@ class EmptyPage extends StatelessWidget {
       extendBodyBehindAppBar: true,
       body: Container(
         alignment: Alignment.center,
-        child: Image.asset(
-          'assets/logo_transparent.png',
+        child: TwIcon(
+          TwIcons.trustworkShield,
           color: theme.colorScheme.surfaceContainerHigh,
-          width: width,
-          height: width,
-          filterQuality: FilterQuality.medium,
+          size: width,
         ),
       ),
     );

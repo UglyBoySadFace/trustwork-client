@@ -11,6 +11,7 @@ import 'package:fluffychat/pages/intro/flows/restore_backup_flow.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/layouts/login_scaffold.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/trustwork/trustwork_logo_and_name.dart';
 
 class IntroPage extends StatelessWidget {
   const IntroPage({super.key});
@@ -84,9 +85,9 @@ class IntroPage extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8.0),
                       child: Hero(
                         tag: 'info-logo',
-                        child: Image.asset(
-                          './assets/banner_transparent.png',
-                          fit: BoxFit.fitWidth,
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 48),
+                          child: TrustworkLogoAndName(scale: 2),
                         ),
                       ),
                     ),

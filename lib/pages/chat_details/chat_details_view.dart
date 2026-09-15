@@ -17,6 +17,7 @@ import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/chat_settings_popup_menu.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import '../../utils/url_launcher.dart';
 import '../../widgets/mxc_image_viewer.dart';
 import '../../widgets/qr_code_viewer.dart';
@@ -283,7 +284,7 @@ class ChatDetailsView extends StatelessWidget {
                             onTap: () => context.push(
                               '/rooms/${room.id}/details/access',
                             ),
-                            trailing: const Icon(Icons.chevron_right_outlined),
+                            trailing: const TwIcon(TwIcons.chevronRight),
                           ),
                           ListTile(
                             title: Text(L10n.of(context).chatPermissions),
@@ -296,7 +297,7 @@ class ChatDetailsView extends StatelessWidget {
                               foregroundColor: iconColor,
                               child: const Icon(Icons.tune_outlined),
                             ),
-                            trailing: const Icon(Icons.chevron_right_outlined),
+                            trailing: const TwIcon(TwIcons.chevronRight),
                             onTap: () => context.push(
                               '/rooms/${room.id}/details/permissions',
                             ),
@@ -328,7 +329,7 @@ class ChatDetailsView extends StatelessWidget {
                               radius: Avatar.defaultSize / 2,
                               child: const Icon(Icons.manage_accounts_outlined),
                             ),
-                            trailing: const Icon(Icons.chevron_right_outlined),
+                            trailing: const TwIcon(TwIcons.chevronRight),
                             onTap: () =>
                                 context.go('/rooms/${room.id}/group-manage'),
                           )
@@ -343,15 +344,14 @@ class ChatDetailsView extends StatelessWidget {
                               radius: Avatar.defaultSize / 2,
                               child: const Icon(Icons.add_outlined),
                             ),
-                            trailing: const Icon(Icons.chevron_right_outlined),
+                            trailing: const TwIcon(TwIcons.chevronRight),
                             onTap: () => context.go('/rooms/${room.id}/invite'),
                           ),
                         if (room.isDirectChat &&
                             room.directChatMatrixID != null)
                           ListTile(
                             leading: CircleAvatar(
-                              backgroundColor:
-                                  theme.colorScheme.errorContainer,
+                              backgroundColor: theme.colorScheme.errorContainer,
                               foregroundColor:
                                   theme.colorScheme.onErrorContainer,
                               radius: Avatar.defaultSize / 2,
@@ -379,7 +379,9 @@ class ChatDetailsView extends StatelessWidget {
                                       ),
                                       onPressed: () =>
                                           Navigator.of(ctx).pop(true),
-                                      child: Text(L10n.of(context).removeContact),
+                                      child: Text(
+                                        L10n.of(context).removeContact,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -392,9 +394,9 @@ class ChatDetailsView extends StatelessWidget {
                                     .removeContact(mxid);
                                 await leaveSharedContactRooms(client, mxid);
                                 if (!context.mounted) return;
-                                await Matrix.of(context)
-                                    .contactsCache
-                                    .refresh(Matrix.of(context).store);
+                                await Matrix.of(context).contactsCache.refresh(
+                                  Matrix.of(context).store,
+                                );
                                 if (!context.mounted) return;
                                 context.go('/rooms');
                               } on DioException catch (e) {
@@ -429,7 +431,7 @@ class ChatDetailsView extends StatelessWidget {
                       onTap: () => context.push(
                         '/rooms/${controller.roomId!}/details/members',
                       ),
-                      trailing: const Icon(Icons.chevron_right_outlined),
+                      trailing: const TwIcon(TwIcons.chevronRight),
                     ),
             ),
           ),

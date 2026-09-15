@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 
 class StartChatFab extends StatelessWidget {
   const StartChatFab({super.key});
@@ -15,7 +16,7 @@ class StartChatFab extends StatelessWidget {
       foregroundColor: Theme.of(context).colorScheme.onPrimary,
       onPressed: () => context.go('/rooms/newprivatechat'),
       tooltip: L10n.of(context).newChat,
-      child: const Icon(Icons.edit_square),
+      child: const TwIcon(TwIcons.chatStart, size: 28),
     );
   }
 }

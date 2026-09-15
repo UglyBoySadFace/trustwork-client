@@ -12,6 +12,7 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 
 class SpacesNavigationRail extends StatelessWidget {
   final String? activeSpaceId;
@@ -57,11 +58,11 @@ class SpacesNavigationRail extends StatelessWidget {
                             onTap: onGoToChats,
                             icon: const Padding(
                               padding: EdgeInsets.all(10.0),
-                              child: Icon(Icons.forum_outlined),
+                              child: TwIcon(TwIcons.chatIco),
                             ),
                             selectedIcon: const Padding(
                               padding: EdgeInsets.all(10.0),
-                              child: Icon(Icons.forum),
+                              child: TwIcon(TwIcons.chatIco),
                             ),
                             toolTip: L10n.of(context).chats,
                             unreadBadgeFilter: (room) => true,

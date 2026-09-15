@@ -56,9 +56,7 @@ class _SettingsDataSharingViewState extends State<SettingsDataSharingView> {
         automaticallyImplyLeading: !FluffyThemes.isColumnMode(context),
         centerTitle: FluffyThemes.isColumnMode(context),
       ),
-      body: MaxWidthBody(
-        child: _buildBody(context, theme, state, l10n),
-      ),
+      body: MaxWidthBody(child: _buildBody(context, theme, state, l10n)),
     );
   }
 
@@ -112,7 +110,7 @@ class _SettingsDataSharingViewState extends State<SettingsDataSharingView> {
           ),
         ),
         for (final field in ShareableField.values)
-          SwitchListTile.adaptive(
+          SwitchListTile(
             value: state.values[field] ?? false,
             title: Text(field.label(l10n)),
             onChanged: (next) => widget.viewModel.toggle(field, next),
