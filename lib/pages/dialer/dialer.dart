@@ -29,21 +29,30 @@ import 'package:just_audio/just_audio.dart';
 import 'package:matrix/matrix.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/data_sharing/data_sharing_approval_sheet.dart';
 import 'package:fluffychat/pages/dialer/call_stats_overlay.dart';
 import 'package:fluffychat/pages/dialer/data_sharing_request_sheet.dart';
 import 'package:fluffychat/pages/dialer/decline_with_message_sheet.dart';
+import 'package:fluffychat/pages/dialer/view_model/caller_identity_view_model.dart';
+import 'package:fluffychat/pages/dialer/widgets/call_controls.dart';
+import 'package:fluffychat/pages/dialer/widgets/call_screen_layout.dart';
+import 'package:fluffychat/pages/dialer/widgets/caller_header.dart';
+import 'package:fluffychat/pages/dialer/widgets/caller_shares_card.dart';
+import 'package:fluffychat/pages/dialer/widgets/incoming_call_view.dart';
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
 import 'package:fluffychat/utils/data_sharing/sharing_preferences_cache.dart';
-import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/ringer_vibration.dart';
 import 'package:fluffychat/utils/voip/user_media_manager.dart';
 import 'package:fluffychat/utils/voip/video_renderer.dart';
 import 'package:fluffychat/widgets/avatar.dart';
+import 'package:fluffychat/widgets/layouts/trustwork_background.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/trustwork/call_button.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'pip/pip_view.dart';
 
 class _StreamView extends StatelessWidget {
@@ -141,15 +150,14 @@ class Calling extends StatefulWidget {
 class MyCallingPage extends State<Calling> {
   Room? get room => call.room;
 
-  String get displayName {
-    final mxId = call.room.directChatMatrixID;
-    if (mxId != null) {
-      return Matrix.of(context).contactsCache.label(mxId);
-    }
-    return call.room.getLocalizedDisplayname(
-      MatrixLocals(L10n.of(context)),
-    );
-  }
+  /// Caller name as the header shows it: never the raw MXID of a stranger.
+  String get displayName => _identity.value.name;
+
+  /// Resolves the caller name once per call (see [CallerIdentityViewModel]).
+  late final CallerIdentityViewModel _identity;
+
+  DateTime? _connectedAt;
+  Timer? _durationTimer;
 
   String get callId => widget.callId;
 
@@ -255,6 +263,12 @@ class MyCallingPage extends State<Calling> {
     // Capture direction before initialize() so subscriptions and build logic
     // always agree on whether this is an outgoing or incoming call.
     _isOutgoing = call.isOutgoing;
+    _identity = CallerIdentityViewModel(
+      peerMxid: call.room.directChatMatrixID ?? call.remoteUserId,
+      isOutgoing: _isOutgoing,
+      contactsCache: Matrix.of(context).contactsCache,
+      fallbackName: call.room.getLocalizedDisplayname(),
+    );
     initialize();
     if (_isOutgoing) {
       // Only play outgoing dialing sound for calls we initiated.
@@ -576,6 +590,7 @@ class MyCallingPage extends State<Calling> {
       }
     });
     _state = call.state;
+    if (_state == CallState.kConnected) _startDurationTimer();
 
     try {
       // Enable wakelock for all call types to prevent CPU sleep dropping audio
@@ -586,6 +601,7 @@ class MyCallingPage extends State<Calling> {
   void cleanUp() {
     _stopCallSound();
     _stopStatsPolling();
+    _stopDurationTimer();
     _clearTimer?.cancel();
     _clearTimer = Timer(const Duration(seconds: 2), () => widget.onClear?.call());
     try {
@@ -601,6 +617,20 @@ class MyCallingPage extends State<Calling> {
       final stats = await CallStats.fromPeerConnection(pc);
       if (mounted) setState(() => _callStats = stats);
     });
+  }
+
+  /// Ticks the call duration in the caller header once a second.
+  void _startDurationTimer() {
+    _connectedAt ??= DateTime.now();
+    _durationTimer?.cancel();
+    _durationTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _stopDurationTimer() {
+    _durationTimer?.cancel();
+    _durationTimer = null;
   }
 
   void _stopStatsPolling() {
@@ -624,6 +654,8 @@ class MyCallingPage extends State<Calling> {
     // without a state transition would leave it looping.
     _stopCallSound();
     _stopStatsPolling();
+    _stopDurationTimer();
+    _identity.dispose();
     _clearTimer?.cancel();
     _clearTimer = null;
     _callStateSub?.cancel();
@@ -672,7 +704,12 @@ class MyCallingPage extends State<Calling> {
     if (state == CallState.kConnected) {
       _stopCallSound();
       if (kDebugMode) _startStatsPolling();
+      _startDurationTimer();
     }
+
+    // Answering a call-to-connect call accepts the request and refreshes the
+    // contacts cache; pick that up so the header drops the stranger styling.
+    _identity.refreshContactStatus();
 
     // The data-sharing window is only open while the call is pre-answer.
     // Once the caller answers, hangs up, or the call ends, drop any pending
@@ -771,53 +808,121 @@ class MyCallingPage extends State<Calling> {
     });
   }
 
-  List<Widget> _buildActionButtons(bool isFloating) {
-    if (isFloating) {
-      return [];
-    }
-
-    final switchCameraButton = FloatingActionButton(
-      heroTag: 'switchCamera',
-      onPressed: () => unawaited(_switchCamera()),
-      backgroundColor: Colors.black45,
-      child: const Icon(Icons.switch_camera),
-    );
-    final switchSpeakerButton = FloatingActionButton(
-      heroTag: 'switchSpeaker',
-      onPressed: _switchSpeaker,
-      foregroundColor: _speakerOn ? Colors.black26 : Colors.white,
-      backgroundColor: _speakerOn ? Colors.white : Colors.black45,
-      child: Icon(_speakerOn ? Icons.volume_up : Icons.volume_off),
-    );
-    final hangupButton = FloatingActionButton(
-      heroTag: 'hangup',
-      onPressed: _hangUp,
-      tooltip: 'Hangup',
-      backgroundColor: _state == CallState.kEnded ? Colors.black45 : Colors.red,
-      child: const Icon(Icons.call_end),
-    );
-
-    final answerButton = FloatingActionButton(
-      heroTag: 'answer',
-      onPressed: _answerPressed ? null : _answerCall,
-      tooltip: 'Answer',
-      backgroundColor: Colors.green,
-      child: const Icon(Icons.phone),
-    );
-
+  /// Bottom controls for every state except incoming ringing, which
+  /// [IncomingCallView] renders (Decline / Accept).
+  Widget? _buildControls(BuildContext context) {
     final l10n = L10n.of(context);
 
-    final declineWithMessageButton = FloatingActionButton(
-      heroTag: 'declineWithMessage',
-      mini: true,
-      onPressed: () => unawaited(_declineWithMessage()),
-      tooltip: l10n.declineWithMessage,
-      foregroundColor: Colors.white,
-      backgroundColor: Colors.black45,
-      child: const Icon(Icons.message_outlined, size: 20),
+    Widget hangupButton(String caption) => CallButton(
+      key: const Key('DialerHangup'),
+      kind: CallButtonKind.refuse,
+      caption: caption,
+      onPressed: _state == CallState.kEnded ? null : _hangUp,
+    );
+    final muteMicButton = CallControlToggle(
+      key: const Key('DialerMuteMic'),
+      icon: TwIcons.microphoneOff,
+      on: isMicrophoneMuted,
+      onPressed: _muteMic,
+      tooltip: l10n.muteMicrophone,
+    );
+    final switchSpeakerButton = CallControlToggle(
+      key: const Key('DialerSpeaker'),
+      icon: TwIcons.speaker,
+      on: _speakerOn,
+      onPressed: _switchSpeaker,
+      tooltip: l10n.speakerphone,
+    );
+    final switchCameraButton = CallControlToggle(
+      materialIcon: Icons.switch_camera,
+      on: false,
+      onPressed: () => unawaited(_switchCamera()),
+      tooltip: l10n.switchCamera,
+    );
+    final muteCameraButton = CallControlToggle(
+      materialIcon: isLocalVideoMuted ? Icons.videocam_off : Icons.videocam,
+      on: isLocalVideoMuted,
+      onPressed: _muteCamera,
+      tooltip: l10n.turnOffCamera,
     );
 
-    final canRequestInfo = call.room.directChatMatrixID != null;
+    Widget row(List<Widget> children) => Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 24,
+      runSpacing: 16,
+      children: children,
+    );
+
+    switch (_state) {
+      case CallState.kRinging:
+        // Incoming ringing is IncomingCallView (Decline / Accept).
+        return _isOutgoing
+            ? row([muteMicButton, hangupButton(l10n.decline), switchSpeakerButton])
+            : null;
+      case CallState.kInviteSent:
+      case CallState.kCreateAnswer:
+      case CallState.kConnecting:
+        // answer() was already called — don't show the answer button again.
+        return hangupButton(l10n.decline);
+      case CallState.kConnected:
+        return row([
+          muteMicButton,
+          switchSpeakerButton,
+          if (!voiceonly && !kIsWeb) switchCameraButton,
+          if (!voiceonly) muteCameraButton,
+          hangupButton(l10n.hangUp),
+        ]);
+      case CallState.kEnded:
+        return hangupButton(l10n.hangUp);
+      case CallState.kFledgling:
+      case CallState.kWaitLocalMedia:
+      case CallState.kCreateOffer:
+      case CallState.kEnding:
+      case null:
+        return null;
+    }
+  }
+
+  CallerHeaderStatus _headerStatus() => switch (_state) {
+    CallState.kRinging || CallState.kInviteSent =>
+      _isOutgoing ? CallerHeaderStatus.ringing : CallerHeaderStatus.incoming,
+    CallState.kConnected => CallerHeaderStatus.connected,
+    CallState.kEnding || CallState.kEnded => CallerHeaderStatus.none,
+    _ => CallerHeaderStatus.connecting,
+  };
+
+  Widget? _buildOnHoldNotice(BuildContext context) {
+    var title = '';
+    if (call.localHold) {
+      title = '$displayName held the call.';
+    } else if (call.remoteOnHold) {
+      title = 'You held the call.';
+    } else {
+      return null;
+    }
+    final tokens = TrustworkTokens.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.pause, size: 48.0, color: tokens.onSurfaceStrong),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: tokens.heads.copyWith(color: tokens.onSurfaceStrong),
+        ),
+      ],
+    );
+  }
+
+  /// Non-floating call UI over the background / video.
+  Widget _buildCallLayout(
+    BuildContext context,
+    CallerIdentity identity,
+    VoidCallback onMinimize,
+  ) {
+    final l10n = L10n.of(context);
+    final callerMxId = call.room.directChatMatrixID;
+    final canRequestInfo = callerMxId != null;
     // Decline-with-message is only offered when the caller is already a
     // contact. On a call-to-connect delivery call the caller is a stranger and
     // the room is still locked behind an unaccepted contact request — sending
@@ -825,71 +930,58 @@ class MyCallingPage extends State<Calling> {
     // message the two parties aren't yet connected to exchange. Those callers
     // get a plain decline instead. (A non-contact can only reach the callee via
     // call-to-connect, so "not a contact" is a reliable proxy for "locked
-    // delivery room" without an async stamp scan.)
-    final callerMxId = call.room.directChatMatrixID;
+    // delivery room" without an async stamp scan.) IncomingCallView also
+    // requires identity.isContact (decision C2 (a)).
     final canDeclineWithMessage = callerMxId != null &&
         Matrix.of(context).contactsCache.isContact(callerMxId);
-    final requestInfoButton = TextButton.icon(
-      onPressed: _showRequestInfoSheet,
-      style: TextButton.styleFrom(
-        backgroundColor: Colors.black45,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        shape: const StadiumBorder(),
-      ),
-      icon: const Icon(Icons.info_outline, size: 18),
-      label: Text(l10n.dataSharingRequestInfo),
-    );
+    final shareData = _proactiveShareData;
+    final peer = identity.peerMxid;
+    final avatarUrl = peer == null || !identity.isContact
+        ? null
+        : call.room.unsafeGetUserFromMemoryOrFallback(peer).avatarUrl;
 
-    final muteMicButton = FloatingActionButton(
-      heroTag: 'muteMic',
-      onPressed: _muteMic,
-      foregroundColor: isMicrophoneMuted ? Colors.black26 : Colors.white,
-      backgroundColor: isMicrophoneMuted ? Colors.white : Colors.black45,
-      child: Icon(isMicrophoneMuted ? Icons.mic_off : Icons.mic),
-    );
-
-    final muteCameraButton = FloatingActionButton(
-      heroTag: 'muteCam',
-      onPressed: _muteCamera,
-      foregroundColor: isLocalVideoMuted ? Colors.black26 : Colors.white,
-      backgroundColor: isLocalVideoMuted ? Colors.white : Colors.black45,
-      child: Icon(isLocalVideoMuted ? Icons.videocam_off : Icons.videocam),
-    );
-
-    switch (_state) {
-      case CallState.kRinging:
-        return _isOutgoing
-            ? <Widget>[muteMicButton, switchSpeakerButton, hangupButton]
-            : <Widget>[
-                hangupButton,
-                if (canDeclineWithMessage) declineWithMessageButton,
-                if (canRequestInfo) requestInfoButton,
-                answerButton,
-              ];
-      case CallState.kInviteSent:
-      case CallState.kCreateAnswer:
-      case CallState.kConnecting:
-        // answer() was already called — don't show the answer button again.
-        return <Widget>[hangupButton];
-      case CallState.kConnected:
-        return <Widget>[
-          muteMicButton,
-          switchSpeakerButton,
-          if (!voiceonly && !kIsWeb) switchCameraButton,
-          if (!voiceonly) muteCameraButton,
-          hangupButton,
-        ];
-      case CallState.kEnded:
-        return <Widget>[hangupButton];
-      case CallState.kFledgling:
-      case CallState.kWaitLocalMedia:
-      case CallState.kCreateOffer:
-      case CallState.kEnding:
-      case null:
-        break;
+    if (_state == CallState.kRinging && !_isOutgoing) {
+      return IncomingCallView(
+        identity: identity,
+        sharedData: shareData,
+        onMinimize: onMinimize,
+        onDecline: _hangUp,
+        onAnswer: _answerPressed ? null : _answerCall,
+        onRequestInfo:
+            canRequestInfo ? () => unawaited(_showRequestInfoSheet()) : null,
+        onMessage: canDeclineWithMessage
+            ? () => unawaited(_declineWithMessage())
+            : null,
+        avatarUrl: avatarUrl,
+        client: widget.client,
+      );
     }
-    return <Widget>[];
+
+    final onHoldNotice = _buildOnHoldNotice(context);
+    // Connected video calls keep the streams full-bleed: no caller header.
+    final showHeader = voiceonly || !connected || onHoldNotice != null;
+    final connectedAt = _connectedAt;
+    return CallScreenLayout(
+      onMinimize: onMinimize,
+      header: showHeader
+          ? CallerHeader(
+              identity: identity,
+              status: _headerStatus(),
+              duration: connectedAt == null
+                  ? null
+                  : DateTime.now().difference(connectedAt),
+              country: shareData?.country,
+              avatarUrl: avatarUrl,
+              client: widget.client,
+            )
+          : null,
+      belowHeader: [?onHoldNotice],
+      sharesCard: shareData != null &&
+              CallerSharesCard.rowsFor(shareData, l10n).isNotEmpty
+          ? CallerSharesCard(data: shareData)
+          : null,
+      controls: _buildControls(context),
+    );
   }
 
   List<Widget> _buildContent(Orientation orientation, bool isFloating) {
@@ -900,27 +992,9 @@ class MyCallingPage extends State<Calling> {
       return stackWidgets;
     }
 
+    // On hold: no streams; the notice is part of the call layout
+    // (_buildOnHoldNotice).
     if (call.localHold || call.remoteOnHold) {
-      var title = '';
-      if (call.localHold) {
-        title = '$displayName held the call.';
-      } else if (call.remoteOnHold) {
-        title = 'You held the call.';
-      }
-      stackWidgets.add(
-        Center(
-          child: Column(
-            mainAxisAlignment: .center,
-            children: [
-              const Icon(Icons.pause, size: 48.0, color: Colors.white),
-              Text(
-                title,
-                style: const TextStyle(color: Colors.white, fontSize: 24.0),
-              ),
-            ],
-          ),
-        ),
-      );
       return stackWidgets;
     }
 
@@ -1038,89 +1112,38 @@ class MyCallingPage extends State<Calling> {
     );
   }
 
-  Widget _buildProactiveShareCard(SharedData data) {
-    final l10n = L10n.of(context);
-    final rows = <Widget>[];
-    for (final f in ShareableField.values) {
-      final value = f.formatValue(data, l10n);
-      if (value == null) continue;
-      rows.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 120,
-                child: Text(
-                  f.label(l10n),
-                  style: const TextStyle(color: Colors.white60, fontSize: 13),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  value,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (rows.isEmpty) return const SizedBox.shrink();
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.black54,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: rows,
-      ),
-    );
-  }
+  /// PiP keeps a dark translucent backdrop so the small stream stays legible.
+  static Color pipBackgroundFor(TrustworkTokens tokens) =>
+      tokens.black.withValues(alpha: 0.87);
 
   Widget _buildCallScreen() {
     return PIPView(
       builder: (context, isFloating) {
+        final tokens = TrustworkTokens.of(context);
+        void minimize() => PIPView.of(context)?.setFloating(true);
         return Scaffold(
           resizeToAvoidBottomInset: !isFloating,
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerFloat,
-          floatingActionButton: SizedBox(
-            width: 320.0,
-            height: 150.0,
-            child: Row(
-              mainAxisAlignment: .spaceAround,
-              children: _buildActionButtons(isFloating),
-            ),
-          ),
           body: OrientationBuilder(
             builder: (BuildContext context, Orientation orientation) {
-              return Container(
-                decoration: const BoxDecoration(color: Colors.black87),
+              // Voice calls render no video: the gradient covers the (still
+              // mounted) stream views so audio renderers stay alive. Video
+              // calls draw the streams full-bleed over the gradient.
+              final coverStreams = !isFloating && voiceonly;
+              final background = isFloating
+                  ? ColoredBox(color: pipBackgroundFor(tokens))
+                  : const TrustworkBackground();
+              return SizedBox.expand(
                 child: Stack(
                   children: [
+                    if (!coverStreams) Positioned.fill(child: background),
                     ..._buildContent(orientation, isFloating),
-                    if (!isFloating && _proactiveShareData != null)
-                      Positioned(
-                        left: 16,
-                        right: 16,
-                        bottom: 200,
-                        child: _buildProactiveShareCard(_proactiveShareData!),
-                      ),
+                    if (coverStreams) Positioned.fill(child: background),
                     if (!isFloating)
-                      Positioned(
-                        top: 24.0,
-                        left: 24.0,
-                        child: IconButton(
-                          color: Colors.black45,
-                          icon: const Icon(Icons.arrow_back),
-                          onPressed: () {
-                            PIPView.of(context)?.setFloating(true);
-                          },
+                      Positioned.fill(
+                        child: ValueListenableBuilder<CallerIdentity>(
+                          valueListenable: _identity,
+                          builder: (context, identity, _) =>
+                              _buildCallLayout(context, identity, minimize),
                         ),
                       ),
                     if (!isFloating && kDebugMode && _callStats != null)

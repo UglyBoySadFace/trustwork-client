@@ -4007,5 +4007,45 @@
   },
   "discardSharingChangesTitle": "Discard changes?",
   "discardSharingChangesMessage": "Your sharing changes haven't been saved.",
-  "discardChanges": "Discard"
+  "discardChanges": "Discard",
+  "callerNotYourContact": "CALLER IS NOT YOUR CONTACT",
+  "@callerNotYourContact": {
+    "description": "Badge under the caller name on an incoming call from someone who isn't a contact"
+  },
+  "contactSharesWithYou": "CONTACT SHARES WITH YOU",
+  "@contactSharesWithYou": {
+    "description": "Head of the fields the caller shared proactively, on the incoming call screen"
+  },
+  "ringing": "Ringing",
+  "@ringing": {
+    "description": "Status line under the callee's ID while an outgoing call rings"
+  },
+  "callConnecting": "Connecting…",
+  "@callConnecting": {
+    "description": "Status line on the call screen after answering, before the call connects"
+  },
+  "incomingCallIndicator": "INCOMING CALL",
+  "@incomingCallIndicator": {
+    "description": "Pill at the top of the call screen for an incoming call"
+  },
+  "outgoingCallIndicator": "OUTGOING CALL",
+  "@outgoingCallIndicator": {
+    "description": "Pill at the top of the call screen for an outgoing call"
+  },
+  "minimizeCall": "Minimize call",
+  "@minimizeCall": {
+    "description": "Tooltip of the back arrow that shrinks the call screen to picture-in-picture"
+  },
+  "hangUp": "Hang up",
+  "@hangUp": {
+    "description": "Caption of the red button that ends a connected call"
+  },
+  "muteMicrophone": "Mute microphone",
+  "@muteMicrophone": {},
+  "speakerphone": "Speaker",
+  "@speakerphone": {},
+  "switchCamera": "Switch camera",
+  "@switchCamera": {},
+  "turnOffCamera": "Turn off camera",
+  "@turnOffCamera": {}
 }

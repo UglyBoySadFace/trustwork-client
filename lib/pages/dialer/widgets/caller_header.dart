@@ -1,0 +1,279 @@
+import 'package:flutter/material.dart';
+
+import 'package:matrix/matrix.dart';
+
+import 'package:fluffychat/config/trustwork_tokens.dart';
+import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/dialer/view_model/caller_identity_view_model.dart';
+import 'package:fluffychat/utils/trustwork_identity.dart';
+import 'package:fluffychat/widgets/avatar.dart';
+import 'package:fluffychat/widgets/trustwork/ringing.dart';
+
+/// What the status line under the caller name shows.
+enum CallerHeaderStatus {
+  /// Incoming and still ringing: no status line (the pill says it).
+  incoming,
+
+  /// Outgoing and ringing: [Ringing] + "Ringing".
+  ringing,
+  connecting,
+
+  /// Call duration.
+  connected,
+  none,
+}
+
+/// Caller block of the call screen (Figma `caller_info_incoming` + `Call
+/// Indicator`): direction pill, avatar, name, "CALLER IS NOT YOUR CONTACT",
+/// TRUSTWORK ID, optional country and the status line.
+class CallerHeader extends StatelessWidget {
+  final CallerIdentity identity;
+  final CallerHeaderStatus status;
+  final Duration? duration;
+
+  /// Only when the caller shared it (no placeholder).
+  final String? country;
+  final Uri? avatarUrl;
+  final Client? client;
+  final bool animateRinging;
+
+  const CallerHeader({
+    required this.identity,
+    required this.status,
+    this.duration,
+    this.country,
+    this.avatarUrl,
+    this.client,
+    this.animateRinging = true,
+    super.key,
+  });
+
+  // Frame metrics from Dark-2 / Dark-3 (y: pill 126, avatar 172, name 288,
+  // badge 327, ID 357, country 376).
+  static const double pillHeight = 19;
+  static const double pillToContent = 27;
+  static const double avatarToName = 20;
+  static const double nameToBadge = 9;
+  static const double badgeToId = 13;
+  static const double idToCountry = 5;
+  static const double badgeHeight = 17;
+
+  /// `Inter 700 8px` (pill, badge) and `Inter 600 8px` (status): no named
+  /// text style in the snapshot.
+  static const double smallCapsFontSize = 8;
+
+  static TextStyle smallCapsStyle(
+    TrustworkTokens tokens, {
+    FontWeight weight = FontWeight.w700,
+  }) => tokens.btnNamesTxt.copyWith(
+    fontFamily: TrustworkTokens.uiFontFamily,
+    fontSize: smallCapsFontSize,
+    height: 1.25,
+    fontWeight: weight,
+    letterSpacing: 0.8,
+  );
+
+  static Color secondaryColorFor(
+    TrustworkTokens tokens,
+    Brightness brightness,
+  ) => brightness == Brightness.dark
+      ? tokens.neutralLight
+      : tokens.onSurfaceStrong;
+
+  /// Avatar is hidden for outgoing calls to strangers (Dark-3: ID only).
+  static bool showsAvatar(CallerIdentity identity) =>
+      !(identity.isOutgoing && identity.isStranger);
+
+  static String formatDuration(Duration d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final hours = d.inHours;
+    final minutes = two(d.inMinutes.remainder(60));
+    final seconds = two(d.inSeconds.remainder(60));
+    return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = TrustworkTokens.of(context);
+    final brightness = Theme.of(context).brightness;
+    final l10n = L10n.of(context);
+    final secondary = secondaryColorFor(tokens, brightness);
+    final orangeName = identity.showNotContactBadge;
+    final peer = identity.peerMxid;
+
+    Widget name = Text(
+      identity.name,
+      key: const Key('CallerHeaderName'),
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: tokens.callerName.copyWith(
+        color: orangeName ? tokens.white : tokens.onSurfaceStrong,
+      ),
+    );
+    if (orangeName) {
+      name = ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: tokens.unknownCallerGrad.createShader,
+        child: name,
+      );
+    }
+
+    final statusLine = switch (status) {
+      CallerHeaderStatus.ringing => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Ringing(
+            color: brightness == Brightness.dark
+                ? tokens.white
+                : tokens.onSurfaceStrong,
+            animate: animateRinging,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            l10n.ringing,
+            style: smallCapsStyle(
+              tokens,
+              weight: FontWeight.w600,
+            ).copyWith(color: secondary),
+          ),
+        ],
+      ),
+      CallerHeaderStatus.connecting => Text(
+        l10n.callConnecting,
+        style: smallCapsStyle(tokens).copyWith(color: secondary),
+      ),
+      CallerHeaderStatus.connected when duration != null => Text(
+        formatDuration(duration!),
+        style: tokens.nameList.copyWith(color: secondary),
+      ),
+      _ => null,
+    };
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _DirectionPill(outgoing: identity.isOutgoing),
+        const SizedBox(height: pillToContent),
+        if (showsAvatar(identity)) ...[
+          Avatar(
+            mxContent: identity.isContact ? avatarUrl : null,
+            name: identity.isContact ? identity.name : null,
+            client: client,
+            size: AvatarSize.big.dimension,
+            identity: identity.isContact
+                ? AvatarIdentity.known
+                : AvatarIdentity.unknown,
+            trustworkBadge: peer != null && isTrustworkUser(peer),
+          ),
+          const SizedBox(height: avatarToName),
+        ],
+        name,
+        if (identity.showNotContactBadge) ...[
+          const SizedBox(height: nameToBadge),
+          const _NotContactBadge(),
+        ],
+        if (identity.showTrustworkId) ...[
+          const SizedBox(height: badgeToId),
+          Text(
+            l10n.trustworkIdLabel(identity.trustworkId),
+            key: const Key('CallerHeaderTrustworkId'),
+            textAlign: TextAlign.center,
+            style: tokens.nameList.copyWith(
+              color: secondary,
+              letterSpacing: 1.1,
+            ),
+          ),
+        ],
+        if (country case final country? when country.isNotEmpty) ...[
+          const SizedBox(height: idToCountry),
+          Text(
+            country.toUpperCase(),
+            style: tokens.btnNamesTxt.copyWith(
+              color: secondary,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.1,
+            ),
+          ),
+        ],
+        if (statusLine != null) ...[const SizedBox(height: 8), statusLine],
+      ],
+    );
+  }
+}
+
+class _DirectionPill extends StatelessWidget {
+  final bool outgoing;
+
+  const _DirectionPill({required this.outgoing});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = TrustworkTokens.of(context);
+    final l10n = L10n.of(context);
+    return Container(
+      height: CallerHeader.pillHeight,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: tokens.motifBlue.withValues(alpha: 0.15),
+        border: Border.all(color: tokens.infoCall),
+        borderRadius: BorderRadius.circular(tokens.radiusPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            outgoing ? Icons.phone_forwarded : Icons.phone_callback,
+            size: 12,
+            color: tokens.motifBlue,
+          ),
+          const SizedBox(width: 7),
+          Text(
+            outgoing ? l10n.outgoingCallIndicator : l10n.incomingCallIndicator,
+            style: CallerHeader.smallCapsStyle(
+              tokens,
+            ).copyWith(color: tokens.motifBlue),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotContactBadge extends StatelessWidget {
+  const _NotContactBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = TrustworkTokens.of(context);
+    final grad = tokens.unknownCallerGrad;
+    return Container(
+      key: const Key('CallerHeaderNotContactBadge'),
+      height: CallerHeader.badgeHeight,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: grad.begin,
+          end: grad.end,
+          stops: grad.stops,
+          colors: [for (final c in grad.colors) c.withValues(alpha: 0.3)],
+        ),
+        border: Border.all(color: tokens.orange),
+        borderRadius: BorderRadius.circular(tokens.radiusPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.error, size: 10, color: tokens.orange),
+          const SizedBox(width: 7),
+          Text(
+            L10n.of(context).callerNotYourContact,
+            style: CallerHeader.smallCapsStyle(
+              tokens,
+            ).copyWith(color: tokens.orange),
+          ),
+        ],
+      ),
+    );
+  }
+}
