@@ -3938,5 +3938,36 @@
       "callType": {"type": "String"},
       "time": {"type": "String"}
     }
+  },
+  "myInfoTitle": "My Info",
+  "@myInfoTitle": {
+    "description": "Header of the My Info tab (own profile)"
+  },
+  "seeWhatYouShare": "See what you share",
+  "@seeWhatYouShare": {
+    "description": "My Info link to the sharing defaults"
+  },
+  "recents": "Recents",
+  "@recents": {
+    "description": "My Info section title for recent activity (shown uppercased)"
+  },
+  "recentsEmpty": "No recent activity yet",
+  "@recentsEmpty": {
+    "description": "My Info recents empty state"
+  },
+  "actionDirectMessage": "Direct message",
+  "@actionDirectMessage": {
+    "description": "Recents row label: latest message in a direct chat"
+  },
+  "actionGroupChat": "Group chat",
+  "@actionGroupChat": {
+    "description": "Recents row label: latest message in a group chat"
+  },
+  "trustworkIdLabel": "TRUSTWORK ID: {id}",
+  "@trustworkIdLabel": {
+    "description": "Own Trustwork ID in the profile header, e.g. 'TRUSTWORK ID: 420 776 836 170'",
+    "placeholders": {
+      "id": {"type": "String"}
+    }
   }
 }
