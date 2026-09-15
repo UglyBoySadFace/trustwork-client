@@ -9,6 +9,7 @@ import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/client_chooser_button.dart';
 import 'package:fluffychat/utils/sync_status_localization.dart';
 import 'package:fluffychat/widgets/trustwork/search_field_nav_top.dart';
+import 'package:fluffychat/widgets/trustwork/top_fade.dart';
 import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import '../../widgets/matrix.dart';
 
@@ -49,7 +50,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
           if (searchOpen) {
             bar = UpperNavBar(
               variant: UpperNavBarVariant.search,
-              backgroundColor: Colors.transparent,
+              backgroundColor: TopFade.colorFor(tokens),
               searchField: SearchFieldNavTop(
                 controller: controller.searchController,
                 focusNode: controller.searchFocusNode,
@@ -98,7 +99,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
           } else {
             bar = UpperNavBar(
               variant: UpperNavBarVariant.logoSearch,
-              backgroundColor: Colors.transparent,
+              backgroundColor: TopFade.colorFor(tokens),
               onSearch: controller.startSearch,
               extraActions: [
                 if (!hide)

@@ -3,20 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
-import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
+import 'package:fluffychat/widgets/trustwork/chat_start.dart';
 
+/// The chat list "Message" button (Figma `Chat_start`, green, captioned).
 class StartChatFab extends StatelessWidget {
   const StartChatFab({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return FloatingActionButton(
-      heroTag: 'start_chat_fab',
-      backgroundColor: Theme.of(context).colorScheme.primary,
-      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-      onPressed: () => context.go('/rooms/newprivatechat'),
-      tooltip: L10n.of(context).newChat,
-      child: const TwIcon(TwIcons.chatStart, size: 28),
+    return Tooltip(
+      message: L10n.of(context).newChat,
+      child: ChatStart(
+        tone: ChatStartTone.green,
+        caption: true,
+        onPressed: () => context.go('/rooms/newprivatechat'),
+      ),
     );
   }
 }

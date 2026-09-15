@@ -11,6 +11,7 @@ import 'package:fluffychat/pages/chat_list/dummy_chat_list_item.dart';
 import 'package:fluffychat/pages/chat_list/search_title.dart';
 import 'package:fluffychat/pages/chat_list/space_view.dart';
 import 'package:fluffychat/pages/chat_list/status_msg_list.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/public_room_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -29,6 +30,7 @@ class ChatListViewBody extends StatelessWidget {
     final theme = Theme.of(context);
 
     final client = Matrix.of(context).client;
+    final contactsCache = Matrix.of(context).contactsCache;
     final activeSpace = controller.activeSpaceId;
     if (activeSpace != null) {
       return SpaceView(
@@ -65,6 +67,8 @@ class ChatListViewBody extends StatelessWidget {
           .rateLimit(const Duration(seconds: 1)),
       builder: (context, _) {
         final rooms = controller.filteredRooms;
+        // A call ring after a contact request hides it from `lastEvent`.
+        rooms.forEach(ContactRequestEventIndex.ensureScanned);
 
         return SafeArea(
           child: CustomScrollView(
@@ -140,9 +144,6 @@ class ChatListViewBody extends StatelessWidget {
                                   ActiveFilter.allChats,
 
                                   if (spaces.isNotEmpty &&
-                                      !AppSettings
-                                          .displayNavigationRail
-                                          .value &&
                                       !FluffyThemes.isColumnMode(context))
                                     ActiveFilter.spaces,
                                   ActiveFilter.unread,
@@ -225,20 +226,30 @@ class ChatListViewBody extends StatelessWidget {
                   ),
                 ),
               if (client.prevBatch != null)
-                SliverList.builder(
-                  itemCount: rooms.length,
-                  itemBuilder: (BuildContext context, int i) {
-                    final room = rooms[i];
-                    final space = spaceDelegateCandidates[room.id];
-                    return ChatListItem(
-                      room,
-                      space: space,
-                      key: Key('chat_list_item_${room.id}'),
-                      filter: filter,
-                      onTap: () => controller.onChatTap(room),
-                      onLongPress: (context) =>
-                          controller.chatContextAction(room, context, space),
-                      activeChat: controller.activeChat == room.id,
+                // Pending incoming contact requests are pinned on top (C3 (a)).
+                ValueListenableBuilder(
+                  valueListenable: ContactRequestEventIndex.revision,
+                  builder: (context, _, _) {
+                    final pinnedRooms = pinPendingContactRequests(
+                      rooms,
+                      contactsCache,
+                    );
+                    return SliverList.builder(
+                      itemCount: pinnedRooms.length,
+                      itemBuilder: (BuildContext context, int i) {
+                        final room = pinnedRooms[i];
+                        final space = spaceDelegateCandidates[room.id];
+                        return ChatListItem(
+                          room,
+                          space: space,
+                          key: Key('chat_list_item_${room.id}'),
+                          filter: filter,
+                          onTap: () => controller.onChatTap(room),
+                          onLongPress: (context) => controller
+                              .chatContextAction(room, context, space),
+                          activeChat: controller.activeChat == room.id,
+                        );
+                      },
                     );
                   },
                 ),

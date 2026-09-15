@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fluffychat/pages/chat_list/chat_list_item.dart';
 import 'package:fluffychat/pages/chat_list/unread_bubble.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -101,6 +102,41 @@ void main() {
     final avatar = tester.widget<Avatar>(find.byType(Avatar));
     expect(avatar.identity, AvatarIdentity.unknown);
     expect(avatar.unknownStyle, AvatarUnknownStyle.ringed);
+  });
+
+  testWidgets('request followed by a call invite stays unknown', (
+    tester,
+  ) async {
+    ContactRequestEventIndex.reset();
+    final room = buildRoom(
+      senderId: '@bob:server',
+      initialMessage: 'Hi, it is Bob',
+    );
+    // A stranger's call-to-connect ring lands after the request.
+    ContactRequestEventIndex.record(room.lastEvent!);
+    room.lastEvent = Event(
+      content: <String, dynamic>{
+        'call_id': 'ring1',
+        'version': '1',
+        'lifetime': 60000,
+        'offer': {'type': 'offer', 'sdp': 'v=0'},
+        'body': secretBody,
+      },
+      type: EventTypes.CallInvite,
+      eventId: '\$ring$roomCounter',
+      senderId: '@bob:server',
+      originServerTs: DateTime(2026, 8, 21),
+      room: room,
+    );
+    await pump(tester, room);
+    final row = tester.widget<ContactListRow>(find.byType(ContactListRow));
+    expect(row.unknown, isTrue);
+    expect(row.unreadCount, 1);
+    expect(find.text('Bob (unknown)', findRichText: true), findsOneWidget);
+    expect(find.text('Hi, it is Bob'), findsOneWidget);
+    expect(find.textContaining(secretBody), findsNothing);
+    expect(find.textContaining('call', findRichText: true), findsNothing);
+    ContactRequestEventIndex.reset();
   });
 
   testWidgets('incoming request without initial message', (tester) async {

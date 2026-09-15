@@ -31,7 +31,7 @@ class SettingsView extends StatelessWidget {
       appBar: UpperNavBar(
         variant: UpperNavBarVariant.settingsHead,
         title: L10n.of(context).settings,
-        onBack: () => context.go('/rooms'),
+        onBack: () => context.go('/me'),
       ),
       body: ListTileTheme(
         iconColor: theme.colorScheme.onSurface,

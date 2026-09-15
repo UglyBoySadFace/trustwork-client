@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/start_chat_fab.dart';
+import 'package:fluffychat/widgets/layouts/trustwork_background.dart';
 import 'package:fluffychat/widgets/navigation_rail.dart';
+import 'package:fluffychat/widgets/trustwork/top_fade.dart';
 import 'chat_list_body.dart';
 
 class ChatListView extends StatelessWidget {
@@ -14,6 +15,9 @@ class ChatListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Phones navigate with the tab shell's bottom bar; the spaces rail (and
+    // its Calls / My Info destinations) only shows in column mode.
+    final columnMode = FluffyThemes.isColumnMode(context);
     return PopScope(
       canPop: !controller.isSearchMode && controller.activeSpaceId == null,
       onPopInvokedWithResult: (pop, _) {
@@ -29,8 +33,7 @@ class ChatListView extends StatelessWidget {
       },
       child: Row(
         children: [
-          if (FluffyThemes.isColumnMode(context) ||
-              AppSettings.displayNavigationRail.value) ...[
+          if (columnMode) ...[
             SpacesNavigationRail(
               activeSpaceId: controller.activeSpaceId,
               onGoToChats: controller.clearActiveSpace,
@@ -44,12 +47,22 @@ class ChatListView extends StatelessWidget {
               excludeFromSemantics: true,
               behavior: HitTestBehavior.translucent,
               child: Scaffold(
-                body: ChatListViewBody(controller),
+                backgroundColor: Colors.transparent,
+                body: TrustworkBackground(
+                  child: Stack(
+                    children: [
+                      ChatListViewBody(controller),
+                      // Status-bar band (Figma `TOP_darkening`); the header
+                      // below it uses the same colour.
+                      TopFade(height: MediaQuery.paddingOf(context).top),
+                    ],
+                  ),
+                ),
                 floatingActionButton:
                     !controller.isSearchMode &&
                         controller.activeSpaceId == null &&
-                        !FluffyThemes.isColumnMode(context)
-                    ? StartChatFab()
+                        !columnMode
+                    ? const StartChatFab()
                     : const SizedBox.shrink(),
               ),
             ),

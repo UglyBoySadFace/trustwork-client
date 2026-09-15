@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
@@ -14,17 +18,14 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 /// - CR room, contact now accepted      → name from ContactsCache
 /// - All other rooms                   → existing label / getLocalizedDisplayname
 String contactRequestRoomTitle(Room room, ContactsCache cache, L10n l10n) {
-  final crEvent = room.lastEvent?.type == 'com.trustwork.contact_request'
-      ? room.lastEvent!
-      : null;
+  final crEvent = latestContactRequestEvent(room);
 
   if (crEvent != null) {
     final myId = room.client.userID;
     final requesterMxid =
         crEvent.content.tryGet<String>('requester_matrix_id') ??
         crEvent.senderId;
-    final targetMxid =
-        crEvent.content.tryGet<String>('target_matrix_id') ?? '';
+    final targetMxid = crEvent.content.tryGet<String>('target_matrix_id') ?? '';
     final otherMxid = requesterMxid == myId ? targetMxid : requesterMxid;
 
     if (otherMxid.isNotEmpty && cache.isContact(otherMxid)) {
@@ -47,19 +48,113 @@ String contactRequestRoomTitle(Room room, ContactsCache cache, L10n l10n) {
       : room.getLocalizedDisplayname(MatrixLocals(l10n));
 }
 
+const String contactRequestEventType = 'com.trustwork.contact_request';
+
+bool _isCallEvent(Event? event) => event?.type.startsWith('m.call.') == true;
+
+/// Contact-request events that are no longer a room's `lastEvent` because
+/// call events (e.g. a call-to-connect ring, `lib/utils/call_to_connect.dart`)
+/// landed after them. Filled by [scan] from the room's recent DB timeline.
+abstract final class ContactRequestEventIndex {
+  static final Map<String, Event> _latest = {};
+  static final Map<String, String> _scannedLastEventIds = {};
+
+  /// Bumped whenever a newer contact-request event is recorded, so lists can
+  /// re-evaluate [pendingIncomingContactRequest].
+  static final ValueNotifier<int> revision = ValueNotifier(0);
+
+  /// The newest recorded contact-request event of the room [roomId].
+  static Event? latestFor(String roomId) => _latest[roomId];
+
+  /// Records [event] if it is a contact request newer than the known one.
+  static void record(Event event) {
+    if (event.type != contactRequestEventType) return;
+    final known = _latest[event.room.id];
+    if (known != null && !event.originServerTs.isAfter(known.originServerTs)) {
+      return;
+    }
+    _latest[event.room.id] = event;
+    revision.value++;
+  }
+
+  /// Scans [room] once per call-type `lastEvent`; no-op otherwise.
+  static void ensureScanned(Room room) {
+    final lastEvent = room.lastEvent;
+    if (lastEvent == null || !_isCallEvent(lastEvent)) return;
+    if (_scannedLastEventIds[room.id] == lastEvent.eventId) return;
+    _scannedLastEventIds[room.id] = lastEvent.eventId;
+    unawaited(scan(room));
+  }
+
+  /// Records the contact-request events among the last [limit] stored events
+  /// of [room], decrypting where needed (same approach as the call-connect
+  /// scan in `VoipPlugin`).
+  static Future<void> scan(Room room, {int limit = 30}) async {
+    try {
+      final client = room.client;
+      final events = await client.database.getEventList(room, limit: limit);
+      for (var event in events) {
+        if (event.type == EventTypes.Encrypted) {
+          event =
+              await client.encryption?.decryptRoomEvent(event, store: true) ??
+              event;
+        }
+        record(event);
+      }
+    } catch (e, s) {
+      Logs().w('[CONTACTS] contact request scan failed for ${room.id}', e, s);
+    }
+  }
+
+  @visibleForTesting
+  static void reset() {
+    _latest.clear();
+    _scannedLastEventIds.clear();
+  }
+}
+
+/// The latest `com.trustwork.contact_request` of [room] that still describes
+/// it: the `lastEvent`, or (when only `m.call.*` events came after it) the
+/// newest one from room state or [ContactRequestEventIndex].
+Event? latestContactRequestEvent(Room room) {
+  final lastEvent = room.lastEvent;
+  if (lastEvent?.type == contactRequestEventType) return lastEvent;
+  if (lastEvent != null && !_isCallEvent(lastEvent)) return null;
+  final state = room.getState(contactRequestEventType);
+  final candidates = [
+    if (state is Event) state,
+    ?ContactRequestEventIndex.latestFor(room.id),
+  ];
+  if (candidates.isEmpty) return null;
+  return candidates.reduce(
+    (a, b) => b.originServerTs.isAfter(a.originServerTs) ? b : a,
+  );
+}
+
 /// The `com.trustwork.contact_request` event of [room] when it is an incoming
 /// request from someone who is not yet a contact (the "unknown" chat-list
-/// row, decision C3 (a)); otherwise null. Same detection as
-/// [contactRequestRoomTitle].
+/// row, decision C3 (a)); otherwise null. Later `m.call.*` events (a
+/// stranger's call-to-connect ring) don't hide the request.
 Event? pendingIncomingContactRequest(Room room, ContactsCache cache) {
-  final crEvent = room.lastEvent;
-  if (crEvent == null || crEvent.type != 'com.trustwork.contact_request') {
-    return null;
-  }
+  final crEvent = latestContactRequestEvent(room);
+  if (crEvent == null) return null;
   final myId = room.client.userID;
   if (crEvent.senderId == myId) return null;
   final requesterMxid =
       crEvent.content.tryGet<String>('requester_matrix_id') ?? crEvent.senderId;
   if (requesterMxid == myId || cache.isContact(requesterMxid)) return null;
   return crEvent;
+}
+
+/// [rooms] with pending incoming contact-request rooms moved to the top,
+/// keeping the relative order within both groups.
+List<Room> pinPendingContactRequests(List<Room> rooms, ContactsCache cache) {
+  final pending = <Room>[];
+  final others = <Room>[];
+  for (final room in rooms) {
+    (pendingIncomingContactRequest(room, cache) != null ? pending : others).add(
+      room,
+    );
+  }
+  return [...pending, ...others];
 }

@@ -3902,5 +3902,21 @@
   "onboardingNewAccountButton": "No, set up a new Trustwork account",
   "onboardingWelcomeTitle": "Welcome to Trustwork",
   "onboardingWelcomeDescription": "Trustwork uses third-party solutions — including CZ Bank ID — to verify your identity in your country. That's not free, and therefore we must ask you for a small yearly fee of XX currency.",
-  "onboardingWelcomeButton": "YES, TRUST IS WORTH IT"
+  "onboardingWelcomeButton": "YES, TRUST IS WORTH IT",
+  "tabCalls": "Calls",
+  "@tabCalls": {
+    "description": "Bottom tab bar: calls tab"
+  },
+  "tabChats": "Chats",
+  "@tabChats": {
+    "description": "Bottom tab bar: chats tab"
+  },
+  "tabMyInfo": "My Info",
+  "@tabMyInfo": {
+    "description": "Bottom tab bar: own profile tab"
+  },
+  "noCallsYet": "No calls yet",
+  "@noCallsYet": {
+    "description": "Empty state of the Calls tab"
+  }
 }

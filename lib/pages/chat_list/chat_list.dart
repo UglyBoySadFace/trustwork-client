@@ -393,6 +393,17 @@ class ChatListController extends State<ChatList>
   }
 
   @override
+  void didUpdateWidget(ChatList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Column mode: the rail beside Calls / My Info opens a space via
+    // `/rooms?spaceId=` while this list stays alive in the tab shell.
+    final activeSpace = widget.activeSpace;
+    if (activeSpace != null && activeSpace != oldWidget.activeSpace) {
+      _activeSpaceId = activeSpace;
+    }
+  }
+
+  @override
   void dispose() {
     _intentDataStreamSubscription?.cancel();
     _intentFileStreamSubscription?.cancel();

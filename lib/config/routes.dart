@@ -9,6 +9,7 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/pages/archive/archive.dart';
 import 'package:fluffychat/pages/bootstrap/bootstrap_dialog.dart';
+import 'package:fluffychat/pages/calls/calls_page.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat_access_settings/chat_access_settings_controller.dart';
 import 'package:fluffychat/pages/chat_details/chat_details.dart';
@@ -25,6 +26,7 @@ import 'package:fluffychat/pages/group_suggestions/group_suggestions_page.dart';
 import 'package:fluffychat/pages/intro/intro_page.dart';
 import 'package:fluffychat/pages/invitation_selection/invitation_selection.dart';
 import 'package:fluffychat/pages/login/login.dart';
+import 'package:fluffychat/pages/my_info/my_info_page.dart';
 import 'package:fluffychat/pages/new_group/new_group.dart';
 import 'package:fluffychat/pages/new_private_chat/new_private_chat.dart';
 import 'package:fluffychat/pages/onboarding/account_exists/account_exists_page.dart';
@@ -52,10 +54,12 @@ import 'package:fluffychat/pages/settings_style/settings_style.dart';
 import 'package:fluffychat/pages/sign_in/sign_in_page.dart';
 import 'package:fluffychat/widgets/config_viewer.dart';
 import 'package:fluffychat/widgets/layouts/empty_page.dart';
+import 'package:fluffychat/widgets/layouts/trustwork_tab_shell.dart';
 import 'package:fluffychat/widgets/layouts/two_column_layout.dart';
 import 'package:fluffychat/widgets/log_view.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/share_scaffold_dialog.dart';
+import 'package:fluffychat/widgets/trustwork/bottom_nav_new.dart';
 
 abstract class AppRoutes {
   static FutureOr<String?> loggedInRedirect(
@@ -78,8 +82,9 @@ abstract class AppRoutes {
     GoRoute(
       path: '/',
       redirect: (context, state) {
-        final isLoggedIn =
-            Matrix.of(context).widget.clients.any((c) => c.isLogged());
+        final isLoggedIn = Matrix.of(
+          context,
+        ).widget.clients.any((c) => c.isLogged());
         if (isLoggedIn) return '/rooms';
         return AppSettings.hasSeenOnboarding.value
             ? '/onboarding/phone'
@@ -194,421 +199,507 @@ abstract class AppRoutes {
         BootstrapDialog(wipe: state.uri.queryParameters['wipe'] == 'true'),
       ),
     ),
-    ShellRoute(
-      // Never use a transition on the shell route. Changing the PageBuilder
-      // here based on a MediaQuery causes the child to briefly be rendered
-      // twice with the same GlobalKey, blowing up the rendering.
-      pageBuilder: (context, state, child) => noTransitionPageBuilder(
+    // Calls / Chats / My Info tabs. Each branch keeps its own navigator, so
+    // every existing `/rooms/...` path stays inside the Chats branch.
+    StatefulShellRoute.indexedStack(
+      pageBuilder: (context, state, navigationShell) => noTransitionPageBuilder(
         context,
         state,
-        FluffyThemes.isColumnMode(context) &&
-                state.fullPath?.startsWith('/rooms/settings') == false
-            ? TwoColumnLayout(
-                mainView: ChatList(
-                  activeChat: state.pathParameters['roomid'],
-                  activeSpace: state.uri.queryParameters['spaceId'],
-                  displayNavigationRail:
-                      state.path?.startsWith('/rooms/settings') != true,
-                ),
-                sideView: child,
-              )
-            : child,
+        TrustworkTabShell(navigationShell: navigationShell),
       ),
-      routes: [
-        GoRoute(
-          path: '/rooms',
-          redirect: loggedOutRedirect,
-          pageBuilder: (context, state) => defaultPageBuilder(
-            context,
-            state,
-            FluffyThemes.isColumnMode(context)
-                ? const EmptyPage()
-                : ChatList(
-                    activeChat: state.pathParameters['roomid'],
-                    activeSpace: state.uri.queryParameters['spaceId'],
-                  ),
-          ),
+      branches: [
+        StatefulShellBranch(
+          initialLocation: '/rooms',
           routes: [
-            GoRoute(
-              path: 'archive',
-              pageBuilder: (context, state) =>
-                  defaultPageBuilder(context, state, const Archive()),
-              routes: [
-                GoRoute(
-                  path: ':roomid',
-                  pageBuilder: (context, state) => defaultPageBuilder(
-                    context,
-                    state,
-                    ChatPage(
-                      roomId: state.pathParameters['roomid']!,
-                      eventId: state.uri.queryParameters['event'],
-                    ),
-                  ),
-                  redirect: loggedOutRedirect,
-                ),
-              ],
-              redirect: loggedOutRedirect,
-            ),
-            GoRoute(
-              path: 'newprivatechat',
-              pageBuilder: (context, state) =>
-                  defaultPageBuilder(context, state, const NewPrivateChat()),
-              redirect: loggedOutRedirect,
-            ),
-            GoRoute(
-              path: 'contacts/requests',
-              pageBuilder: (context, state) => defaultPageBuilder(
-                context,
-                state,
-                const ContactRequestsPage(),
-              ),
-              redirect: loggedOutRedirect,
-            ),
-            GoRoute(
-              path: 'newgroup',
-              pageBuilder: (context, state) =>
-                  defaultPageBuilder(context, state, const NewGroup()),
-              redirect: loggedOutRedirect,
-            ),
-            GoRoute(
-              path: 'group-invite/:groupId',
-              redirect: loggedOutRedirect,
-              pageBuilder: (context, state) => defaultPageBuilder(
-                context,
-                state,
-                GroupInvitePage(
-                  groupId: int.parse(state.pathParameters['groupId']!),
-                ),
-              ),
-            ),
-            GoRoute(
-              path: 'newspace',
-              pageBuilder: (context, state) => defaultPageBuilder(
-                context,
-                state,
-                const NewGroup(createGroupType: CreateGroupType.space),
-              ),
-              redirect: loggedOutRedirect,
-            ),
             ShellRoute(
-              pageBuilder: (context, state, child) => defaultPageBuilder(
+              // Never use a transition on the shell route. Changing the PageBuilder
+              // here based on a MediaQuery causes the child to briefly be rendered
+              // twice with the same GlobalKey, blowing up the rendering.
+              pageBuilder: (context, state, child) => noTransitionPageBuilder(
                 context,
                 state,
-                FluffyThemes.isColumnMode(context)
+                FluffyThemes.isColumnMode(context) &&
+                        state.fullPath?.startsWith('/rooms/settings') == false
                     ? TwoColumnLayout(
-                        mainView: Settings(key: state.pageKey),
+                        mainView: ChatList(
+                          activeChat: state.pathParameters['roomid'],
+                          activeSpace: state.uri.queryParameters['spaceId'],
+                          displayNavigationRail:
+                              state.path?.startsWith('/rooms/settings') != true,
+                        ),
                         sideView: child,
-                        hasNavigationRail: false,
                       )
                     : child,
               ),
               routes: [
                 GoRoute(
-                  path: 'settings',
+                  path: '/rooms',
+                  redirect: loggedOutRedirect,
                   pageBuilder: (context, state) => defaultPageBuilder(
                     context,
                     state,
                     FluffyThemes.isColumnMode(context)
                         ? const EmptyPage()
-                        : const Settings(),
+                        : ChatList(
+                            activeChat: state.pathParameters['roomid'],
+                            activeSpace: state.uri.queryParameters['spaceId'],
+                          ),
                   ),
                   routes: [
                     GoRoute(
-                      path: 'notifications',
-                      pageBuilder: (context, state) => defaultPageBuilder(
-                        context,
-                        state,
-                        const SettingsNotifications(),
-                      ),
-                      redirect: loggedOutRedirect,
-                    ),
-                    GoRoute(
-                      path: 'style',
-                      pageBuilder: (context, state) => defaultPageBuilder(
-                        context,
-                        state,
-                        const SettingsStyle(),
-                      ),
-                      redirect: loggedOutRedirect,
-                    ),
-                    GoRoute(
-                      path: 'devices',
-                      pageBuilder: (context, state) => defaultPageBuilder(
-                        context,
-                        state,
-                        const DevicesSettings(),
-                      ),
-                      redirect: loggedOutRedirect,
-                    ),
-                    GoRoute(
-                      path: 'chat',
-                      pageBuilder: (context, state) => defaultPageBuilder(
-                        context,
-                        state,
-                        const SettingsChat(),
-                      ),
+                      path: 'archive',
+                      pageBuilder: (context, state) =>
+                          defaultPageBuilder(context, state, const Archive()),
                       routes: [
                         GoRoute(
-                          path: 'emotes',
+                          path: ':roomid',
                           pageBuilder: (context, state) => defaultPageBuilder(
                             context,
                             state,
-                            EmotesSettings(
-                              roomId: state.pathParameters['roomid'],
+                            ChatPage(
+                              roomId: state.pathParameters['roomid']!,
+                              eventId: state.uri.queryParameters['event'],
                             ),
                           ),
+                          redirect: loggedOutRedirect,
                         ),
                       ],
                       redirect: loggedOutRedirect,
                     ),
                     GoRoute(
-                      path: 'data-sharing',
+                      path: 'newprivatechat',
                       pageBuilder: (context, state) => defaultPageBuilder(
                         context,
                         state,
-                        const SettingsDataSharing(),
+                        const NewPrivateChat(),
                       ),
                       redirect: loggedOutRedirect,
                     ),
                     GoRoute(
-                      path: 'blocked-contacts',
+                      path: 'contacts/requests',
                       pageBuilder: (context, state) => defaultPageBuilder(
                         context,
                         state,
-                        const SettingsBlockedContacts(),
+                        const ContactRequestsPage(),
                       ),
                       redirect: loggedOutRedirect,
                     ),
                     GoRoute(
-                      path: 'addaccount',
-                      redirect: loggedOutRedirect,
+                      path: 'newgroup',
                       pageBuilder: (context, state) =>
-                          defaultPageBuilder(context, state, const IntroPage()),
+                          defaultPageBuilder(context, state, const NewGroup()),
+                      redirect: loggedOutRedirect,
+                    ),
+                    GoRoute(
+                      path: 'group-invite/:groupId',
+                      redirect: loggedOutRedirect,
+                      pageBuilder: (context, state) => defaultPageBuilder(
+                        context,
+                        state,
+                        GroupInvitePage(
+                          groupId: int.parse(state.pathParameters['groupId']!),
+                        ),
+                      ),
+                    ),
+                    GoRoute(
+                      path: 'newspace',
+                      pageBuilder: (context, state) => defaultPageBuilder(
+                        context,
+                        state,
+                        const NewGroup(createGroupType: CreateGroupType.space),
+                      ),
+                      redirect: loggedOutRedirect,
+                    ),
+                    ShellRoute(
+                      pageBuilder: (context, state, child) =>
+                          defaultPageBuilder(
+                            context,
+                            state,
+                            FluffyThemes.isColumnMode(context)
+                                ? TwoColumnLayout(
+                                    mainView: Settings(key: state.pageKey),
+                                    sideView: child,
+                                    hasNavigationRail: false,
+                                  )
+                                : child,
+                          ),
                       routes: [
                         GoRoute(
-                          path: 'sign_in',
+                          path: 'settings',
                           pageBuilder: (context, state) => defaultPageBuilder(
                             context,
                             state,
-                            SignInPage(signUp: false),
+                            FluffyThemes.isColumnMode(context)
+                                ? const EmptyPage()
+                                : const Settings(),
                           ),
-                          redirect: loggedOutRedirect,
-                        ),
-                        GoRoute(
-                          path: 'sign_up',
-                          pageBuilder: (context, state) => defaultPageBuilder(
-                            context,
-                            state,
-                            SignInPage(signUp: true),
-                          ),
-                          redirect: loggedOutRedirect,
-                        ),
-                        GoRoute(
-                          path: 'login',
-                          pageBuilder: (context, state) => defaultPageBuilder(
-                            context,
-                            state,
-                            Login(client: state.extra as Client),
-                          ),
+                          routes: [
+                            GoRoute(
+                              path: 'notifications',
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    const SettingsNotifications(),
+                                  ),
+                              redirect: loggedOutRedirect,
+                            ),
+                            GoRoute(
+                              path: 'style',
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    const SettingsStyle(),
+                                  ),
+                              redirect: loggedOutRedirect,
+                            ),
+                            GoRoute(
+                              path: 'devices',
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    const DevicesSettings(),
+                                  ),
+                              redirect: loggedOutRedirect,
+                            ),
+                            GoRoute(
+                              path: 'chat',
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    const SettingsChat(),
+                                  ),
+                              routes: [
+                                GoRoute(
+                                  path: 'emotes',
+                                  pageBuilder: (context, state) =>
+                                      defaultPageBuilder(
+                                        context,
+                                        state,
+                                        EmotesSettings(
+                                          roomId:
+                                              state.pathParameters['roomid'],
+                                        ),
+                                      ),
+                                ),
+                              ],
+                              redirect: loggedOutRedirect,
+                            ),
+                            GoRoute(
+                              path: 'data-sharing',
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    const SettingsDataSharing(),
+                                  ),
+                              redirect: loggedOutRedirect,
+                            ),
+                            GoRoute(
+                              path: 'blocked-contacts',
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    const SettingsBlockedContacts(),
+                                  ),
+                              redirect: loggedOutRedirect,
+                            ),
+                            GoRoute(
+                              path: 'addaccount',
+                              redirect: loggedOutRedirect,
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    const IntroPage(),
+                                  ),
+                              routes: [
+                                GoRoute(
+                                  path: 'sign_in',
+                                  pageBuilder: (context, state) =>
+                                      defaultPageBuilder(
+                                        context,
+                                        state,
+                                        SignInPage(signUp: false),
+                                      ),
+                                  redirect: loggedOutRedirect,
+                                ),
+                                GoRoute(
+                                  path: 'sign_up',
+                                  pageBuilder: (context, state) =>
+                                      defaultPageBuilder(
+                                        context,
+                                        state,
+                                        SignInPage(signUp: true),
+                                      ),
+                                  redirect: loggedOutRedirect,
+                                ),
+                                GoRoute(
+                                  path: 'login',
+                                  pageBuilder: (context, state) =>
+                                      defaultPageBuilder(
+                                        context,
+                                        state,
+                                        Login(client: state.extra as Client),
+                                      ),
+                                  redirect: loggedOutRedirect,
+                                ),
+                              ],
+                            ),
+                            GoRoute(
+                              path: 'homeserver',
+                              pageBuilder: (context, state) {
+                                return defaultPageBuilder(
+                                  context,
+                                  state,
+                                  const SettingsHomeserver(),
+                                );
+                              },
+                              redirect: loggedOutRedirect,
+                            ),
+                            GoRoute(
+                              path: 'security',
+                              redirect: loggedOutRedirect,
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    const SettingsSecurity(),
+                                  ),
+                              routes: [
+                                GoRoute(
+                                  path: 'password',
+                                  pageBuilder: (context, state) {
+                                    return defaultPageBuilder(
+                                      context,
+                                      state,
+                                      const SettingsPassword(),
+                                    );
+                                  },
+                                  redirect: loggedOutRedirect,
+                                ),
+                                GoRoute(
+                                  path: 'ignorelist',
+                                  pageBuilder: (context, state) {
+                                    return defaultPageBuilder(
+                                      context,
+                                      state,
+                                      SettingsIgnoreList(
+                                        initialUserId: state.extra?.toString(),
+                                      ),
+                                    );
+                                  },
+                                  redirect: loggedOutRedirect,
+                                ),
+                                GoRoute(
+                                  path: '3pid',
+                                  pageBuilder: (context, state) =>
+                                      defaultPageBuilder(
+                                        context,
+                                        state,
+                                        const Settings3Pid(),
+                                      ),
+                                  redirect: loggedOutRedirect,
+                                ),
+                              ],
+                            ),
+                          ],
                           redirect: loggedOutRedirect,
                         ),
                       ],
                     ),
                     GoRoute(
-                      path: 'homeserver',
+                      path: ':roomid',
                       pageBuilder: (context, state) {
+                        final body = state.uri.queryParameters['body'];
+                        var shareItems = state.extra is List<ShareItem>
+                            ? state.extra as List<ShareItem>
+                            : null;
+                        if (body != null && body.isNotEmpty) {
+                          shareItems ??= [];
+                          shareItems.add(TextShareItem(body));
+                        }
                         return defaultPageBuilder(
                           context,
                           state,
-                          const SettingsHomeserver(),
+                          ChatPage(
+                            roomId: state.pathParameters['roomid']!,
+                            shareItems: shareItems,
+                            eventId: state.uri.queryParameters['event'],
+                          ),
                         );
                       },
                       redirect: loggedOutRedirect,
-                    ),
-                    GoRoute(
-                      path: 'security',
-                      redirect: loggedOutRedirect,
-                      pageBuilder: (context, state) => defaultPageBuilder(
-                        context,
-                        state,
-                        const SettingsSecurity(),
-                      ),
                       routes: [
                         GoRoute(
-                          path: 'password',
-                          pageBuilder: (context, state) {
-                            return defaultPageBuilder(
-                              context,
-                              state,
-                              const SettingsPassword(),
-                            );
-                          },
-                          redirect: loggedOutRedirect,
-                        ),
-                        GoRoute(
-                          path: 'ignorelist',
-                          pageBuilder: (context, state) {
-                            return defaultPageBuilder(
-                              context,
-                              state,
-                              SettingsIgnoreList(
-                                initialUserId: state.extra?.toString(),
-                              ),
-                            );
-                          },
-                          redirect: loggedOutRedirect,
-                        ),
-                        GoRoute(
-                          path: '3pid',
+                          path: 'search',
                           pageBuilder: (context, state) => defaultPageBuilder(
                             context,
                             state,
-                            const Settings3Pid(),
+                            ChatSearchPage(
+                              roomId: state.pathParameters['roomid']!,
+                            ),
                           ),
+                          redirect: loggedOutRedirect,
+                        ),
+                        GoRoute(
+                          path: 'encryption',
+                          pageBuilder: (context, state) => defaultPageBuilder(
+                            context,
+                            state,
+                            const ChatEncryptionSettings(),
+                          ),
+                          redirect: loggedOutRedirect,
+                        ),
+                        GoRoute(
+                          path: 'invite',
+                          pageBuilder: (context, state) => defaultPageBuilder(
+                            context,
+                            state,
+                            InvitationSelection(
+                              roomId: state.pathParameters['roomid']!,
+                            ),
+                          ),
+                          redirect: loggedOutRedirect,
+                        ),
+                        GoRoute(
+                          path: 'group-manage',
+                          pageBuilder: (context, state) => defaultPageBuilder(
+                            context,
+                            state,
+                            GroupManagePage(
+                              roomId: state.pathParameters['roomid']!,
+                            ),
+                          ),
+                          redirect: loggedOutRedirect,
+                        ),
+                        GoRoute(
+                          path: 'group-suggestions',
+                          pageBuilder: (context, state) => defaultPageBuilder(
+                            context,
+                            state,
+                            GroupSuggestionsPage(
+                              roomId: state.pathParameters['roomid']!,
+                            ),
+                          ),
+                          redirect: loggedOutRedirect,
+                        ),
+                        GoRoute(
+                          path: 'details',
+                          pageBuilder: (context, state) => defaultPageBuilder(
+                            context,
+                            state,
+                            ChatDetails(
+                              roomId: state.pathParameters['roomid']!,
+                            ),
+                          ),
+                          routes: [
+                            GoRoute(
+                              path: 'access',
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    ChatAccessSettings(
+                                      roomId: state.pathParameters['roomid']!,
+                                    ),
+                                  ),
+                              redirect: loggedOutRedirect,
+                            ),
+                            GoRoute(
+                              path: 'members',
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    ChatMembersPage(
+                                      roomId: state.pathParameters['roomid']!,
+                                    ),
+                                  ),
+                              redirect: loggedOutRedirect,
+                            ),
+                            GoRoute(
+                              path: 'permissions',
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    const ChatPermissionsSettings(),
+                                  ),
+                              redirect: loggedOutRedirect,
+                            ),
+                            GoRoute(
+                              path: 'invite',
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    InvitationSelection(
+                                      roomId: state.pathParameters['roomid']!,
+                                    ),
+                                  ),
+                              redirect: loggedOutRedirect,
+                            ),
+                            GoRoute(
+                              path: 'emotes',
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    EmotesSettings(
+                                      roomId: state.pathParameters['roomid'],
+                                    ),
+                                  ),
+                              redirect: loggedOutRedirect,
+                            ),
+                          ],
                           redirect: loggedOutRedirect,
                         ),
                       ],
                     ),
                   ],
-                  redirect: loggedOutRedirect,
                 ),
               ],
             ),
+          ],
+        ),
+        StatefulShellBranch(
+          initialLocation: '/calls',
+          routes: [
             GoRoute(
-              path: ':roomid',
-              pageBuilder: (context, state) {
-                final body = state.uri.queryParameters['body'];
-                var shareItems = state.extra is List<ShareItem>
-                    ? state.extra as List<ShareItem>
-                    : null;
-                if (body != null && body.isNotEmpty) {
-                  shareItems ??= [];
-                  shareItems.add(TextShareItem(body));
-                }
-                return defaultPageBuilder(
-                  context,
-                  state,
-                  ChatPage(
-                    roomId: state.pathParameters['roomid']!,
-                    shareItems: shareItems,
-                    eventId: state.uri.queryParameters['event'],
-                  ),
-                );
-              },
+              path: '/calls',
               redirect: loggedOutRedirect,
-              routes: [
-                GoRoute(
-                  path: 'search',
-                  pageBuilder: (context, state) => defaultPageBuilder(
-                    context,
-                    state,
-                    ChatSearchPage(roomId: state.pathParameters['roomid']!),
-                  ),
-                  redirect: loggedOutRedirect,
+              pageBuilder: (context, state) => defaultPageBuilder(
+                context,
+                state,
+                TrustworkTabShell.withColumnRail(
+                  context,
+                  BottomTab.calls,
+                  const CallsPage(),
                 ),
-                GoRoute(
-                  path: 'encryption',
-                  pageBuilder: (context, state) => defaultPageBuilder(
-                    context,
-                    state,
-                    const ChatEncryptionSettings(),
-                  ),
-                  redirect: loggedOutRedirect,
+              ),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          initialLocation: '/me',
+          routes: [
+            GoRoute(
+              path: '/me',
+              redirect: loggedOutRedirect,
+              pageBuilder: (context, state) => defaultPageBuilder(
+                context,
+                state,
+                TrustworkTabShell.withColumnRail(
+                  context,
+                  BottomTab.myInfo,
+                  const MyInfoPage(),
                 ),
-                GoRoute(
-                  path: 'invite',
-                  pageBuilder: (context, state) => defaultPageBuilder(
-                    context,
-                    state,
-                    InvitationSelection(
-                      roomId: state.pathParameters['roomid']!,
-                    ),
-                  ),
-                  redirect: loggedOutRedirect,
-                ),
-                GoRoute(
-                  path: 'group-manage',
-                  pageBuilder: (context, state) => defaultPageBuilder(
-                    context,
-                    state,
-                    GroupManagePage(roomId: state.pathParameters['roomid']!),
-                  ),
-                  redirect: loggedOutRedirect,
-                ),
-                GoRoute(
-                  path: 'group-suggestions',
-                  pageBuilder: (context, state) => defaultPageBuilder(
-                    context,
-                    state,
-                    GroupSuggestionsPage(
-                      roomId: state.pathParameters['roomid']!,
-                    ),
-                  ),
-                  redirect: loggedOutRedirect,
-                ),
-                GoRoute(
-                  path: 'details',
-                  pageBuilder: (context, state) => defaultPageBuilder(
-                    context,
-                    state,
-                    ChatDetails(roomId: state.pathParameters['roomid']!),
-                  ),
-                  routes: [
-                    GoRoute(
-                      path: 'access',
-                      pageBuilder: (context, state) => defaultPageBuilder(
-                        context,
-                        state,
-                        ChatAccessSettings(
-                          roomId: state.pathParameters['roomid']!,
-                        ),
-                      ),
-                      redirect: loggedOutRedirect,
-                    ),
-                    GoRoute(
-                      path: 'members',
-                      pageBuilder: (context, state) => defaultPageBuilder(
-                        context,
-                        state,
-                        ChatMembersPage(
-                          roomId: state.pathParameters['roomid']!,
-                        ),
-                      ),
-                      redirect: loggedOutRedirect,
-                    ),
-                    GoRoute(
-                      path: 'permissions',
-                      pageBuilder: (context, state) => defaultPageBuilder(
-                        context,
-                        state,
-                        const ChatPermissionsSettings(),
-                      ),
-                      redirect: loggedOutRedirect,
-                    ),
-                    GoRoute(
-                      path: 'invite',
-                      pageBuilder: (context, state) => defaultPageBuilder(
-                        context,
-                        state,
-                        InvitationSelection(
-                          roomId: state.pathParameters['roomid']!,
-                        ),
-                      ),
-                      redirect: loggedOutRedirect,
-                    ),
-                    GoRoute(
-                      path: 'emotes',
-                      pageBuilder: (context, state) => defaultPageBuilder(
-                        context,
-                        state,
-                        EmotesSettings(roomId: state.pathParameters['roomid']),
-                      ),
-                      redirect: loggedOutRedirect,
-                    ),
-                  ],
-                  redirect: loggedOutRedirect,
-                ),
-              ],
+              ),
             ),
           ],
         ),

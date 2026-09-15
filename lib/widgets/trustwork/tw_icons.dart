@@ -53,6 +53,9 @@ abstract final class TwIcons {
   /// The check of `TW_badge` alone, same viewBox as [shieldFilled].
   static const shieldCheck = TwIconData('assets/icons/shield_check.svg');
 
+  /// My Info tab: person inside a ring.
+  static const userCircle = TwIconData('assets/icons/user_circle.svg');
+
   static const List<TwIconData> values = [
     backArrow,
     settings,
@@ -77,5 +80,6 @@ abstract final class TwIcons {
     singleNeutralQuestion,
     shieldFilled,
     shieldCheck,
+    userCircle,
   ];
 }

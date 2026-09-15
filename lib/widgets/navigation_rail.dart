@@ -11,11 +11,16 @@ import 'package:fluffychat/pages/chat_list/start_chat_fab.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
 import 'package:fluffychat/widgets/avatar.dart';
+import 'package:fluffychat/widgets/layouts/trustwork_tab_shell.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/trustwork/bottom_nav_new.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 
+/// Column-mode rail: Chats, Calls, My Info, then the spaces and a new-space
+/// entry. Phones use [BottomNavNew] instead.
 class SpacesNavigationRail extends StatelessWidget {
   final String? activeSpaceId;
+  final BottomTab activeTab;
   final void Function() onGoToChats;
   final void Function(String) onGoToSpaceId;
 
@@ -23,6 +28,7 @@ class SpacesNavigationRail extends StatelessWidget {
     required this.activeSpaceId,
     required this.onGoToChats,
     required this.onGoToSpaceId,
+    this.activeTab = BottomTab.chats,
     super.key,
   });
 
@@ -50,11 +56,13 @@ class SpacesNavigationRail extends StatelessWidget {
                   Expanded(
                     child: ListView.builder(
                       scrollDirection: Axis.vertical,
-                      itemCount: allSpaces.length + 2,
+                      itemCount: allSpaces.length + 4,
                       itemBuilder: (context, i) {
                         if (i == 0) {
                           return NaviRailItem(
-                            isSelected: activeSpaceId == null,
+                            isSelected:
+                                activeTab == BottomTab.chats &&
+                                activeSpaceId == null,
                             onTap: onGoToChats,
                             icon: const Padding(
                               padding: EdgeInsets.all(10.0),
@@ -68,7 +76,28 @@ class SpacesNavigationRail extends StatelessWidget {
                             unreadBadgeFilter: (room) => true,
                           );
                         }
-                        i--;
+                        if (i == 1 || i == 2) {
+                          final tab = i == 1
+                              ? BottomTab.calls
+                              : BottomTab.myInfo;
+                          final icon = Padding(
+                            padding: const EdgeInsets.all(10.0),
+                            child: TwIcon(BottomNavNew.iconFor(tab)),
+                          );
+                          return NaviRailItem(
+                            key: ValueKey('rail_${tab.name}'),
+                            isSelected: activeTab == tab,
+                            onTap: () => context.go(
+                              TrustworkTabShell.tabRoots[tab]!,
+                            ),
+                            icon: icon,
+                            toolTip: BottomNavNew.labelFor(
+                              tab,
+                              L10n.of(context),
+                            ),
+                          );
+                        }
+                        i -= 3;
                         if (i == allSpaces.length) {
                           return NaviRailItem(
                             isSelected: false,

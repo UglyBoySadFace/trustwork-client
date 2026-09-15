@@ -9,6 +9,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import '../../utils/fluffy_share.dart';
 import 'chat_list.dart';
 
@@ -68,6 +69,30 @@ class ClientChooserButton extends StatelessWidget {
           ],
         ),
       ),
+      // Phones have no spaces rail: spaces live in this menu.
+      if (!FluffyThemes.isColumnMode(context)) ...[
+        if (controller.spaces.isNotEmpty)
+          PopupMenuItem(
+            value: SettingsAction.spaces,
+            child: Row(
+              children: [
+                const Icon(Icons.workspaces_outlined),
+                const SizedBox(width: 18),
+                Text(L10n.of(context).spaces),
+              ],
+            ),
+          ),
+        PopupMenuItem(
+          value: SettingsAction.newSpace,
+          child: Row(
+            children: [
+              const Icon(Icons.add),
+              const SizedBox(width: 18),
+              Text(L10n.of(context).createNewSpace),
+            ],
+          ),
+        ),
+      ],
       if (Matrix.of(context).backgroundPush?.firebaseEnabled != true)
         PopupMenuItem(
           value: SettingsAction.support,
@@ -79,16 +104,6 @@ class ClientChooserButton extends StatelessWidget {
             ],
           ),
         ),
-      PopupMenuItem(
-        value: SettingsAction.settings,
-        child: Row(
-          children: [
-            const Icon(Icons.settings_outlined),
-            const SizedBox(width: 18),
-            Text(L10n.of(context).settings),
-          ],
-        ),
-      ),
       const PopupMenuDivider(),
       for (final bundle in bundles) ...[
         if (matrix.accountBundles[bundle]!.length != 1 ||
@@ -156,31 +171,20 @@ class ClientChooserButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final matrix = Matrix.of(context);
-
-    var clientCount = 0;
-    matrix.accountBundles.forEach((key, value) => clientCount += value.length);
-    return FutureBuilder<Profile>(
-      future: matrix.client.isLogged() ? matrix.client.fetchOwnProfile() : null,
-      builder: (context, snapshot) => Material(
-        clipBehavior: Clip.hardEdge,
-        borderRadius: BorderRadius.circular(99),
-        color: Colors.transparent,
-        child: PopupMenuButton<Object>(
-          popUpAnimationStyle: FluffyThemes.isColumnMode(context)
-              ? AnimationStyle.noAnimation
-              : null, // https://github.com/flutter/flutter/issues/167180
-          onSelected: (o) => _clientSelected(o, context),
-          itemBuilder: _bundleMenuItems,
-          child: Center(
-            child: Avatar(
-              mxContent: snapshot.data?.avatarUrl,
-              name: Matrix.of(context).trustworkDisplayName ??
-                  snapshot.data?.displayName ??
-                  matrix.client.userID?.localpart,
-              size: 32,
-            ),
-          ),
+    // Figma `3dots`: the avatar moved to the My Info tab.
+    return Material(
+      clipBehavior: Clip.hardEdge,
+      borderRadius: BorderRadius.circular(99),
+      color: Colors.transparent,
+      child: PopupMenuButton<Object>(
+        popUpAnimationStyle: FluffyThemes.isColumnMode(context)
+            ? AnimationStyle.noAnimation
+            : null, // https://github.com/flutter/flutter/issues/167180
+        onSelected: (o) => _clientSelected(o, context),
+        itemBuilder: _bundleMenuItems,
+        child: const Padding(
+          padding: EdgeInsets.all(8),
+          child: TwIcon(TwIcons.dotsVertical),
         ),
       ),
     );
@@ -202,8 +206,11 @@ class ClientChooserButton extends StatelessWidget {
         case SettingsAction.support:
           launchUrlString(AppConfig.donationUrl);
           break;
-        case SettingsAction.settings:
-          context.go('/rooms/settings');
+        case SettingsAction.spaces:
+          controller.setActiveFilter(ActiveFilter.spaces);
+          break;
+        case SettingsAction.newSpace:
+          context.go('/rooms/newspace');
           break;
         case SettingsAction.archive:
           context.go('/rooms/archive');
@@ -221,6 +228,7 @@ enum SettingsAction {
   setStatus,
   invite,
   support,
-  settings,
   archive,
+  spaces,
+  newSpace,
 }

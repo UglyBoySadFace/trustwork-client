@@ -17,14 +17,18 @@ class UnreadRoomsBadge extends StatelessWidget {
     this.child,
   });
 
+  /// Unread or invited rooms of [client] matching [filter].
+  static int countFor(Client client, bool Function(Room) filter) => client
+      .rooms
+      .where(filter)
+      .where((r) => (r.isUnread || r.membership == Membership.invite))
+      .length;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    final unreadCount = Matrix.of(context).client.rooms
-        .where(filter)
-        .where((r) => (r.isUnread || r.membership == Membership.invite))
-        .length;
+    final unreadCount = countFor(Matrix.of(context).client, filter);
     return b.Badge(
       badgeStyle: b.BadgeStyle(
         badgeColor: theme.colorScheme.primary,
