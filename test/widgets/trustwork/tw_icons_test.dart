@@ -10,7 +10,7 @@ import 'trustwork_test_app.dart';
 void main() {
   test('every TwIcons asset exists and parses as SVG', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    expect(TwIcons.values, hasLength(19));
+    expect(TwIcons.values, hasLength(23));
     for (final icon in TwIcons.values) {
       final svg = await rootBundle.loadString(icon.assetPath);
       expect(svg, contains('<svg'), reason: icon.assetPath);

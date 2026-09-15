@@ -3819,5 +3819,13 @@
     "placeholders": {
       "group": {"type": "String"}
     }
+  },
+  "unknownContactSuffix": "(UNKNOWN)",
+  "@unknownContactSuffix": {
+    "description": "Appended to the name of someone who is not an accepted contact."
+  },
+  "trustworkAccount": "Trustwork account",
+  "@trustworkAccount": {
+    "description": "Accessibility label of the Trustwork badge on avatars."
   }
 }

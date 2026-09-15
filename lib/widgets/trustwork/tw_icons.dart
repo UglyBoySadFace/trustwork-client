@@ -39,6 +39,20 @@ abstract final class TwIcons {
     'assets/icons/trustwork_shield.svg',
   );
 
+  /// Avatar placeholder (Figma `🧑‍🚀` glyph, stroked helmet).
+  static const astronaut = TwIconData('assets/icons/astronaut.svg');
+
+  /// Figma `single-neutral-question 1`: person with a question mark.
+  static const singleNeutralQuestion = TwIconData(
+    'assets/icons/single_neutral_question.svg',
+  );
+
+  /// Solid shield body of `TW_badge`.
+  static const shieldFilled = TwIconData('assets/icons/shield_filled.svg');
+
+  /// The check of `TW_badge` alone, same viewBox as [shieldFilled].
+  static const shieldCheck = TwIconData('assets/icons/shield_check.svg');
+
   static const List<TwIconData> values = [
     backArrow,
     settings,
@@ -59,5 +73,9 @@ abstract final class TwIcons {
     questionCircle,
     handsetDecline,
     trustworkShield,
+    astronaut,
+    singleNeutralQuestion,
+    shieldFilled,
+    shieldCheck,
   ];
 }
