@@ -1,11 +1,18 @@
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
+import 'package:fluffychat/utils/data_sharing/sharing_levels.dart';
 
 class SettingsDataSharingState {
   final bool loading;
   final bool saving;
   final String? loadError;
   final String? saveError;
+
+  /// Last loaded or saved `share_*` flags.
   final Map<ShareableField, bool> values;
+
+  /// Draft levels, edited on screen and sent with an explicit save.
+  final AddressLevel address;
+  final AgeLevel age;
 
   const SettingsDataSharingState({
     this.loading = true,
@@ -13,7 +20,18 @@ class SettingsDataSharingState {
     this.loadError,
     this.saveError,
     this.values = const {},
+    this.address = AddressLevel.country,
+    this.age = AgeLevel.none,
   });
+
+  /// The draft differs from [values], or [values] hold legacy non-contiguous
+  /// flags that a save would normalize.
+  bool get dirty {
+    final (savedAddress, savedAge) = SharingLevels.fromFlags(values);
+    return savedAddress != address ||
+        savedAge != age ||
+        !SharingLevels.isCanonical(values);
+  }
 
   SettingsDataSharingState copyWith({
     bool? loading,
@@ -21,6 +39,8 @@ class SettingsDataSharingState {
     String? loadError,
     String? saveError,
     Map<ShareableField, bool>? values,
+    AddressLevel? address,
+    AgeLevel? age,
     bool clearLoadError = false,
     bool clearSaveError = false,
   }) => SettingsDataSharingState(
@@ -29,5 +49,7 @@ class SettingsDataSharingState {
     loadError: clearLoadError ? null : loadError ?? this.loadError,
     saveError: clearSaveError ? null : saveError ?? this.saveError,
     values: values ?? this.values,
+    address: address ?? this.address,
+    age: age ?? this.age,
   );
 }

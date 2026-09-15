@@ -7,9 +7,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fluffychat/pages/settings_data_sharing/view_model/settings_data_sharing_state.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
+import 'package:fluffychat/utils/data_sharing/sharing_levels.dart';
 import 'package:fluffychat/utils/data_sharing/sharing_preferences_cache.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 
+/// Global sharing defaults (Dark-5, decision B1): cumulative ADDRESS/AGE
+/// levels as a draft over `GET /me/sharing-preferences`, sent with one
+/// `PUT /me/sharing-preferences` on [save].
 class SettingsDataSharingViewModel
     extends ValueNotifier<SettingsDataSharingState> {
   SettingsDataSharingViewModel(this._store)
@@ -17,29 +21,61 @@ class SettingsDataSharingViewModel
     _bootstrap();
   }
 
-  static const _debounce = Duration(milliseconds: 500);
-
   final SharedPreferences _store;
-  Timer? _debounceTimer;
-  Map<ShareableField, bool> _lastSaved = const {};
   bool _disposed = false;
+
+  /// The user changed a level since the last load/save, so a background
+  /// refresh must not overwrite the draft.
+  bool _touched = false;
 
   Future<void> _bootstrap() async {
     final cached = SharingPreferencesCache.read(_store);
-    if (cached != null) {
-      _lastSaved = cached;
-      value = value.copyWith(loading: false, values: cached);
-    }
+    if (cached != null) _applyLoaded(cached);
     await _refresh(initial: cached == null);
   }
 
   Future<void> retry() => _refresh(initial: true);
 
-  void toggle(ShareableField field, bool enabled) {
-    final next = Map<ShareableField, bool>.from(value.values)..[field] = enabled;
-    value = value.copyWith(values: next, clearSaveError: true);
-    _debounceTimer?.cancel();
-    _debounceTimer = Timer(_debounce, _flush);
+  void _applyLoaded(Map<ShareableField, bool> flags) {
+    final (address, age) = SharingLevels.fromFlags(flags);
+    value = value.copyWith(
+      loading: false,
+      values: flags,
+      address: _touched ? null : address,
+      age: _touched ? null : age,
+      clearLoadError: true,
+    );
+  }
+
+  void setAddressLevel(AddressLevel level) {
+    if (level == value.address) return;
+    _touched = true;
+    value = value.copyWith(address: level, clearSaveError: true);
+  }
+
+  void setAgeLevel(AgeLevel level) {
+    if (level == value.age) return;
+    _touched = true;
+    value = value.copyWith(age: level, clearSaveError: true);
+  }
+
+  /// Row switch in the ADDRESS section: on selects that level (and everything
+  /// above), off drops to the level above it. Country is locked on.
+  void toggleAddress(ShareableField field, bool on) {
+    final level = AddressLevel.forField(field);
+    if (level == AddressLevel.country) return;
+    setAddressLevel(on ? level : AddressLevel.values[level.index - 1]);
+  }
+
+  /// Row switch in the AGE section; `null` is the "Don't share" row. Turning
+  /// "Don't share" off selects the least detailed level.
+  void toggleAge(ShareableField? field, bool on) {
+    if (field == null) {
+      setAgeLevel(on ? AgeLevel.none : AgeLevel.isAdult);
+      return;
+    }
+    final level = AgeLevel.forField(field);
+    setAgeLevel(on ? level : AgeLevel.values[level.index - 1]);
   }
 
   void clearSaveError() {
@@ -50,13 +86,8 @@ class SettingsDataSharingViewModel
   Future<void> _refresh({required bool initial}) async {
     try {
       final next = await SharingPreferencesCache.refresh(_store);
-      _lastSaved = next;
       if (_disposed) return;
-      value = value.copyWith(
-        loading: false,
-        values: next,
-        clearLoadError: true,
-      );
+      _applyLoaded(next);
     } on DioException catch (e) {
       if (_disposed) return;
       if (initial) {
@@ -76,9 +107,21 @@ class SettingsDataSharingViewModel
     }
   }
 
-  Future<void> _flush() async {
-    if (_disposed) return;
-    final snapshot = Map<ShareableField, bool>.from(value.values);
+  /// Payload for [save]: the draft levels over the last saved flags, so
+  /// fields without a section (nationalities) are sent unchanged.
+  @visibleForTesting
+  Map<ShareableField, bool> get payload => {
+    for (final f in ShareableField.values) f: value.values[f] ?? false,
+    ...SharingLevels.toFlags(value.address, value.age),
+  };
+
+  /// Sends one `PUT /me/sharing-preferences`. On failure the draft stays and
+  /// [SettingsDataSharingState.saveError] is set.
+  Future<void> save() async {
+    if (_disposed || value.saving) return;
+    final snapshot = payload;
+    final address = value.address;
+    final age = value.age;
     value = value.copyWith(saving: true, clearSaveError: true);
     try {
       final response = await TrustworkApiService.instance.authedRequest(
@@ -92,22 +135,28 @@ class SettingsDataSharingViewModel
       final next = updated != null
           ? SharingPreferencesCache.toMap(updated)
           : snapshot;
-      _lastSaved = next;
       await SharingPreferencesCache.write(_store, next);
       if (_disposed) return;
-      value = value.copyWith(saving: false, values: next);
+      // Keep edits made while the request was in flight.
+      final editedMeanwhile = value.address != address || value.age != age;
+      _touched = editedMeanwhile;
+      final (savedAddress, savedAge) = SharingLevels.fromFlags(next);
+      value = value.copyWith(
+        saving: false,
+        values: next,
+        address: editedMeanwhile ? null : savedAddress,
+        age: editedMeanwhile ? null : savedAge,
+      );
     } on DioException catch (e) {
       if (_disposed) return;
       value = value.copyWith(
         saving: false,
-        values: Map<ShareableField, bool>.from(_lastSaved),
         saveError: TrustworkApiService.friendlyError(e),
       );
     } catch (_) {
       if (_disposed) return;
       value = value.copyWith(
         saving: false,
-        values: Map<ShareableField, bool>.from(_lastSaved),
         saveError: 'Couldn\'t save changes. Please try again.',
       );
     }
@@ -116,7 +165,6 @@ class SettingsDataSharingViewModel
   @override
   void dispose() {
     _disposed = true;
-    _debounceTimer?.cancel();
     super.dispose();
   }
 }

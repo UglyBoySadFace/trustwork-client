@@ -3969,5 +3969,43 @@
     "placeholders": {
       "id": {"type": "String"}
     }
-  }
+  },
+  "sharingSettingsTitle": "Sharing settings",
+  "@sharingSettingsTitle": {
+    "description": "Header of the global sharing defaults screen"
+  },
+  "whatYouShareWithThem": "What you share with them",
+  "@whatYouShareWithThem": {
+    "description": "Sharing defaults section title (shown uppercased); 'them' = other people in general, not a contact"
+  },
+  "higherLevelsIncludeAbove": "Pick how much detail each category reveals. Higher levels include everything above them.",
+  "@higherLevelsIncludeAbove": {
+    "description": "Sharing defaults explanation under the title"
+  },
+  "ageDontShare": "Don't share",
+  "@ageDontShare": {
+    "description": "AGE share row that hides age entirely"
+  },
+  "theySee": "They see: {summary}",
+  "@theySee": {
+    "description": "Summary under a share section (shown uppercased)",
+    "placeholders": {
+      "summary": {"type": "String"}
+    }
+  },
+  "sharingSummaryCountry": "Country",
+  "sharingSummaryRegion": "Country & region",
+  "sharingSummaryStreet": "Country, region & street",
+  "sharingSummaryStreetFull": "Country, region & full address",
+  "sharingSummaryAgeNone": "Nothing about your age",
+  "sharingSummaryIsAdult": "Adult or minor",
+  "sharingSummaryDecade": "Age range",
+  "sharingSummaryFullAge": "Exact age",
+  "defaultsLiveInMyInfo": "These defaults apply to everyone. You can also reach them from My Info.",
+  "@defaultsLiveInMyInfo": {
+    "description": "Info note at the bottom of the sharing defaults screen"
+  },
+  "discardSharingChangesTitle": "Discard changes?",
+  "discardSharingChangesMessage": "Your sharing changes haven't been saved.",
+  "discardChanges": "Discard"
 }
