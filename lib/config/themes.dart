@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'app_config.dart';
 
 abstract class FluffyThemes {
@@ -20,37 +20,97 @@ abstract class FluffyThemes {
   static bool isThreeColumnMode(BuildContext context) =>
       MediaQuery.sizeOf(context).width > FluffyThemes.columnWidth * 3.5;
 
+  /// The design background (`BG_Grad_DarkBlue` / `LightApp_BG_Grad`) with
+  /// every stop's alpha set to [alpha].
   static LinearGradient backgroundGradient(BuildContext context, int alpha) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final grad =
+        (theme.extension<TrustworkTokens>() ??
+                (theme.brightness == Brightness.dark
+                    ? TrustworkTokens.dark
+                    : TrustworkTokens.light))
+            .bgGrad;
     return LinearGradient(
-      begin: Alignment.topCenter,
-      colors: [
-        colorScheme.primaryContainer.withAlpha(alpha),
-        colorScheme.secondaryContainer.withAlpha(alpha),
-        colorScheme.tertiaryContainer.withAlpha(alpha),
-        colorScheme.primaryContainer.withAlpha(alpha),
-      ],
+      begin: grad.begin,
+      end: grad.end,
+      stops: grad.stops,
+      colors: grad.colors.map((c) => c.withAlpha(alpha)).toList(),
     );
   }
 
   static const Duration animationDuration = Duration(milliseconds: 250);
   static const Curve animationCurve = Curves.easeInOut;
 
-  static ThemeData buildTheme(
-    BuildContext context,
-    Brightness brightness, [
-    Color? seed,
-  ]) {
-    final colorScheme = ColorScheme.fromSeed(
+  static TrustworkTokens tokensFor(Brightness brightness) =>
+      brightness == Brightness.dark
+      ? TrustworkTokens.dark
+      : TrustworkTokens.light;
+
+  /// Material [ColorScheme] derived from the Figma tokens. The user-chosen
+  /// seed colour is intentionally ignored: the design fixes the palette.
+  static ColorScheme colorSchemeFor(Brightness brightness) {
+    final t = tokensFor(brightness);
+    final isDark = brightness == Brightness.dark;
+    final surface = t.bgGrad.colors.first;
+    Color tint(double opacity, Color base) =>
+        Color.alphaBlend(t.motifBlue.withValues(alpha: opacity), base);
+    return ColorScheme(
       brightness: brightness,
-      seedColor: seed ?? Color(AppSettings.colorSchemeSeedInt.value),
+      primary: t.motifBlue,
+      onPrimary: t.white,
+      primaryContainer: isDark ? t.motifBlue : t.infoWindow,
+      onPrimaryContainer: isDark ? t.white : t.onSurfaceStrong,
+      secondary: t.motifBlue,
+      onSecondary: t.white,
+      secondaryContainer: t.navBarBottom,
+      onSecondaryContainer: t.onSurfaceStrong,
+      tertiary: t.orange,
+      onTertiary: t.white,
+      tertiaryContainer: t.orange,
+      onTertiaryContainer: t.white,
+      error: t.decline,
+      onError: t.white,
+      errorContainer: t.declineWindowFill,
+      onErrorContainer: t.onSurfaceStrong,
+      surface: surface,
+      onSurface: t.onSurfaceStrong,
+      onSurfaceVariant: isDark ? t.neutralLight : t.neutralDark2,
+      surfaceContainerLowest: isDark ? surface : t.white,
+      surfaceContainerLow: t.navBarBottom,
+      surfaceContainer: tint(0.10, t.navBarBottom),
+      surfaceContainerHigh: tint(0.18, t.navBarBottom),
+      surfaceContainerHighest: tint(0.26, t.navBarBottom),
+      outline: isDark ? t.neutralLight : t.neutralDark2,
+      outlineVariant: isDark ? t.neutralDark2 : t.neutralLight,
+      shadow: t.black,
+      scrim: t.black,
+      inverseSurface: t.onSurfaceStrong,
+      onInverseSurface: surface,
+      inversePrimary: isDark ? t.infoWindow : t.navBarBottom,
+      surfaceTint: t.motifBlue,
     );
+  }
+
+  static TextTheme textThemeFor(TrustworkTokens t) => TextTheme(
+    displaySmall: t.txts,
+    headlineSmall: t.callerName,
+    titleMedium: t.heads,
+    bodyMedium: t.nameList,
+    labelSmall: t.btnNamesTxt,
+  );
+
+  static ThemeData buildTheme(BuildContext context, Brightness brightness) {
+    final tokens = tokensFor(brightness);
+    final colorScheme = colorSchemeFor(brightness);
     final isColumnMode = FluffyThemes.isColumnMode(context);
     return ThemeData(
       visualDensity: VisualDensity.standard,
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
+      fontFamily: TrustworkTokens.fontFamily,
+      textTheme: textThemeFor(tokens),
+      extensions: [tokens],
       dividerColor: brightness == Brightness.dark
           ? colorScheme.surfaceContainerHighest
           : colorScheme.surfaceContainer,
@@ -125,13 +185,48 @@ abstract class FluffyThemes {
               width: FluffyThemes.columnWidth * 1.5,
             )
           : const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? tokens.motifWhite
+              : tokens.neutralDark2,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? tokens.motifBlue
+              : tokens.switchOffTrack,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.transparent
+              : tokens.neutralDark2,
+        ),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStatePropertyAll(tokens.motifBlue),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: tokens.navBarBottom,
+        labelTextStyle: WidgetStatePropertyAll(
+          tokens.btnNamesTxt.copyWith(color: tokens.onSurfaceStrong),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: tokens.motifBlue,
+          foregroundColor: tokens.white,
+          shape: const StadiumBorder(),
+          textStyle: tokens.nameList,
+        ),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: colorScheme.secondaryContainer,
           foregroundColor: colorScheme.onSecondaryContainer,
           elevation: 0,
           padding: const EdgeInsets.all(16),
-          textStyle: const TextStyle(fontSize: 16),
+          shape: const StadiumBorder(),
+          textStyle: tokens.ui16Medium,
         ),
       ),
     );

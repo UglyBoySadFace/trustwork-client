@@ -1,10 +1,12 @@
 import 'dart:ui';
 
+import 'package:fluffychat/config/trustwork_tokens.dart';
+
 abstract class AppConfig {
   // Const and final configuration values (immutable)
-  static const Color primaryColor = Color(0xFF5625BA);
-  static const Color primaryColorLight = Color(0xFFCCBDEA);
-  static const Color secondaryColor = Color(0xFF41a2bc);
+  static const Color primaryColor = TrustworkPalette.motifBlue;
+  static const Color primaryColorLight = TrustworkPalette.lightInfoBg;
+  static const Color secondaryColor = TrustworkPalette.motifBlue;
 
   static const Color chatColor = primaryColor;
   static const double messageFontSize = 16.0;
@@ -17,7 +19,7 @@ abstract class AppConfig {
   static const String schemePrefix = 'matrix:';
   static const String pushNotificationsChannelId = 'trustwork_push';
   static const String pushNotificationsAppId = 'cz.trustwork.app';
-  static const double borderRadius = 18.0;
+  static const double borderRadius = TrustworkTokens.cardRadius;
   static const double spaceBorderRadius = 11.0;
   static const double columnWidth = 360.0;
 
@@ -61,7 +63,8 @@ abstract class AppConfig {
   );
 
   static const String trustworkApiBaseUrl = 'https://api.dubjafil.online';
-  static const String matrixHomeserver = 'https://matrix.trustwork.onmatrix.chat';
+  static const String matrixHomeserver =
+      'https://matrix.trustwork.onmatrix.chat';
   static const String trustworkScheme = 'trustwork';
 
   static const String mainIsolatePortName = 'main_isolate';

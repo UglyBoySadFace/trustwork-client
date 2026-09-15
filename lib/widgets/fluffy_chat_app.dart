@@ -42,15 +42,13 @@ class FluffyChatApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ThemeBuilder(
-      builder: (context, themeMode, primaryColor) => MaterialApp.router(
+      // The Trustwork palette is fixed by the design; the user-selected
+      // primary colour is ignored.
+      builder: (context, themeMode, _) => MaterialApp.router(
         title: AppSettings.applicationName.value,
         themeMode: themeMode,
-        theme: FluffyThemes.buildTheme(context, Brightness.light, primaryColor),
-        darkTheme: FluffyThemes.buildTheme(
-          context,
-          Brightness.dark,
-          primaryColor,
-        ),
+        theme: FluffyThemes.buildTheme(context, Brightness.light),
+        darkTheme: FluffyThemes.buildTheme(context, Brightness.dark),
         scrollBehavior: CustomScrollBehavior(),
         localizationsDelegates: L10n.localizationsDelegates,
         supportedLocales: L10n.supportedLocales,
