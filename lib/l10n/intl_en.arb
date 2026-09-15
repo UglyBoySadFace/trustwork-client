@@ -1836,6 +1836,11 @@
     "type": "String",
     "placeholders": {}
   },
+  "clearSearch": "Clear search",
+  "@clearSearch": {
+    "type": "String",
+    "placeholders": {}
+  },
   "security": "Security",
   "@security": {
     "type": "String",

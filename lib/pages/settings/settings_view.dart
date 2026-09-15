@@ -11,6 +11,7 @@ import 'package:fluffychat/utils/fluffy_share.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import '../../widgets/mxc_image_viewer.dart';
 import 'settings.dart';
 
@@ -27,11 +28,10 @@ class SettingsView extends StatelessWidget {
     ).routeInformationProvider.value.uri.path;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(L10n.of(context).settings),
-        leading: Center(
-          child: BackButton(onPressed: () => context.go('/rooms')),
-        ),
+      appBar: UpperNavBar(
+        variant: UpperNavBarVariant.settingsHead,
+        title: L10n.of(context).settings,
+        onBack: () => context.go('/rooms'),
       ),
       body: ListTileTheme(
         iconColor: theme.colorScheme.onSurface,

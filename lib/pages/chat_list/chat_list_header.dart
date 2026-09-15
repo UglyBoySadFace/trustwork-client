@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/config/themes.dart';
+import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/client_chooser_button.dart';
 import 'package:fluffychat/utils/sync_status_localization.dart';
-import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
+import 'package:fluffychat/widgets/trustwork/search_field_nav_top.dart';
+import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import '../../widgets/matrix.dart';
 
 class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
@@ -22,17 +24,15 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final client = Matrix.of(context).client;
+    final tokens = TrustworkTokens.of(context);
+    final theme = Theme.of(context);
 
-    return SliverAppBar(
-      floating: true,
-      toolbarHeight: 72,
-      pinned: FluffyThemes.isColumnMode(context),
-      scrolledUnderElevation: 0,
-      backgroundColor: Colors.transparent,
-      automaticallyImplyLeading: false,
-      title: StreamBuilder(
+    return ListenableBuilder(
+      // Keeps the search bar open while the field is focused, even when the
+      // text is emptied (which ends search mode in the controller).
+      listenable: controller.searchFocusNode,
+      builder: (context, _) => StreamBuilder(
         stream: client.onSyncStatus.stream,
         builder: (context, snapshot) {
           final status =
@@ -42,85 +42,84 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
               client.onSync.value != null &&
               status.status != SyncStatus.error &&
               client.prevBatch != null;
-          return TextField(
-            controller: controller.searchController,
-            focusNode: controller.searchFocusNode,
-            textInputAction: TextInputAction.search,
-            onChanged: (text) =>
-                controller.onSearchEnter(text, globalSearch: globalSearch),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: theme.colorScheme.secondaryContainer,
-              border: OutlineInputBorder(
-                borderSide: BorderSide.none,
-                borderRadius: BorderRadius.circular(99),
+          final searchOpen =
+              controller.isSearchMode || controller.searchFocusNode.hasFocus;
+
+          final UpperNavBar bar;
+          if (searchOpen) {
+            bar = UpperNavBar(
+              variant: UpperNavBarVariant.search,
+              backgroundColor: Colors.transparent,
+              searchField: SearchFieldNavTop(
+                controller: controller.searchController,
+                focusNode: controller.searchFocusNode,
+                active: theme.brightness == Brightness.light,
+                hintText: hide
+                    ? L10n.of(context).searchChatsRooms
+                    : status.calcLocalizedString(context),
+                onChanged: (text) =>
+                    controller.onSearchEnter(text, globalSearch: globalSearch),
+                onCancel: controller.cancelSearch,
+                trailing: controller.isSearchMode && globalSearch
+                    ? controller.isSearching
+                          ? const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 4),
+                              child: SizedBox.square(
+                                dimension: 16,
+                                child: CircularProgressIndicator.adaptive(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            )
+                          : TextButton.icon(
+                              onPressed: controller.setServer,
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    tokens.radiusPill,
+                                  ),
+                                ),
+                                textStyle: tokens.btnNamesTxt,
+                              ),
+                              icon: const Icon(Icons.edit_outlined, size: 16),
+                              label: Text(
+                                controller.searchServer ??
+                                    Matrix.of(context).client.homeserver!.host,
+                                maxLines: 1,
+                              ),
+                            )
+                    : null,
               ),
-              contentPadding: EdgeInsets.zero,
-              hintText: hide
-                  ? L10n.of(context).searchChatsRooms
-                  : status.calcLocalizedString(context),
-              hintStyle: TextStyle(
-                color: theme.colorScheme.onPrimaryContainer,
-                fontWeight: FontWeight.normal,
-              ),
-              prefixIcon: hide
-                  ? controller.isSearchMode
-                        ? IconButton(
-                            tooltip: L10n.of(context).cancel,
-                            icon: const TwIcon(TwIcons.crossCircle),
-                            onPressed: controller.cancelSearch,
-                            color: theme.colorScheme.onPrimaryContainer,
-                          )
-                        : IconButton(
-                            onPressed: controller.startSearch,
-                            icon: TwIcon(
-                              TwIcons.search,
-                              color: theme.colorScheme.onPrimaryContainer,
-                            ),
-                          )
-                  : Container(
-                      margin: const EdgeInsets.all(12),
-                      width: 8,
-                      height: 8,
-                      child: Center(
-                        child: CircularProgressIndicator.adaptive(
-                          strokeWidth: 2,
-                          value: status.progress,
-                        ),
+            );
+          } else {
+            bar = UpperNavBar(
+              variant: UpperNavBarVariant.logoSearch,
+              backgroundColor: Colors.transparent,
+              onSearch: controller.startSearch,
+              extraActions: [
+                if (!hide)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator.adaptive(
+                        strokeWidth: 2,
+                        value: status.progress,
                       ),
                     ),
-              suffixIcon: controller.isSearchMode && globalSearch
-                  ? controller.isSearching
-                        ? const Padding(
-                            padding: EdgeInsets.symmetric(
-                              vertical: 10.0,
-                              horizontal: 12,
-                            ),
-                            child: SizedBox.square(
-                              dimension: 24,
-                              child: CircularProgressIndicator.adaptive(
-                                strokeWidth: 2,
-                              ),
-                            ),
-                          )
-                        : TextButton.icon(
-                            onPressed: controller.setServer,
-                            style: TextButton.styleFrom(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              textStyle: const TextStyle(fontSize: 12),
-                            ),
-                            icon: const Icon(Icons.edit_outlined, size: 16),
-                            label: Text(
-                              controller.searchServer ??
-                                  Matrix.of(context).client.homeserver!.host,
-                              maxLines: 2,
-                            ),
-                          )
-                  : SizedBox(width: 0, child: ClientChooserButton(controller)),
-            ),
-          );
+                  ),
+              ],
+              menu: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: ClientChooserButton(controller),
+              ),
+            );
+          }
+          return bar.sliver(pinned: FluffyThemes.isColumnMode(context));
         },
       ),
     );

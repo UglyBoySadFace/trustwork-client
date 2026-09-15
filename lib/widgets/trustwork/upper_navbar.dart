@@ -1,0 +1,321 @@
+import 'package:flutter/material.dart';
+
+import 'package:fluffychat/config/themes.dart';
+import 'package:fluffychat/config/trustwork_tokens.dart';
+import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/widgets/trustwork/trustwork_logo_and_name.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
+
+/// Figma `Upper NavBar` rows, top to bottom.
+enum UpperNavBarVariant {
+  /// Centred logo, no actions.
+  logo,
+
+  /// Left logo + search + menu.
+  logoSearch,
+
+  /// [UpperNavBar.searchField] fills the bar.
+  search,
+
+  /// Back arrow + title + call + menu.
+  sectionHead,
+
+  /// Settings gear + title + call + menu.
+  settingsHead,
+
+  /// Back arrow + title + menu (never shows a call action).
+  sectionHeadPlain,
+
+  /// Avatar/name combo (orange unknown styling) + call + menu.
+  unknownContact,
+
+  /// Avatar/name combo + call + menu.
+  contact,
+}
+
+/// Figma `Upper NavBar` / `Light:Upper NavBar`.
+///
+/// Builds a Material [AppBar] (use as `Scaffold.appBar`) or, via [sliver], a
+/// [SliverAppBar]. Optional actions are hidden when their callback/widget is
+/// null.
+class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
+  final UpperNavBarVariant variant;
+  final String? title;
+
+  /// Replaces the title slot, typically an `AvatarNameCombo` for the contact
+  /// variants.
+  final Widget? leading;
+
+  /// Shows the back arrow (back/section/contact variants).
+  final VoidCallback? onBack;
+
+  /// Replaces the default back arrow (e.g. a badge-wrapped or close button).
+  final Widget? backButton;
+  final VoidCallback? onSearch;
+  final VoidCallback? onCall;
+
+  /// Trailing overflow menu, e.g. a [PopupMenuButton].
+  final Widget? menu;
+
+  /// Content of the [UpperNavBarVariant.search] variant.
+  final Widget? searchField;
+
+  /// Placed between the primary action (search/call) and [menu].
+  final List<Widget> extraActions;
+  final PreferredSizeWidget? bottom;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
+  final double? titleSpacing;
+  final bool showDivider;
+
+  const UpperNavBar({
+    required this.variant,
+    this.title,
+    this.leading,
+    this.onBack,
+    this.backButton,
+    this.onSearch,
+    this.onCall,
+    this.menu,
+    this.searchField,
+    this.extraActions = const [],
+    this.bottom,
+    this.backgroundColor,
+    this.foregroundColor,
+    this.titleSpacing,
+    this.showDivider = true,
+    super.key,
+  });
+
+  /// Figma row height.
+  static const double height = 68;
+
+  /// Kept from the legacy column-mode app bar rule (`themes.dart`).
+  static const double columnModeHeight = 72;
+
+  /// Divider under the bar: `Dark Motif Blue` at 30%.
+  static const double dividerAlpha = 0.3;
+
+  /// Back-arrow slot width; the title follows it directly.
+  static const double leadingWidth = 48;
+
+  static double heightFor(BuildContext context) =>
+      FluffyThemes.isColumnMode(context) ? columnModeHeight : height;
+
+  /// Icon and title colour: `Dark Motif White` in dark, `Dark Motif Blue` in
+  /// light.
+  static Color foregroundFor(TrustworkTokens tokens, Brightness brightness) =>
+      brightness == Brightness.dark ? tokens.motifWhite : tokens.motifBlue;
+
+  static Color dividerColorFor(TrustworkTokens tokens) =>
+      tokens.motifBlue.withValues(alpha: dividerAlpha);
+
+  @override
+  Size get preferredSize =>
+      Size.fromHeight(columnModeHeight + (bottom?.preferredSize.height ?? 0));
+
+  /// Same bar as a [SliverAppBar].
+  Widget sliver({bool floating = true, bool pinned = false}) =>
+      _UpperNavBarSliver(bar: this, floating: floating, pinned: pinned);
+
+  _UpperNavBarParts _parts(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = TrustworkTokens.of(context);
+    final fg = foregroundColor ?? foregroundFor(tokens, theme.brightness);
+    final titleStyle = tokens.heads.copyWith(color: fg);
+    final l10n = L10n.of(context);
+
+    Widget? back() =>
+        backButton ??
+        (onBack == null ? null : UpperNavBarBackButton(onPressed: onBack));
+
+    Widget? callAction() => onCall == null
+        ? null
+        : IconButton(
+            onPressed: onCall,
+            icon: const TwIcon(TwIcons.call),
+            tooltip: l10n.placeCall,
+          );
+
+    Widget? titleText() => title == null
+        ? null
+        : Text(
+            title!,
+            style: titleStyle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          );
+
+    final Widget? leadingSlot;
+    final Widget? titleSlot;
+    final List<Widget> actions;
+    var center = false;
+
+    switch (variant) {
+      case UpperNavBarVariant.logo:
+        leadingSlot = null;
+        titleSlot = const TrustworkLogoAndName();
+        center = true;
+        actions = extraActions;
+      case UpperNavBarVariant.logoSearch:
+        leadingSlot = null;
+        titleSlot = const TrustworkLogoAndName();
+        actions = [
+          if (onSearch != null)
+            IconButton(
+              onPressed: onSearch,
+              icon: const TwIcon(TwIcons.search),
+              tooltip: l10n.search,
+            ),
+          ...extraActions,
+          ?menu,
+        ];
+      case UpperNavBarVariant.search:
+        leadingSlot = null;
+        titleSlot = searchField;
+        actions = extraActions;
+      case UpperNavBarVariant.settingsHead:
+        leadingSlot = back();
+        titleSlot =
+            leading ??
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TwIcon(TwIcons.settings, color: fg),
+                const SizedBox(width: 12),
+                if (titleText() case final text?) Flexible(child: text),
+              ],
+            );
+        actions = [?callAction(), ...extraActions, ?menu];
+      case UpperNavBarVariant.sectionHead:
+      case UpperNavBarVariant.unknownContact:
+      case UpperNavBarVariant.contact:
+        leadingSlot = back();
+        titleSlot = leading ?? titleText();
+        actions = [?callAction(), ...extraActions, ?menu];
+      case UpperNavBarVariant.sectionHeadPlain:
+        leadingSlot = back();
+        titleSlot = leading ?? titleText();
+        actions = [...extraActions, ?menu];
+    }
+
+    return _UpperNavBarParts(
+      leading: leadingSlot,
+      title: titleSlot,
+      actions: actions,
+      centerTitle: center,
+      foreground: fg,
+      titleStyle: titleStyle,
+      toolbarHeight: heightFor(context),
+      titleSpacing:
+          titleSpacing ??
+          (variant == UpperNavBarVariant.search
+              ? 10
+              : leadingSlot != null
+              ? 0
+              : null),
+      shape: showDivider
+          ? Border(bottom: BorderSide(color: dividerColorFor(tokens)))
+          : null,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _parts(context);
+    return AppBar(
+      automaticallyImplyLeading: false,
+      toolbarHeight: p.toolbarHeight,
+      leading: p.leading,
+      leadingWidth: UpperNavBar.leadingWidth,
+      title: p.title,
+      centerTitle: p.centerTitle,
+      titleSpacing: p.titleSpacing,
+      titleTextStyle: p.titleStyle,
+      actions: p.actions,
+      foregroundColor: p.foreground,
+      iconTheme: IconThemeData(color: p.foreground),
+      actionsIconTheme: IconThemeData(color: p.foreground),
+      backgroundColor: backgroundColor,
+      scrolledUnderElevation: 0,
+      shape: p.shape,
+      bottom: bottom,
+    );
+  }
+}
+
+class _UpperNavBarParts {
+  final Widget? leading;
+  final Widget? title;
+  final List<Widget> actions;
+  final bool centerTitle;
+  final Color foreground;
+  final TextStyle titleStyle;
+  final double toolbarHeight;
+  final double? titleSpacing;
+  final ShapeBorder? shape;
+
+  const _UpperNavBarParts({
+    required this.leading,
+    required this.title,
+    required this.actions,
+    required this.centerTitle,
+    required this.foreground,
+    required this.titleStyle,
+    required this.toolbarHeight,
+    required this.titleSpacing,
+    required this.shape,
+  });
+}
+
+class _UpperNavBarSliver extends StatelessWidget {
+  final UpperNavBar bar;
+  final bool floating;
+  final bool pinned;
+
+  const _UpperNavBarSliver({
+    required this.bar,
+    required this.floating,
+    required this.pinned,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = bar._parts(context);
+    return SliverAppBar(
+      floating: floating,
+      pinned: pinned,
+      automaticallyImplyLeading: false,
+      toolbarHeight: p.toolbarHeight,
+      leading: p.leading,
+      leadingWidth: UpperNavBar.leadingWidth,
+      title: p.title,
+      centerTitle: p.centerTitle,
+      titleSpacing: p.titleSpacing,
+      titleTextStyle: p.titleStyle,
+      actions: p.actions,
+      foregroundColor: p.foreground,
+      iconTheme: IconThemeData(color: p.foreground),
+      actionsIconTheme: IconThemeData(color: p.foreground),
+      backgroundColor: bar.backgroundColor,
+      scrolledUnderElevation: 0,
+      shape: p.shape,
+      bottom: bar.bottom,
+    );
+  }
+}
+
+/// `BackArrow` icon button. Defaults to [Navigator.maybePop], like
+/// [BackButton].
+class UpperNavBarBackButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+
+  const UpperNavBarBackButton({this.onPressed, super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    icon: const TwIcon(TwIcons.backArrow),
+    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+    onPressed: onPressed ?? () => Navigator.maybePop(context),
+  );
+}

@@ -20,7 +20,7 @@ import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/widgets/chat_settings_popup_menu.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
-import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
+import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import 'package:fluffychat/widgets/unread_rooms_badge.dart';
 import '../../utils/stream_extension.dart';
 import 'chat_emoji_picker.dart';
@@ -142,24 +142,21 @@ class ChatView extends StatelessWidget {
           ),
       ];
     } else if (!controller.room.isArchived) {
-      return [
-        if (Matrix.of(context).voipPlugin != null &&
-            (controller.room.isDirectChat ||
-                _isCallableContactRoom(
-                  controller.room,
-                  Matrix.of(context).contactsCache,
-                )))
-          IconButton(
-            onPressed: controller.onPhoneButtonTap,
-            icon: const TwIcon(TwIcons.call),
-            tooltip: L10n.of(context).placeCall,
-          ),
-        EncryptionButton(controller.room),
-        ChatSettingsPopupMenu(controller.room, true),
-      ];
+      // Call and menu are UpperNavBar slots (see _canCall).
+      return [EncryptionButton(controller.room)];
     }
     return [];
   }
+
+  bool _canCall(BuildContext context) =>
+      !controller.selectMode &&
+      !controller.room.isArchived &&
+      Matrix.of(context).voipPlugin != null &&
+      (controller.room.isDirectChat ||
+          _isCallableContactRoom(
+            controller.room,
+            Matrix.of(context).contactsCache,
+          ));
 
   @override
   Widget build(BuildContext context) {
@@ -207,19 +204,17 @@ class ChatView extends StatelessWidget {
               appbarBottomHeight += ChatAppBarListTile.fixedHeight;
             }
             return Scaffold(
-              appBar: AppBar(
-                actionsIconTheme: IconThemeData(
-                  color: controller.selectedEvents.isEmpty
-                      ? null
-                      : theme.colorScheme.onTertiaryContainer,
-                ),
+              appBar: UpperNavBar(
+                variant: UpperNavBarVariant.sectionHead,
+                foregroundColor: controller.selectedEvents.isEmpty
+                    ? null
+                    : theme.colorScheme.onTertiaryContainer,
                 backgroundColor: controller.selectedEvents.isEmpty
                     ? controller.activeThreadId != null
                           ? theme.colorScheme.secondaryContainer
                           : null
                     : theme.colorScheme.tertiaryContainer,
-                automaticallyImplyLeading: false,
-                leading: controller.selectMode
+                backButton: controller.selectMode
                     ? IconButton(
                         icon: const Icon(Icons.close),
                         onPressed: controller.clearSelectedEvents,
@@ -242,12 +237,16 @@ class ChatView extends StatelessWidget {
                         builder: (context, _) => UnreadRoomsBadge(
                           filter: (r) => r.id != controller.roomId,
                           badgePosition: BadgePosition.topEnd(end: 8, top: 4),
-                          child: const Center(child: BackButton()),
+                          child: const Center(child: UpperNavBarBackButton()),
                         ),
                       ),
                 titleSpacing: FluffyThemes.isColumnMode(context) ? 24 : 0,
-                title: ChatAppBarTitle(controller),
-                actions: _appBarActions(context),
+                leading: ChatAppBarTitle(controller),
+                onCall: _canCall(context) ? controller.onPhoneButtonTap : null,
+                extraActions: _appBarActions(context),
+                menu: !controller.selectMode && !controller.room.isArchived
+                    ? ChatSettingsPopupMenu(controller.room, true)
+                    : null,
                 bottom: PreferredSize(
                   preferredSize: Size.fromHeight(appbarBottomHeight),
                   child: Column(
