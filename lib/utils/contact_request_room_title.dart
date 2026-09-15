@@ -46,3 +46,20 @@ String contactRequestRoomTitle(Room room, ContactsCache cache, L10n l10n) {
       ? cache.label(dmId)
       : room.getLocalizedDisplayname(MatrixLocals(l10n));
 }
+
+/// The `com.trustwork.contact_request` event of [room] when it is an incoming
+/// request from someone who is not yet a contact (the "unknown" chat-list
+/// row, decision C3 (a)); otherwise null. Same detection as
+/// [contactRequestRoomTitle].
+Event? pendingIncomingContactRequest(Room room, ContactsCache cache) {
+  final crEvent = room.lastEvent;
+  if (crEvent == null || crEvent.type != 'com.trustwork.contact_request') {
+    return null;
+  }
+  final myId = room.client.userID;
+  if (crEvent.senderId == myId) return null;
+  final requesterMxid =
+      crEvent.content.tryGet<String>('requester_matrix_id') ?? crEvent.senderId;
+  if (requesterMxid == myId || cache.isContact(requesterMxid)) return null;
+  return crEvent;
+}

@@ -24,6 +24,11 @@ enum AvatarSize {
 /// Whether the avatar belongs to an accepted contact ([known]) or not.
 enum AvatarIdentity { known, unknown }
 
+/// How an [AvatarIdentity.unknown] avatar without a picture is drawn:
+/// [disc] = full orange `?` disc (Avatar_BIG / call screens), [ringed] =
+/// astronaut or initials with an orange ring and `?` badge (CONTACT_list).
+enum AvatarUnknownStyle { disc, ringed }
+
 class Avatar extends StatelessWidget {
   final Uri? mxContent;
   final String? name;
@@ -43,6 +48,9 @@ class Avatar extends StatelessWidget {
   /// full orange `?` disc when there is no picture.
   final AvatarIdentity identity;
 
+  /// Only affects [AvatarIdentity.unknown] without a picture.
+  final AvatarUnknownStyle unknownStyle;
+
   /// Shows [TwBadge] in the bottom-right slot.
   final bool trustworkBadge;
 
@@ -60,6 +68,7 @@ class Avatar extends StatelessWidget {
     this.backgroundColor,
     this.textColor,
     this.identity = AvatarIdentity.known,
+    this.unknownStyle = AvatarUnknownStyle.disc,
     this.trustworkBadge = false,
     super.key,
   });
@@ -120,7 +129,8 @@ class Avatar extends StatelessWidget {
     );
 
     final Widget body;
-    if (unknown && noPic) {
+    final ringedUnknown = unknown && unknownStyle == AvatarUnknownStyle.ringed;
+    if (unknown && noPic && !ringedUnknown) {
       body = QuestionMark(
         variant: QuestionMarkVariant.orangeWhiteGlyph,
         size: size,
@@ -174,9 +184,10 @@ class Avatar extends StatelessWidget {
       );
     }
 
-    // Slots: the `?` badge (unknown with a picture) takes bottom-right, then
-    // the Trustwork badge, then the presence dot takes the first free slot.
-    final questionBadge = unknown && !noPic;
+    // Slots: the `?` badge (unknown with a picture, or ringed) takes
+    // bottom-right, then the Trustwork badge, then the presence dot takes the
+    // first free slot.
+    final questionBadge = unknown && (!noPic || ringedUnknown);
     final trustworkBadgeSlot = !trustworkBadge
         ? null
         : questionBadge

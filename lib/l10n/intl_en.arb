@@ -3832,5 +3832,13 @@
   "trustworkAccount": "Trustwork account",
   "@trustworkAccount": {
     "description": "Accessibility label of the Trustwork badge on avatars."
+  },
+  "unknownContactListSuffix": "(unknown)",
+  "@unknownContactListSuffix": {
+    "description": "Appended to the name in a chat-list row for a pending incoming contact request."
+  },
+  "contactRequestListPreview": "Contact request",
+  "@contactRequestListPreview": {
+    "description": "Chat-list preview of a contact-request room without an initial message."
   }
 }

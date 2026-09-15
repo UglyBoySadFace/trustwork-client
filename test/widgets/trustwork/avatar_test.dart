@@ -122,6 +122,49 @@ void main() {
     }
   }
 
+  for (final brightness in componentBrightnesses) {
+    for (final content in [_Content.initials, _Content.placeholder]) {
+      testWidgets('Avatar unknown ringed $content ($brightness)', (
+        tester,
+      ) async {
+        final size = AvatarSize.list.dimension;
+        await pumpComponent(
+          tester,
+          Avatar(
+            size: size,
+            identity: AvatarIdentity.unknown,
+            unknownStyle: AvatarUnknownStyle.ringed,
+            name: content == _Content.placeholder ? null : 'Moudrý Wlk',
+          ),
+          brightness: brightness,
+        );
+        expect(tester.takeException(), isNull);
+        final mark = tester.widget<QuestionMark>(find.byType(QuestionMark));
+        expect(mark.size, size * Avatar.questionBadgeRatio);
+        expect(mark.variant, QuestionMarkVariant.orangeBlackGlyph);
+        expect(
+          find.text('MW'),
+          content == _Content.initials ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is TwIcon && w.icon == TwIcons.astronaut,
+          ),
+          content == _Content.placeholder ? findsOneWidget : findsNothing,
+        );
+      });
+    }
+  }
+
+  testWidgets('Avatar known ignores unknownStyle', (tester) async {
+    await pumpComponent(
+      tester,
+      const Avatar(name: 'Jan', unknownStyle: AvatarUnknownStyle.ringed),
+    );
+    expect(find.byType(QuestionMark), findsNothing);
+    expect(find.text('J'), findsOneWidget);
+  });
+
   testWidgets('Avatar onTap fires', (tester) async {
     var taps = 0;
     await pumpComponent(tester, Avatar(name: 'Jan', onTap: () => taps++));
