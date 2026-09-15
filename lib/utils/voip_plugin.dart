@@ -271,7 +271,23 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   // (removing unmounts the old Calling widget, whose dispose() tears down the
   // very call the new overlay is about to show).
   String? _overlayCallId;
+  // callId whose overlay stays up after the call ends (the dialer's post-call
+  // decline summary); the dialer closes it through onClear.
+  String? _heldOverlayCallId;
   BuildContext get context => matrix.context;
+
+  /// Keeps the call screen of [callId] mounted when the call ends, until the
+  /// dialer calls `onClear` or [releaseOverlayHold].
+  void holdOverlayAfterEnd(String callId) => _heldOverlayCallId = callId;
+
+  void releaseOverlayHold(String callId) {
+    if (_heldOverlayCallId == callId) _heldOverlayCallId = null;
+  }
+
+  /// The com.trustwork.contact_request id stamped in [call]'s room, or null
+  /// when this isn't a call-to-connect call.
+  Future<int?> contactRequestIdForCall(CallSession call) =>
+      _findContactRequestId(call.room);
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState? state) {
@@ -455,6 +471,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
     final entry = overlayEntry;
     overlayEntry = null;
     _overlayCallId = null;
+    _heldOverlayCallId = null;
     entry?.remove();
   }
 
@@ -729,7 +746,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       await callkit.FlutterCallkitIncoming.endCall(session.callId);
     }
     if (overlayEntry != null) {
-      _removeOverlay();
+      if (_heldOverlayCallId != session.callId) _removeOverlay();
       if (PlatformInfos.isAndroid) {
         FlutterForegroundTask.setOnLockScreenVisibility(false);
         FlutterForegroundTask.stopService();

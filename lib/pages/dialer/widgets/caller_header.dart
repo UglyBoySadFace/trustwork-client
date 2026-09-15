@@ -37,6 +37,12 @@ class CallerHeader extends StatelessWidget {
   final Client? client;
   final bool animateRinging;
 
+  /// Post-call summary: red "CALL REJECTED" pill instead of the direction.
+  final bool rejected;
+
+  /// Opacity of everything under the pill (the summary dims the caller).
+  final double contentOpacity;
+
   const CallerHeader({
     required this.identity,
     required this.status,
@@ -45,6 +51,8 @@ class CallerHeader extends StatelessWidget {
     this.avatarUrl,
     this.client,
     this.animateRinging = true,
+    this.rejected = false,
+    this.contentOpacity = 1,
     super.key,
   });
 
@@ -150,11 +158,9 @@ class CallerHeader extends StatelessWidget {
       _ => null,
     };
 
-    return Column(
+    final details = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _DirectionPill(outgoing: identity.isOutgoing),
-        const SizedBox(height: pillToContent),
         if (showsAvatar(identity)) ...[
           Avatar(
             mxContent: identity.isContact ? avatarUrl : null,
@@ -198,6 +204,51 @@ class CallerHeader extends StatelessWidget {
         ],
         if (statusLine != null) ...[const SizedBox(height: 8), statusLine],
       ],
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        rejected
+            ? const _RejectedPill()
+            : _DirectionPill(outgoing: identity.isOutgoing),
+        const SizedBox(height: pillToContent),
+        contentOpacity < 1
+            ? Opacity(opacity: contentOpacity, child: details)
+            : details,
+      ],
+    );
+  }
+}
+
+class _RejectedPill extends StatelessWidget {
+  const _RejectedPill();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = TrustworkTokens.of(context);
+    return Container(
+      key: const Key('CallerHeaderRejectedPill'),
+      height: CallerHeader.pillHeight,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: tokens.declineWindowFill,
+        border: Border.all(color: tokens.declineWindowStroke),
+        borderRadius: BorderRadius.circular(tokens.radiusPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.phone_disabled, size: 12, color: tokens.decline),
+          const SizedBox(width: 7),
+          Text(
+            L10n.of(context).callRejectedIndicator,
+            style: CallerHeader.smallCapsStyle(
+              tokens,
+            ).copyWith(color: tokens.decline),
+          ),
+        ],
+      ),
     );
   }
 }

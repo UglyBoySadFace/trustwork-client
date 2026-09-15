@@ -37,11 +37,13 @@ import 'package:fluffychat/pages/dialer/data_sharing_request_sheet.dart';
 import 'package:fluffychat/pages/dialer/decline_with_message_sheet.dart';
 import 'package:fluffychat/pages/dialer/view_model/call_consent_view_model.dart';
 import 'package:fluffychat/pages/dialer/view_model/caller_identity_view_model.dart';
+import 'package:fluffychat/pages/dialer/view_model/post_call_summary_view_model.dart';
 import 'package:fluffychat/pages/dialer/widgets/call_controls.dart';
 import 'package:fluffychat/pages/dialer/widgets/call_screen_layout.dart';
 import 'package:fluffychat/pages/dialer/widgets/caller_header.dart';
 import 'package:fluffychat/pages/dialer/widgets/caller_shares_card.dart';
 import 'package:fluffychat/pages/dialer/widgets/incoming_call_view.dart';
+import 'package:fluffychat/pages/dialer/widgets/post_call_summary.dart';
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
 import 'package:fluffychat/utils/data_sharing/sharing_preferences_cache.dart';
@@ -49,6 +51,7 @@ import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/ringer_vibration.dart';
 import 'package:fluffychat/utils/voip/user_media_manager.dart';
 import 'package:fluffychat/utils/voip/video_renderer.dart';
+import 'package:fluffychat/utils/voip_plugin.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/layouts/trustwork_background.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -219,6 +222,20 @@ class MyCallingPage extends State<Calling> {
   BuildContext? _calleeSheetContext;
   BuildContext? _declineMsgSheetContext;
 
+  VoipPlugin? _voipPlugin;
+
+  /// Fields of our info request the other side declined (call-to-connect
+  /// callee). While set, the ended call holds on [PostCallSummary].
+  Set<ShareableField>? _declinedFields;
+
+  bool get _holdsOnEnd => PostCallSummaryViewModel.holdsOnEnd(
+    declinedFields: _declinedFields,
+    everConnected: _connectedAt != null,
+  );
+
+  bool get _showsPostCallSummary =>
+      _state == CallState.kEnded && _holdsOnEnd;
+
   // The Calling widget is mounted inside an OverlayEntry that sits above the
   // root Navigator, so pushing a modal route through the outer Navigator (as
   // showModalBottomSheet does by default) renders the sheet underneath the
@@ -266,6 +283,7 @@ class MyCallingPage extends State<Calling> {
     // Capture direction before initialize() so subscriptions and build logic
     // always agree on whether this is an outgoing or incoming call.
     _isOutgoing = call.isOutgoing;
+    _voipPlugin = Matrix.of(context).voipPlugin;
     _identity = CallerIdentityViewModel(
       peerMxid: call.room.directChatMatrixID ?? call.remoteUserId,
       isOutgoing: _isOutgoing,
@@ -468,8 +486,6 @@ class MyCallingPage extends State<Calling> {
     final service =
         Matrix.of(context).dataSharingServices[widget.client.clientName];
     if (service == null) return;
-    final callerName = Matrix.of(context).contactsCache.label(mxId);
-
     try {
       await showModalBottomSheet<void>(
         context: _sheetHostContext,
@@ -478,15 +494,37 @@ class MyCallingPage extends State<Calling> {
         builder: (sheetCtx) {
           _calleeSheetContext = sheetCtx;
           return DataSharingRequestSheet(
-            callerDisplayName: callerName,
+            // Header name: requester-provided name or formatted ID.
+            callerDisplayName: displayName,
             callerMatrixId: mxId,
             service: service,
+            onDeclined: _onRequestDeclined,
           );
         },
       );
     } finally {
       _calleeSheetContext = null;
     }
+  }
+
+  /// The other side declined our info request; they end the call next.
+  void _onRequestDeclined(Set<ShareableField> fields) {
+    if (!mounted || _isOutgoing || _connectedAt != null || fields.isEmpty) {
+      return;
+    }
+    _voipPlugin?.holdOverlayAfterEnd(callId);
+    setState(() => _declinedFields = fields);
+    // The hang-up may have been handled first: stop the pending auto-close.
+    if (_state == CallState.kEnded) {
+      _clearTimer?.cancel();
+      _clearTimer = null;
+    }
+  }
+
+  /// Done on the post-call summary: the normal overlay close.
+  void _closePostCallSummary() {
+    _voipPlugin?.releaseOverlayHold(callId);
+    widget.onClear?.call();
   }
 
   void initialize() {
@@ -517,7 +555,10 @@ class MyCallingPage extends State<Calling> {
     _stopStatsPolling();
     _stopDurationTimer();
     _clearTimer?.cancel();
-    _clearTimer = Timer(const Duration(seconds: 2), () => widget.onClear?.call());
+    // A declined info request holds the ended call on the summary instead.
+    _clearTimer = _holdsOnEnd
+        ? null
+        : Timer(const Duration(seconds: 2), () => widget.onClear?.call());
     try {
       unawaited(WakelockPlus.disable());
     } catch (_) {}
@@ -572,6 +613,7 @@ class MyCallingPage extends State<Calling> {
     _identity.dispose();
     _clearTimer?.cancel();
     _clearTimer = null;
+    _voipPlugin?.releaseOverlayHold(callId);
     _callStateSub?.cancel();
     _callStateSub = null;
     _callEventSub?.cancel();
@@ -620,6 +662,11 @@ class MyCallingPage extends State<Calling> {
       _stopCallSound();
       if (kDebugMode) _startStatsPolling();
       _startDurationTimer();
+      // A call that connected ends normally, even after a decline.
+      if (_declinedFields != null) {
+        _declinedFields = null;
+        _voipPlugin?.releaseOverlayHold(callId);
+      }
     }
 
     // Answering a call-to-connect call accepts the request and refreshes the
@@ -855,6 +902,24 @@ class MyCallingPage extends State<Calling> {
         ? null
         : call.room.unsafeGetUserFromMemoryOrFallback(peer).avatarUrl;
 
+    final declined = _declinedFields;
+    if (_showsPostCallSummary && declined != null) {
+      return PostCallSummary(
+        key: ValueKey('PostCallSummary-$callId'),
+        identity: identity,
+        declinedFields: declined.toList(),
+        country: shareData?.country,
+        avatarUrl: avatarUrl,
+        client: widget.client,
+        createViewModel: () => PostCallSummaryViewModel(
+          isContact: identity.isContact,
+          loadRequestId: () async =>
+              _voipPlugin?.contactRequestIdForCall(call),
+          onClose: _closePostCallSummary,
+        ),
+      );
+    }
+
     if (_state == CallState.kRinging && !_isOutgoing) {
       return IncomingCallView(
         identity: identity,
@@ -1049,6 +1114,12 @@ class MyCallingPage extends State<Calling> {
       builder: (context, isFloating) {
         final tokens = TrustworkTokens.of(context);
         void minimize() => PIPView.of(context)?.setFloating(true);
+        // The summary needs the full screen (Done is the only way out).
+        if (isFloating && _showsPostCallSummary) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) PIPView.of(context)?.setFloating(false);
+          });
+        }
         return Scaffold(
           resizeToAvoidBottomInset: !isFloating,
           body: OrientationBuilder(

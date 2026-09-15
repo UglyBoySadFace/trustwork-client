@@ -38,12 +38,17 @@ class DataSharingRequestSheet extends StatefulWidget {
     required this.callerDisplayName,
     required this.callerMatrixId,
     this.service,
+    this.onDeclined,
     super.key,
   });
 
   final String callerDisplayName;
   final String callerMatrixId;
   final DataSharingService? service;
+
+  /// The other side declined [fields]. Also called when this sheet was
+  /// already dismissed (the decline can land together with the hang-up).
+  final ValueChanged<Set<ShareableField>>? onDeclined;
 
   @override
   State<DataSharingRequestSheet> createState() =>
@@ -72,11 +77,16 @@ class _DataSharingRequestSheetState extends State<DataSharingRequestSheet> {
       callerMatrixId: widget.callerMatrixId,
       fields: selected,
     );
-    if (!mounted) return;
     _handleOutcome(outcome, selected);
   }
 
   void _handleOutcome(DataSharingOutcome outcome, Set<ShareableField> fields) {
+    if (outcome is DataSharingDeclined) {
+      // No snackbar: the dialer holds the ended call on a summary instead.
+      widget.onDeclined?.call(fields);
+      if (mounted) _close();
+      return;
+    }
     if (!mounted) return;
     final l10n = L10n.of(context);
     switch (outcome) {
@@ -86,10 +96,6 @@ class _DataSharingRequestSheetState extends State<DataSharingRequestSheet> {
         setState(() => _flow = _CalleeShowing(ordered, data));
         return;
       case DataSharingDeclined():
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.dataSharingDeclined)),
-        );
-        _close();
         return;
       case DataSharingTimedOut():
         setState(() => _flow = _CalleeErrored(l10n.dataSharingTimedOut));

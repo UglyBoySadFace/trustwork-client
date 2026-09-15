@@ -3525,7 +3525,47 @@
   "shareCategoryAge": "Age",
   "shareSectionMandatory": "(mandatory)",
   "countryPlaceholderCzechRepublic": "Czech Republic",
-  "dataSharingDeclined": "The other party declined to share their info.",
+  "requestDeclinedFields": "Your {fields} request was declined,",
+  "@requestDeclinedFields": {
+    "description": "First line of the post-call banner after the other side declined an info request. fields is a lowercase list, e.g. 'address' or 'address and age'",
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "requestDeclinedFieldsPair": "{first} and {second}",
+  "@requestDeclinedFieldsPair": {
+    "description": "Joins the last two declined field names in the post-call banner",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "callNotConnected": "so the call didn't connect.",
+  "@callNotConnected": {
+    "description": "Second line of the post-call decline banner"
+  },
+  "callRejectedIndicator": "CALL REJECTED",
+  "@callRejectedIndicator": {
+    "description": "Pill at the top of the post-call summary after a declined info request"
+  },
+  "postCallWhatToDo": "WHAT WOULD YOU LIKE TO DO:",
+  "@postCallWhatToDo": {},
+  "postCallBlockHint": "Optional — no action is fine. You can change this later in your blocked list.",
+  "@postCallBlockHint": {},
+  "postCallNoAction": "No action",
+  "@postCallNoAction": {},
+  "postCallNoActionSubtitle": "Leave things as they are",
+  "@postCallNoActionSubtitle": {},
+  "postCallBlock": "Block from calling you",
+  "@postCallBlock": {},
+  "done": "Done",
+  "@done": {},
   "dataSharingNoData": "No data was shared.",
   "dataSharingTokenExpired": "Sharing link expired. Ask them to share again.",
   "dataSharingFetchFailed": "Couldn't fetch shared data.",
