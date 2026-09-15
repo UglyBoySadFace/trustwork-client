@@ -2,6 +2,17 @@ import 'package:api_client/api_client.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
 
+/// Design grouping of [ShareableField]s (Figma `SHARE_section`). Client-only.
+enum ShareableCategory {
+  address,
+  age;
+
+  /// Fields of this category ordered by [ShareableField.level].
+  List<ShareableField> get fields =>
+      ShareableField.values.where((f) => f.category == this).toList()
+        ..sort((a, b) => a.level.compareTo(b.level));
+}
+
 /// One of the eight pieces of verified profile data that can be shared during
 /// a call invite.
 ///
@@ -29,6 +40,37 @@ enum ShareableField {
     }
     return null;
   }
+
+  /// Design category, or `null` for fields without a share section
+  /// (nationalities: kept for formatting, hidden from the UI).
+  ShareableCategory? get category => switch (this) {
+    ShareableField.country ||
+    ShareableField.state ||
+    ShareableField.street ||
+    ShareableField.streetFull => ShareableCategory.address,
+    ShareableField.isAdult ||
+    ShareableField.decadeOfAge ||
+    ShareableField.fullAge => ShareableCategory.age,
+    ShareableField.nationalities => null,
+  };
+
+  /// 0-based order inside [category], from least to most detailed. Used for
+  /// cumulative levels (a level includes everything below it).
+  /// Nationalities (no category) is 0.
+  int get level => switch (this) {
+    ShareableField.country => 0,
+    ShareableField.state => 1,
+    ShareableField.street => 2,
+    ShareableField.streetFull => 3,
+    ShareableField.isAdult => 0,
+    ShareableField.decadeOfAge => 1,
+    ShareableField.fullAge => 2,
+    ShareableField.nationalities => 0,
+  };
+
+  /// Shown locked on in the share section. Visual only (decision B3): the
+  /// backend does not enforce it.
+  bool get isMandatory => this == ShareableField.country;
 
   /// Maps this field to the matching `share_*` flag on a [SharingPreferences]
   /// instance. Returns `false` if the preference is unset.
