@@ -3918,5 +3918,25 @@
   "noCallsYet": "No calls yet",
   "@noCallsYet": {
     "description": "Empty state of the Calls tab"
+  },
+  "callMissed": "Missed call",
+  "@callMissed": {
+    "description": "Call history label: an unanswered incoming call"
+  },
+  "callOutgoing": "Outgoing call",
+  "@callOutgoing": {
+    "description": "Call history label: a call the user placed"
+  },
+  "callIncoming": "Incoming call",
+  "@callIncoming": {
+    "description": "Call history label: an incoming call the user answered or declined"
+  },
+  "callHistoryPreview": "{callType} · {time}",
+  "@callHistoryPreview": {
+    "description": "Calls tab row preview, e.g. 'Missed call · 14:05'",
+    "placeholders": {
+      "callType": {"type": "String"},
+      "time": {"type": "String"}
+    }
   }
 }

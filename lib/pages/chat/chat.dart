@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 
 import 'package:collection/collection.dart';
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:emoji_picker_flutter/locales/default_emoji_set_locale.dart';
 import 'package:file_picker/file_picker.dart';
@@ -31,8 +30,8 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/event_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/other_party_can_receive.dart';
-import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
+import 'package:fluffychat/utils/voip/start_voip_call.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
@@ -1449,71 +1448,7 @@ class ChatController extends State<ChatPageWithRoom>
   void showEventInfo([Event? event]) =>
       (event ?? selectedEvents.single).showInfoDialog(context);
 
-  void onPhoneButtonTap() async {
-    // VoIP required Android SDK 21
-    if (PlatformInfos.isAndroid) {
-      DeviceInfoPlugin().androidInfo.then((value) {
-        if (value.version.sdkInt < 21) {
-          Navigator.pop(context);
-          showOkAlertDialog(
-            context: context,
-            title: L10n.of(context).unsupportedAndroidVersion,
-            message: L10n.of(context).unsupportedAndroidVersionLong,
-            okLabel: L10n.of(context).close,
-          );
-        }
-      });
-    }
-    final callType = await showModalActionPopup<CallType>(
-      context: context,
-      title: L10n.of(context).warning,
-      message: L10n.of(context).videoCallsBetaWarning,
-      cancelLabel: L10n.of(context).cancel,
-      actions: [
-        AdaptiveModalAction(
-          label: L10n.of(context).voiceCall,
-          icon: const Icon(Icons.phone_outlined),
-          value: CallType.kVoice,
-        ),
-        AdaptiveModalAction(
-          label: L10n.of(context).videoCall,
-          icon: const Icon(Icons.video_call_outlined),
-          value: CallType.kVideo,
-        ),
-      ],
-    );
-    if (callType == null) return;
-
-    final voipPlugin = Matrix.of(context).voipPlugin;
-    try {
-      await voipPlugin!.voip.inviteToCall(room, callType);
-    } catch (e) {
-      // inviteToCall can throw partway through setup (e.g. a null-check deep
-      // in the SDK's addLocalStream/createOffer path) after it already set
-      // voip.currentCID and stashed the half-built CallSession in voip.calls.
-      // Neither gets cleared on this path — only terminate()/hangup() clear
-      // them — so canHandleNewCall (currentCID == null) stays false and every
-      // future incoming call is silently dropped until the app is restarted.
-      // Clean up any stuck call state for this room so incoming calls keep
-      // working after a failed outbound attempt.
-      Logs().e('[VOIP] inviteToCall failed, cleaning up stuck call state', e);
-      final voip = voipPlugin?.voip;
-      if (voip != null) {
-        final stuckEntries = voip.calls.entries
-            .where((entry) => entry.key.roomId == room.id)
-            .toList();
-        for (final entry in stuckEntries) {
-          voip.calls.remove(entry.key);
-          if (voip.currentCID == entry.key) voip.currentCID = null;
-          unawaited(entry.value.cleanUp().catchError((_) {}));
-        }
-      }
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.toLocalizedString(context))));
-    }
-  }
+  void onPhoneButtonTap() => startVoipCall(context, room);
 
   void cancelReplyEventAction() => setState(() {
     if (editEvent != null) {
