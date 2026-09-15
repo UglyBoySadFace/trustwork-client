@@ -4,84 +4,74 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
+import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/widgets/layouts/login_scaffold.dart';
+import 'package:fluffychat/widgets/layouts/onboarding_styles.dart';
+import 'package:fluffychat/widgets/trustwork/basic_button.dart';
 
 class TermsPage extends StatelessWidget {
   const TermsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final l10n = L10n.of(context);
+    final link = OnboardingStyles.link(context);
     return LoginScaffold(
-      appBar: AppBar(
-        title: const Text('Terms & Privacy'),
-        automaticallyImplyLeading: false,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.gavel_outlined,
-              size: 64,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Before we begin',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+      onboardingHeader: true,
+      showBackButton: false,
+      body: Column(
+        children: [
+          const SizedBox(height: 38),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 72),
+            child: Text(
+              l10n.onboardingTermsHeadline,
+              style: OnboardingStyles.title(context),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
-            RichText(
-              textAlign: TextAlign.center,
-              text: TextSpan(
-                style: theme.textTheme.bodyMedium,
+          ),
+          const Spacer(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Text.rich(
+              TextSpan(
+                style: OnboardingStyles.body(context),
                 children: [
-                  const TextSpan(
-                    text:
-                        'By continuing, you agree to our ',
-                  ),
+                  TextSpan(text: l10n.onboardingTermsPrefix),
                   TextSpan(
-                    text: 'Terms & Conditions',
-                    style: TextStyle(
-                      color: theme.colorScheme.primary,
-                      decoration: TextDecoration.underline,
-                    ),
+                    text: l10n.onboardingTermsLink,
+                    style: link,
                     recognizer: TapGestureRecognizer()
                       ..onTap = () => launchUrlString(
-                            'https://trustwork.example.com/terms',
-                          ),
+                        'https://trustwork.example.com/terms',
+                      ),
                   ),
-                  const TextSpan(text: ' and '),
+                  TextSpan(text: l10n.onboardingTermsAnd),
                   TextSpan(
-                    text: 'Privacy Policy',
-                    style: TextStyle(
-                      color: theme.colorScheme.primary,
-                      decoration: TextDecoration.underline,
-                    ),
+                    text: l10n.onboardingPrivacyLink,
+                    style: link,
                     recognizer: TapGestureRecognizer()
                       ..onTap = () => launchUrlString(
-                            'https://trustwork.example.com/privacy',
-                          ),
+                        'https://trustwork.example.com/privacy',
+                      ),
                   ),
-                  const TextSpan(text: '.'),
+                  TextSpan(text: l10n.onboardingTermsSuffix),
                 ],
               ),
+              textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 40),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => context.go('/onboarding/phone'),
-                child: const Text("Let's Start"),
-              ),
+          ),
+          const SizedBox(height: 86),
+          SizedBox(
+            width: OnboardingStyles.buttonWidth,
+            child: BasicButton(
+              label: l10n.onboardingSignUpButton,
+              showIcon: false,
+              onPressed: () => context.go('/onboarding/phone'),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 155),
+        ],
       ),
     );
   }

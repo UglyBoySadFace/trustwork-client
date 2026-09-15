@@ -3844,5 +3844,63 @@
   "contactRequestListPreview": "Contact request",
   "@contactRequestListPreview": {
     "description": "Chat-list preview of a contact-request room without an initial message."
-  }
+  },
+  "onboardingWelcomeTo": "Welcome to",
+  "@onboardingWelcomeTo": {
+    "description": "Onboarding header line above the Trustwork logo."
+  },
+  "onboardingBenefit1Title": "Secure Messaging",
+  "onboardingBenefit1Subtitle": "All messages are end-to-end encrypted",
+  "onboardingBenefit2Title": "Your Identity, Verified",
+  "onboardingBenefit2Subtitle": "We verify who you are so others can trust you",
+  "onboardingBenefit3Title": "Ready to Trust?",
+  "onboardingBenefit3Subtitle": "Join Trustwork and communicate with confidence",
+  "onboardingNextButton": "NEXT",
+  "onboardingSkipButton": "SKIP",
+  "onboardingTermsHeadline": "World of verified communication or blah blah or claim or something ....",
+  "@onboardingTermsHeadline": {
+    "description": "Placeholder claim from the design (tw-on-v0--onboarding-4); replace when final copy exists."
+  },
+  "onboardingTermsPrefix": "Please read our ",
+  "onboardingTermsLink": "Terms and Conditions",
+  "onboardingTermsAnd": " and ",
+  "onboardingPrivacyLink": "Privacy Policy",
+  "onboardingTermsSuffix": "\nand tap the button below to accept them and continue.",
+  "onboardingSignUpButton": "LET’S SIGN UP",
+  "onboardingPhoneIntro": "To start, let’s verify your phone number first.",
+  "onboardingPhoneReassurance": "Don’t worry, we won’t show it to anybody\nand you will get a safe Trustwork number\nto use it instead.",
+  "onboardingPhoneHint": "Please, enter your phone number\nincluding country prefix.",
+  "onboardingCountryPrefix": "Country prefix",
+  "onboardingSelectCountryPrefix": "Select country prefix",
+  "onboardingEmailCodeInstruction": "Please, enter the 6-digit code\nwe’ve sent to {email}.",
+  "@onboardingEmailCodeInstruction": {
+    "placeholders": {
+      "email": {"type": "String"}
+    }
+  },
+  "onboardingResendCodeIn": "Resend code in {seconds}s",
+  "@onboardingResendCodeIn": {
+    "placeholders": {
+      "seconds": {"type": "int"}
+    }
+  },
+  "onboardingResendCode": "Resend code",
+  "onboardingVerifyButton": "VERIFY",
+  "onboardingContinueButton": "CONTINUE",
+  "onboardingEmailTitle": "Enter your email address",
+  "onboardingNewEmailDescription": "We'll send you a verification code to set up your new Trustwork account.",
+  "onboardingReactivateEmailDescription": "Enter the email linked to your Trustwork account. We'll send you a verification code.",
+  "onboardingEmailHint": "your@email.com",
+  "onboardingAccountExistsTitle": "Account already exists",
+  "onboardingAccountExistsDescription": "A Trustwork account is associated with {phoneNumber}. Would you like to reactivate it?",
+  "@onboardingAccountExistsDescription": {
+    "placeholders": {
+      "phoneNumber": {"type": "String"}
+    }
+  },
+  "onboardingReactivateButton": "YES, REACTIVATE",
+  "onboardingNewAccountButton": "No, set up a new Trustwork account",
+  "onboardingWelcomeTitle": "Welcome to Trustwork",
+  "onboardingWelcomeDescription": "Trustwork uses third-party solutions — including CZ Bank ID — to verify your identity in your country. That's not free, and therefore we must ask you for a small yearly fee of XX currency.",
+  "onboardingWelcomeButton": "YES, TRUST IS WORTH IT"
 }

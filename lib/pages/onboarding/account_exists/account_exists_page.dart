@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
 
+import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/onboarding/onboarding_flow_coordinator.dart';
+import 'package:fluffychat/pages/onboarding/shared/onboarding_button.dart';
 import 'package:fluffychat/widgets/layouts/login_scaffold.dart';
+import 'package:fluffychat/widgets/layouts/onboarding_styles.dart';
 
 class AccountExistsPage extends StatelessWidget {
   const AccountExistsPage({super.key});
@@ -11,52 +14,52 @@ class AccountExistsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final phoneNumber =
         OnboardingFlowCoordinator.instance.phoneNumber ?? '';
     return LoginScaffold(
-      appBar: AppBar(title: const Text('Account Found')),
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.person_search_outlined,
-              size: 72,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Account already exists',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+      onboardingHeader: true,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.person_search_outlined,
+                size: 72,
+                color: theme.colorScheme.primary,
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'A Trustwork account is associated with $phoneNumber. Would you like to reactivate it?',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 40),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
+              const SizedBox(height: 24),
+              Text(
+                l10n.onboardingAccountExistsTitle,
+                style: OnboardingStyles.title(context),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                l10n.onboardingAccountExistsDescription(phoneNumber),
+                textAlign: TextAlign.center,
+                style: OnboardingStyles.body(context),
+              ),
+              const SizedBox(height: 40),
+              OnboardingButton(
+                label: l10n.onboardingReactivateButton,
                 onPressed: () =>
                     context.push('/onboarding/email-reactivate'),
-                child: const Text('Yes, reactivate'),
               ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
+              const SizedBox(height: 12),
+              TextButton(
                 onPressed: () => context.push('/onboarding/email-new'),
-                child: const Text('No, set up a new Trustwork account'),
+                style: OnboardingStyles.textButtonStyle(context),
+                child: Text(
+                  l10n.onboardingNewAccountButton,
+                  style: OnboardingStyles.textAction(context),
+                  textAlign: TextAlign.center,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -3,11 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/config/trustwork_tokens.dart';
+import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/widgets/layouts/login_scaffold.dart';
+import 'package:fluffychat/widgets/layouts/onboarding_styles.dart';
+import 'package:fluffychat/widgets/trustwork/basic_button.dart';
 
 class _Slide {
-  final String title;
-  final String subtitle;
+  final String Function(L10n l10n) title;
+  final String Function(L10n l10n) subtitle;
   final IconData icon;
 
   const _Slide({
@@ -17,20 +21,20 @@ class _Slide {
   });
 }
 
-const _slides = [
+final _slides = [
   _Slide(
-    title: 'Secure Messaging',
-    subtitle: 'All messages are end-to-end encrypted',
+    title: (l10n) => l10n.onboardingBenefit1Title,
+    subtitle: (l10n) => l10n.onboardingBenefit1Subtitle,
     icon: Icons.lock_outline,
   ),
   _Slide(
-    title: 'Your Identity, Verified',
-    subtitle: 'We verify who you are so others can trust you',
+    title: (l10n) => l10n.onboardingBenefit2Title,
+    subtitle: (l10n) => l10n.onboardingBenefit2Subtitle,
     icon: Icons.verified_outlined,
   ),
   _Slide(
-    title: 'Ready to Trust?',
-    subtitle: 'Join Trustwork and communicate with confidence',
+    title: (l10n) => l10n.onboardingBenefit3Title,
+    subtitle: (l10n) => l10n.onboardingBenefit3Subtitle,
     icon: Icons.handshake_outlined,
   ),
 ];
@@ -71,17 +75,10 @@ class _BenefitsPageState extends State<BenefitsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return LoginScaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        actions: [
-          TextButton(
-            onPressed: _markSeen,
-            child: const Text('Skip'),
-          ),
-        ],
-      ),
+      onboardingHeader: true,
+      showBackButton: false,
       body: Column(
         children: [
           Expanded(
@@ -91,80 +88,110 @@ class _BenefitsPageState extends State<BenefitsPage> {
               onPageChanged: (index) {
                 setState(() => _currentPage = index);
               },
-              itemBuilder: (context, index) {
-                final slide = _slides[index];
-                return Padding(
-                  padding: const EdgeInsets.all(32.0),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 160,
-                        height: 160,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Icon(
-                          slide.icon,
-                          size: 80,
-                          color: theme.colorScheme.onPrimaryContainer,
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      Text(
-                        slide.title,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        slide.subtitle,
-                        style: theme.textTheme.bodyLarge,
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                );
-              },
+              itemBuilder: (context, index) => _SlideView(_slides[index]),
             ),
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(_slides.length, (index) {
-              final isActive = index == _currentPage;
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: isActive ? 24 : 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
-                  color: isActive
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.outlineVariant,
-                ),
-              );
-            }),
+          _PageDots(count: _slides.length, current: _currentPage),
+          const SizedBox(height: 39),
+          SizedBox(
+            width: OnboardingStyles.buttonWidth,
+            child: BasicButton(
+              label: l10n.onboardingNextButton,
+              showIcon: false,
+              onPressed: _onContinue,
+            ),
           ),
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0),
-            child: SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _onContinue,
-                child: Text(
-                  _currentPage < _slides.length - 1 ? 'Continue' : 'Get Started',
-                ),
+          const SizedBox(height: 60),
+          TextButton(
+            onPressed: _markSeen,
+            style: OnboardingStyles.textButtonStyle(context),
+            child: Text(
+              l10n.onboardingSkipButton,
+              style: OnboardingStyles.textAction(context),
+            ),
+          ),
+          const SizedBox(height: 55),
+        ],
+      ),
+    );
+  }
+}
+
+class _SlideView extends StatelessWidget {
+  final _Slide slide;
+
+  const _SlideView(this.slide);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final tokens = TrustworkTokens.of(context);
+    return Column(
+      children: [
+        const Flexible(flex: 51, child: SizedBox(height: 51)),
+        Flexible(
+          flex: 200,
+          child: SizedBox(
+            height: 200,
+            child: Center(
+              // Placeholder for the design's illustration (not exported).
+              child: ShaderMask(
+                shaderCallback: tokens.orangeGrad.createShader,
+                child: Icon(slide.icon, size: 120, color: tokens.white),
               ),
             ),
           ),
-          const SizedBox(height: 24),
-        ],
-      ),
+        ),
+        const SizedBox(height: 25),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Text(
+            slide.title(l10n).toUpperCase(),
+            style: OnboardingStyles.title(context),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        const SizedBox(height: 20),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 43),
+          child: Text(
+            slide.subtitle(l10n),
+            style: OnboardingStyles.body(context),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Filled dot for the current slide, hollow rings for the others.
+class _PageDots extends StatelessWidget {
+  final int count;
+  final int current;
+
+  const _PageDots({required this.count, required this.current});
+
+  static const double _size = 12;
+  static const double _stroke = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = OnboardingStyles.foreground(context);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(count, (index) {
+        return Container(
+          width: _size,
+          height: _size,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: index == current ? color : null,
+            border: Border.all(color: color, width: _stroke),
+          ),
+        );
+      }),
     );
   }
 }

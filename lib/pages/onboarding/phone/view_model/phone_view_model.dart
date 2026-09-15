@@ -4,38 +4,50 @@ import 'package:dio/dio.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fluffychat/pages/onboarding/onboarding_flow_coordinator.dart';
+import 'package:fluffychat/pages/onboarding/phone/model/country_prefix.dart';
 import 'package:fluffychat/pages/onboarding/phone/view_model/phone_state.dart';
+import 'package:fluffychat/pages/onboarding/shared/grouped_digits_formatter.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 
 class PhoneViewModel extends ValueNotifier<PhoneState> {
+  /// National number, displayed grouped in threes ("776 836 170").
   final phoneController = TextEditingController();
 
   PhoneViewModel() : super(const PhoneState()) {
     phoneController.addListener(_onPhoneChanged);
   }
 
-  // Strips formatting and normalises to E.164.
-  // Accepts: +420123456789, +420 123 456 789, 00420123456789
-  // Returns null when the result is not a plausible E.164 number.
-  static String? _toE164(String raw) {
-    var digits = raw.replaceAll(RegExp(r'[\s\-().]+'), '');
-    if (digits.startsWith('00')) digits = '+${digits.substring(2)}';
-    // E.164: + followed by 7–15 digits
-    if (!RegExp(r'^\+[1-9]\d{6,14}$').hasMatch(digits)) return null;
-    return digits;
+  /// Longest national number the field accepts (E.164 allows 15 digits
+  /// including the country code).
+  static const int maxNationalDigits = 14;
+
+  static final _e164 = RegExp(r'^\+[1-9]\d{6,14}$');
+
+  /// Composes `prefix.dialCode + digits(nationalNumber)`. Returns null when
+  /// the result is not a plausible E.164 number (+ followed by 7–15 digits,
+  /// the same rule the old free-text parser used).
+  static String? composeE164(CountryPrefix prefix, String nationalNumber) {
+    final digits = GroupedDigitsFormatter.digitsOnly(nationalNumber);
+    if (digits.isEmpty) return null;
+    final e164 = '${prefix.dialCode}$digits';
+    return _e164.hasMatch(e164) ? e164 : null;
   }
 
+  String? get e164 => composeE164(value.prefix, phoneController.text);
+
   void _onPhoneChanged() {
-    final e164 = _toE164(phoneController.text);
     value = value.copyWith(isValid: e164 != null, clearError: true);
   }
 
+  void onPrefixChanged(CountryPrefix prefix) {
+    value = value.copyWith(prefix: prefix, clearError: true);
+    value = value.copyWith(isValid: e164 != null);
+  }
+
   Future<void> onContinue(BuildContext context) async {
-    final e164 = _toE164(phoneController.text);
+    final e164 = this.e164;
     if (e164 == null) {
-      value = value.copyWith(
-        error: 'Enter your number in international format, e.g. +420123456789',
-      );
+      value = value.copyWith(error: 'Enter a valid phone number.');
       return;
     }
     value = value.copyWith(isLoading: true, clearError: true);
