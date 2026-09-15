@@ -13,6 +13,18 @@ enum ShareableCategory {
         ..sort((a, b) => a.level.compareTo(b.level));
 }
 
+/// How sensitive a [ShareableField] is, shown on the call consent card
+/// ("Full address • HIGH"). Client-only.
+enum ShareSensitivity {
+  low,
+  high;
+
+  String label(L10n l10n) => switch (this) {
+    ShareSensitivity.low => l10n.sensitivityLow,
+    ShareSensitivity.high => l10n.sensitivityHigh,
+  };
+}
+
 /// One of the eight pieces of verified profile data that can be shared during
 /// a call invite.
 ///
@@ -71,6 +83,30 @@ enum ShareableField {
   /// Shown locked on in the share section. Visual only (decision B3): the
   /// backend does not enforce it.
   bool get isMandatory => this == ShareableField.country;
+
+  /// Sensitivity label on the call consent card. Client-only guess from the
+  /// design's two examples (plan 13 OQ2): exact address/age are high, coarse
+  /// location/age and nationalities are low.
+  ShareSensitivity get sensitivity => switch (this) {
+    ShareableField.street ||
+    ShareableField.streetFull ||
+    ShareableField.fullAge => ShareSensitivity.high,
+    ShareableField.country ||
+    ShareableField.state ||
+    ShareableField.decadeOfAge ||
+    ShareableField.isAdult ||
+    ShareableField.nationalities => ShareSensitivity.low,
+  };
+
+  /// Label of this field as the most specific item of a consent-card row
+  /// ("Full address", "Adult or minor").
+  String consentLabel(L10n l10n) => switch (this) {
+    ShareableField.streetFull => l10n.fullAddress,
+    ShareableField.isAdult => l10n.adultOrMinor,
+    ShareableField.decadeOfAge => l10n.sharingSummaryDecade,
+    ShareableField.fullAge => l10n.sharingSummaryFullAge,
+    _ => label(l10n),
+  };
 
   /// Maps this field to the matching `share_*` flag on a [SharingPreferences]
   /// instance. Returns `false` if the preference is unset.

@@ -4047,5 +4047,33 @@
   "switchCamera": "Switch camera",
   "@switchCamera": {},
   "turnOffCamera": "Turn off camera",
-  "@turnOffCamera": {}
+  "@turnOffCamera": {},
+  "otherSideWantsToKnowMore": "The other side wants to know more",
+  "@otherSideWantsToKnowMore": {
+    "description": "First line of the call consent card headline (uppercased)"
+  },
+  "toConnectWithYou": "to connect with you",
+  "@toConnectWithYou": {
+    "description": "Second line of the call consent card headline (uppercased)"
+  },
+  "provideAndContinue": "Provide & continue",
+  "@provideAndContinue": {},
+  "declineAndEndCall": "Decline & end call",
+  "@declineAndEndCall": {},
+  "sensitivityHigh": "HIGH",
+  "@sensitivityHigh": {},
+  "sensitivityLow": "LOW",
+  "@sensitivityLow": {},
+  "fullAddress": "Full address",
+  "@fullAddress": {},
+  "adultOrMinor": "Adult or minor",
+  "@adultOrMinor": {},
+  "consentFieldSensitivity": "{field} • {sensitivity}",
+  "@consentFieldSensitivity": {
+    "description": "Consent card row value, e.g. 'Full address • HIGH'",
+    "placeholders": {
+      "field": {"type": "String"},
+      "sensitivity": {"type": "String"}
+    }
+  }
 }

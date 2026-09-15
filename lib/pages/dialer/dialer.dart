@@ -31,10 +31,11 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
-import 'package:fluffychat/pages/data_sharing/data_sharing_approval_sheet.dart';
+import 'package:fluffychat/pages/data_sharing/data_sharing_approval_card.dart';
 import 'package:fluffychat/pages/dialer/call_stats_overlay.dart';
 import 'package:fluffychat/pages/dialer/data_sharing_request_sheet.dart';
 import 'package:fluffychat/pages/dialer/decline_with_message_sheet.dart';
+import 'package:fluffychat/pages/dialer/view_model/call_consent_view_model.dart';
 import 'package:fluffychat/pages/dialer/view_model/caller_identity_view_model.dart';
 import 'package:fluffychat/pages/dialer/widgets/call_controls.dart';
 import 'package:fluffychat/pages/dialer/widgets/call_screen_layout.dart';
@@ -208,10 +209,12 @@ class MyCallingPage extends State<Calling> {
   StreamSubscription<IncomingDataRequest>? _dataReqSub;
   StreamSubscription<ProactiveShareData>? _proactiveShareSub;
   SharedData? _proactiveShareData;
-  final List<IncomingDataRequest> _pendingPrompts = [];
-  IncomingDataRequest? _currentPrompt;
-  BuildContext? _sheetContext;
+  DataSharingService? _dataSharingService;
   Map<ShareableField, bool> _cachedSharingPrefs = const {};
+
+  /// Caller-side data requests while ringing, shown inline as the consent
+  /// card (queue, ringing-window gate, decline ends the call).
+  late final CallConsentViewModel _consent;
 
   BuildContext? _calleeSheetContext;
   BuildContext? _declineMsgSheetContext;
@@ -269,6 +272,18 @@ class MyCallingPage extends State<Calling> {
       contactsCache: Matrix.of(context).contactsCache,
       fallbackName: call.room.getLocalizedDisplayname(),
     );
+    _consent = CallConsentViewModel(
+      approve: (req, fields) async {
+        final service = _dataSharingService;
+        if (service == null) throw StateError('No data-sharing service');
+        await service.approve(request: req, approvedFields: fields);
+      },
+      decline: (req) async => _dataSharingService?.decline(req),
+      hangUp: () {
+        if (!call.callHasEnded) _hangUp();
+      },
+      readPreferences: () => _cachedSharingPrefs,
+    );
     initialize();
     if (_isOutgoing) {
       // Only play outgoing dialing sound for calls we initiated.
@@ -306,7 +321,7 @@ class MyCallingPage extends State<Calling> {
       return;
     }
     if (!mounted) return;
-    if (!_inDataSharingWindow(_state)) {
+    if (!CallConsentViewModel.inDataSharingWindow(_state)) {
       Logs().i('[DATA-SHARING] _onProactiveShare: dropped — outside window');
       return;
     }
@@ -322,6 +337,7 @@ class MyCallingPage extends State<Calling> {
     final matrix = Matrix.of(context);
     final service = matrix.dataSharingServices[widget.client.clientName];
     if (service == null) return;
+    _dataSharingService = service;
 
     _cachedSharingPrefs =
         SharingPreferencesCache.read(matrix.store) ?? const {};
@@ -376,131 +392,29 @@ class MyCallingPage extends State<Calling> {
 
   void _onIncomingDataRequest(IncomingDataRequest req) {
     if (!mounted) return;
-    if (!_inDataSharingWindow(_state)) return;
+    if (!CallConsentViewModel.inDataSharingWindow(_state)) return;
     if (!call.room.getParticipants().any((m) => m.id == req.fromMatrixId)) {
       return;
     }
-    _pendingPrompts.add(req);
-    _maybeShowNextPrompt();
-  }
-
-  /// True while the call is still in its pre-answer phase. Once the caller
-  /// answers (kConnecting/kConnected) or the call ends, the data-sharing
-  /// window is closed. The caller side moves through kInviteSent rather than
-  /// kRinging, so both are accepted.
-  static bool _inDataSharingWindow(CallState? state) {
-    switch (state) {
-      case null:
-      case CallState.kFledgling:
-      case CallState.kWaitLocalMedia:
-      case CallState.kCreateOffer:
-      case CallState.kInviteSent:
-      case CallState.kRinging:
-        return true;
-      case CallState.kCreateAnswer:
-      case CallState.kConnecting:
-      case CallState.kConnected:
-      case CallState.kEnding:
-      case CallState.kEnded:
-        return false;
-    }
-  }
-
-  void _maybeShowNextPrompt() {
-    if (!mounted) return;
-    if (_currentPrompt != null) return;
-    if (_pendingPrompts.isEmpty) return;
-    final next = _pendingPrompts.removeAt(0);
-    _currentPrompt = next;
-    unawaited(_showApprovalSheet(next));
-  }
-
-  Future<void> _showApprovalSheet(IncomingDataRequest req) async {
-    final defaults = <ShareableField, bool>{
-      for (final f in req.fields) f: _cachedSharingPrefs[f] ?? false,
-    };
-    final fromName =
-        Matrix.of(context).contactsCache.label(req.fromMatrixId);
-
-    try {
-      await showModalBottomSheet<void>(
-        context: _sheetHostContext,
-        isDismissible: false,
-        enableDrag: false,
-        isScrollControlled: true,
-        useSafeArea: true,
-        builder: (sheetCtx) {
-          _sheetContext = sheetCtx;
-          return DataSharingApprovalSheet(
-            requesterDisplayName: fromName,
-            fields: req.fields.toList()..sort((a, b) => a.index.compareTo(b.index)),
-            defaults: defaults,
-            onShare: (selected) => _handleApprove(req, selected),
-            onDecline: () => _handleDecline(req),
-          );
-        },
-      );
-    } finally {
-      if (identical(_currentPrompt, req)) {
-        _currentPrompt = null;
-        _sheetContext = null;
-      }
-      _maybeShowNextPrompt();
-    }
+    _consent.enqueue(req);
   }
 
   Future<String?> _handleApprove(
     IncomingDataRequest req,
     Set<ShareableField> selected,
   ) async {
-    final service =
-        Matrix.of(context).dataSharingServices[widget.client.clientName];
-    if (service == null) return L10n.of(context).dataSharingShareFailed;
-    try {
-      await service.approve(request: req, approvedFields: selected);
-      // The sheet closes itself on a null return — popping here as well
-      // double-pops the local navigator and takes the call screen with it.
-      return null;
-    } catch (e, s) {
-      Logs().w(
-        '[DATA-SHARING] approve failed request_id=${req.requestId} matrix_id=${req.fromMatrixId}',
-        e,
-        s,
-      );
-      if (!mounted) return null;
-      return L10n.of(context).dataSharingShareFailed;
-    }
+    final failed = L10n.of(context).dataSharingShareFailed;
+    // On success the view model resolves the prompt and the card goes away.
+    final ok = await _consent.approve(req, selected);
+    return ok ? null : failed;
   }
 
-  Future<void> _handleDecline(IncomingDataRequest req) async {
-    final service =
-        Matrix.of(context).dataSharingServices[widget.client.clientName];
-    try {
-      await service?.decline(req);
-    } catch (e, s) {
-      Logs().w(
-        '[DATA-SHARING] decline failed request_id=${req.requestId} matrix_id=${req.fromMatrixId}',
-        e,
-        s,
-      );
-    }
-    // The sheet closes itself when onDecline returns — see _handleApprove.
-  }
-
-  void _dismissCurrentSheet() {
-    // Null _sheetContext synchronously so a re-entrant dismiss (e.g. call
-    // ends while an approve is mid-flight) doesn't try to pop a sibling
-    // route after our own sheet was already removed.
-    final ctx = _sheetContext;
-    _sheetContext = null;
-    if (ctx != null && ctx.mounted && Navigator.canPop(ctx)) {
-      Navigator.of(ctx).pop();
-    }
-  }
+  /// Sends the decline event (short timeout), then hangs up.
+  Future<void> _handleDecline(IncomingDataRequest req) =>
+      _consent.decline(req);
 
   void _abortDataSharingPrompts() {
-    _pendingPrompts.clear();
-    _dismissCurrentSheet();
+    _consent.close();
     _dismissCalleeSheet();
   }
 
@@ -667,6 +581,7 @@ class MyCallingPage extends State<Calling> {
     _proactiveShareSub?.cancel();
     _proactiveShareSub = null;
     _abortDataSharingPrompts();
+    _consent.dispose();
     _dismissDeclineMsgSheet();
     super.dispose();
     // Only tear down the call's media/peer connection when the call is
@@ -712,9 +627,9 @@ class MyCallingPage extends State<Calling> {
     _identity.refreshContactStatus();
 
     // The data-sharing window is only open while the call is pre-answer.
-    // Once the caller answers, hangs up, or the call ends, drop any pending
-    // prompts and dismiss the sheet — the callee will time out.
-    if (!_inDataSharingWindow(state)) {
+    // Once the callee answers, or the call ends, drop any pending prompts
+    // and the consent card; the callee will time out.
+    if (!CallConsentViewModel.inDataSharingWindow(state)) {
       _abortDataSharingPrompts();
     }
 
@@ -958,6 +873,19 @@ class MyCallingPage extends State<Calling> {
     }
 
     final onHoldNotice = _buildOnHoldNotice(context);
+    final prompt = _isOutgoing ? _consent.value : null;
+    final consentCard = prompt == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: DataSharingApprovalCard.callScreenTopGap),
+            child: DataSharingApprovalCard(
+              key: ValueKey(prompt.request.requestId),
+              fields: prompt.request.fields.toList(),
+              defaults: prompt.defaults,
+              onShare: (selected) => _handleApprove(prompt.request, selected),
+              onDecline: () => _handleDecline(prompt.request),
+            ),
+          );
     // Connected video calls keep the streams full-bleed: no caller header.
     final showHeader = voiceonly || !connected || onHoldNotice != null;
     final connectedAt = _connectedAt;
@@ -975,7 +903,7 @@ class MyCallingPage extends State<Calling> {
               client: widget.client,
             )
           : null,
-      belowHeader: [?onHoldNotice],
+      belowHeader: [?consentCard, ?onHoldNotice],
       sharesCard: shareData != null &&
               CallerSharesCard.rowsFor(shareData, l10n).isNotEmpty
           ? CallerSharesCard(data: shareData)
@@ -1140,10 +1068,13 @@ class MyCallingPage extends State<Calling> {
                     if (coverStreams) Positioned.fill(child: background),
                     if (!isFloating)
                       Positioned.fill(
-                        child: ValueListenableBuilder<CallerIdentity>(
-                          valueListenable: _identity,
-                          builder: (context, identity, _) =>
-                              _buildCallLayout(context, identity, minimize),
+                        child: ListenableBuilder(
+                          listenable: Listenable.merge([_identity, _consent]),
+                          builder: (context, _) => _buildCallLayout(
+                            context,
+                            _identity.value,
+                            minimize,
+                          ),
                         ),
                       ),
                     if (!isFloating && kDebugMode && _callStats != null)

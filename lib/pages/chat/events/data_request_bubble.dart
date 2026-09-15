@@ -6,7 +6,7 @@ import 'package:api_client/api_client.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
-import 'package:fluffychat/pages/data_sharing/data_sharing_approval_sheet.dart';
+import 'package:fluffychat/pages/data_sharing/data_sharing_approval_card.dart';
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
 import 'package:fluffychat/utils/data_sharing/sharing_preferences_cache.dart';
@@ -103,30 +103,58 @@ class _DataRequestBubbleState extends State<DataRequestBubble> {
     final defaults = <ShareableField, bool>{
       for (final f in req.fields) f: prefs?[f] ?? false,
     };
-    final fromName =
-        Matrix.of(context).contactsCache.label(req.fromMatrixId);
     await showModalBottomSheet<void>(
       context: context,
       isDismissible: false,
       enableDrag: false,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => DataSharingApprovalSheet(
-        requesterDisplayName: fromName,
-        fields: req.fields.toList()
-          ..sort((a, b) => a.index.compareTo(b.index)),
-        defaults: defaults,
-        onShare: (selected) async {
-          try {
-            await service.approve(request: req, approvedFields: selected);
-            return null;
-          } catch (e) {
-            return e.toString();
-          }
-        },
-        onDecline: () => service.decline(req),
+      builder: (sheetCtx) => PopScope(
+        canPop: false,
+        child: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              16 + MediaQuery.viewInsetsOf(sheetCtx).bottom,
+            ),
+            child: Center(
+              heightFactor: 1,
+              child: DataSharingApprovalCard(
+                fields: req.fields.toList(),
+                defaults: defaults,
+                // Not a call: declining here only answers the request.
+                declineLabel: L10n.of(context).dataSharingDecline,
+                onShare: (selected) async {
+                  try {
+                    await service.approve(
+                      request: req,
+                      approvedFields: selected,
+                    );
+                  } catch (e) {
+                    return e.toString();
+                  }
+                  _closeSheet(sheetCtx);
+                  return null;
+                },
+                onDecline: () async {
+                  await service.decline(req);
+                  _closeSheet(sheetCtx);
+                },
+              ),
+            ),
+          ),
+        ),
       ),
     );
+  }
+
+  // Only pop the sheet itself, never the route underneath it.
+  void _closeSheet(BuildContext sheetCtx) {
+    if (!sheetCtx.mounted) return;
+    if (ModalRoute.of(sheetCtx)?.isCurrent != true) return;
+    Navigator.of(sheetCtx).pop();
   }
 
   Future<void> _decline() async {
