@@ -10,8 +10,9 @@ import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'trustwork_test_app.dart';
 
 /// Vectors exported from Figma keep their design size; the hand-authored
-/// icons are all 24×24.
+/// icons are 24×24, except the 3dots, drawn 1:1 from Figma's `3dots`.
 const _exportedSizes = <TwIconData, Size>{
+  TwIcons.dotsVertical: Size(5, 23),
   TwIcons.add: Size(18, 18),
   TwIcons.camera: Size(18, 18),
   TwIcons.microphone: Size(18, 18),

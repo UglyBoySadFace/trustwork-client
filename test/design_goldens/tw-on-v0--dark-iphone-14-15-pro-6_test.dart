@@ -25,8 +25,9 @@ import '../utils/trustwork_test_helpers.dart';
 const _slug = 'tw-on-v0--dark-iphone-14-15-pro-6';
 const _frame = Size(393, 1088);
 
-/// Frame insets: the header ends at y 96 and the bottom bar at y 1046.
-const _topInset = 28.0;
+/// Frame insets: the 48pt Upper NavBar sits under the frame's 50pt status
+/// bar (y 50–98), and the bottom bar ends at y 1046.
+const _topInset = 50.0;
 const _bottomInset = 42.0;
 
 const _preview =

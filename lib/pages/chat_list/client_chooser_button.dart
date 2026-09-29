@@ -10,6 +10,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
+import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import '../../utils/fluffy_share.dart';
 import 'chat_list.dart';
 
@@ -182,9 +183,10 @@ class ClientChooserButton extends StatelessWidget {
             : null, // https://github.com/flutter/flutter/issues/167180
         onSelected: (o) => _clientSelected(o, context),
         itemBuilder: _bundleMenuItems,
+        // Fits the nav bar's menu slot with the 3dots at their Figma size.
         child: const Padding(
-          padding: EdgeInsets.all(8),
-          child: TwIcon(TwIcons.dotsVertical),
+          padding: EdgeInsets.symmetric(horizontal: 7, vertical: 8),
+          child: TwIcon(TwIcons.dotsVertical, size: UpperNavBar.menuIconSize),
         ),
       ),
     );

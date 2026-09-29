@@ -87,8 +87,8 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
   });
 
-  /// Figma row height.
-  static const double height = 68;
+  /// Figma row height: every `Upper NavBar` instance and variant is 393×48.
+  static const double height = 48;
 
   /// Kept from the legacy column-mode app bar rule (`themes.dart`).
   static const double columnModeHeight = 72;
@@ -96,11 +96,40 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
   /// Divider under the bar: `Dark Motif Blue` at 30%.
   static const double dividerAlpha = 0.3;
 
-  /// Back-arrow slot width; the title follows it directly.
-  static const double leadingWidth = 48;
+  /// Back-arrow slot width; the title follows it directly. The 24px arrow
+  /// box centred in it puts the glyph at x 10 and a title at x 38, as in
+  /// Figma (`BackArrow` at 10, `Section Head` at 38.2).
+  static const double leadingWidth = 38;
+
+  /// Width of each trailing slot: the primary action (search/call) and the
+  /// menu.
+  static const double actionSlotWidth = 38;
+
+  /// Space after the menu slot. With [actionSlotWidth] slots on a 393pt row
+  /// the primary glyph lands at x 323–343 and the 3dots at 368.5–373.5
+  /// (Figma 323–343 and 368–373).
+  static const double actionsEndPadding = 3;
+
+  /// Figma `CALL` / `Search` glyph box.
+  static const double actionIconSize = 20;
+
+  /// Figma `3dots`: three 5px dots at a 9px pitch, 5×23 overall. Render
+  /// [TwIcons.dotsVertical] at this size to get it 1:1.
+  static const double menuIconSize = 23;
 
   static double heightFor(BuildContext context) =>
       FluffyThemes.isColumnMode(context) ? columnModeHeight : height;
+
+  /// [heightFor] without a context, for [preferredSize]: the Scaffold reads
+  /// that before the bar builds. Column mode follows the window width, as
+  /// [FluffyThemes.isColumnMode] does through the root MediaQuery.
+  static double heightForWindow() {
+    final dispatcher = WidgetsBinding.instance.platformDispatcher;
+    final view = dispatcher.implicitView ?? dispatcher.views.firstOrNull;
+    if (view == null) return height;
+    final width = view.physicalSize.width / view.devicePixelRatio;
+    return FluffyThemes.isColumnModeByWidth(width) ? columnModeHeight : height;
+  }
 
   /// Icon and title colour: `Dark Motif White` in dark, `Dark Motif Blue` in
   /// light.
@@ -112,7 +141,7 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize =>
-      Size.fromHeight(columnModeHeight + (bottom?.preferredSize.height ?? 0));
+      Size.fromHeight(heightForWindow() + (bottom?.preferredSize.height ?? 0));
 
   /// Same bar as a [SliverAppBar].
   Widget sliver({bool floating = true, bool pinned = false}) =>
@@ -131,10 +160,17 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
 
     Widget? callAction() => onCall == null
         ? null
-        : IconButton(
-            onPressed: onCall,
-            icon: const TwIcon(TwIcons.call),
+        : _ActionSlot(
+            onPressed: onCall!,
+            icon: TwIcons.call,
             tooltip: l10n.placeCall,
+          );
+
+    Widget? menuSlot() => menu == null
+        ? null
+        : SizedBox(
+            width: actionSlotWidth,
+            child: Center(child: menu),
           );
 
     Widget? titleText() => title == null
@@ -162,13 +198,13 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
         titleSlot = const TrustworkLogoAndName();
         actions = [
           if (onSearch != null)
-            IconButton(
-              onPressed: onSearch,
-              icon: const TwIcon(TwIcons.search),
+            _ActionSlot(
+              onPressed: onSearch!,
+              icon: TwIcons.search,
               tooltip: l10n.search,
             ),
           ...extraActions,
-          ?menu,
+          ?menuSlot(),
         ];
       case UpperNavBarVariant.search:
         leadingSlot = null;
@@ -186,19 +222,20 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
                 if (titleText() case final text?) Flexible(child: text),
               ],
             );
-        actions = [?callAction(), ...extraActions, ?menu];
+        actions = [?callAction(), ...extraActions, ?menuSlot()];
       case UpperNavBarVariant.sectionHead:
       case UpperNavBarVariant.unknownContact:
       case UpperNavBarVariant.contact:
         leadingSlot = back();
         titleSlot = leading ?? titleText();
-        actions = [?callAction(), ...extraActions, ?menu];
+        actions = [?callAction(), ...extraActions, ?menuSlot()];
       case UpperNavBarVariant.sectionHeadPlain:
         leadingSlot = back();
         titleSlot = leading ?? titleText();
-        actions = [...extraActions, ?menu];
+        actions = [...extraActions, ?menuSlot()];
     }
 
+    final columnMode = FluffyThemes.isColumnMode(context);
     return _UpperNavBarParts(
       leading: leadingSlot,
       title: titleSlot,
@@ -206,7 +243,11 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
       centerTitle: center,
       foreground: fg,
       titleStyle: titleStyle,
-      toolbarHeight: heightFor(context),
+      toolbarHeight: columnMode ? columnModeHeight : height,
+      // Column mode keeps the theme's 16pt action padding.
+      actionsPadding: columnMode
+          ? null
+          : const EdgeInsetsDirectional.only(end: actionsEndPadding),
       titleSpacing:
           titleSpacing ??
           (variant == UpperNavBarVariant.search
@@ -233,6 +274,7 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
       titleSpacing: p.titleSpacing,
       titleTextStyle: p.titleStyle,
       actions: p.actions,
+      actionsPadding: p.actionsPadding,
       foregroundColor: p.foreground,
       iconTheme: IconThemeData(color: p.foreground),
       actionsIconTheme: IconThemeData(color: p.foreground),
@@ -252,6 +294,7 @@ class _UpperNavBarParts {
   final Color foreground;
   final TextStyle titleStyle;
   final double toolbarHeight;
+  final EdgeInsetsGeometry? actionsPadding;
   final double? titleSpacing;
   final ShapeBorder? shape;
 
@@ -263,6 +306,7 @@ class _UpperNavBarParts {
     required this.foreground,
     required this.titleStyle,
     required this.toolbarHeight,
+    required this.actionsPadding,
     required this.titleSpacing,
     required this.shape,
   });
@@ -294,6 +338,7 @@ class _UpperNavBarSliver extends StatelessWidget {
       titleSpacing: p.titleSpacing,
       titleTextStyle: p.titleStyle,
       actions: p.actions,
+      actionsPadding: p.actionsPadding,
       foregroundColor: p.foreground,
       iconTheme: IconThemeData(color: p.foreground),
       actionsIconTheme: IconThemeData(color: p.foreground),
@@ -305,8 +350,35 @@ class _UpperNavBarSliver extends StatelessWidget {
   }
 }
 
+/// A trailing action: a [UpperNavBar.actionIconSize] glyph centred in a
+/// [UpperNavBar.actionSlotWidth] × bar-height tap target.
+class _ActionSlot extends StatelessWidget {
+  final VoidCallback onPressed;
+  final TwIconData icon;
+  final String tooltip;
+
+  const _ActionSlot({
+    required this.onPressed,
+    required this.icon,
+    required this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: UpperNavBar.actionSlotWidth,
+    child: IconButton(
+      onPressed: onPressed,
+      padding: EdgeInsets.zero,
+      iconSize: UpperNavBar.actionIconSize,
+      icon: TwIcon(icon, size: UpperNavBar.actionIconSize),
+      tooltip: tooltip,
+    ),
+  );
+}
+
 /// `BackArrow` icon button. Defaults to [Navigator.maybePop], like
-/// [BackButton].
+/// [BackButton]. No padding, so the 24px arrow keeps its size in the
+/// [UpperNavBar.leadingWidth] slot.
 class UpperNavBarBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
@@ -315,6 +387,7 @@ class UpperNavBarBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     icon: const TwIcon(TwIcons.backArrow),
+    padding: EdgeInsets.zero,
     tooltip: MaterialLocalizations.of(context).backButtonTooltip,
     onPressed: onPressed ?? () => Navigator.maybePop(context),
   );

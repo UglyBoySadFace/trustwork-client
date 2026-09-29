@@ -41,8 +41,8 @@ import 'chat_verified_goldens.dart';
 /// - `en` locale: "Thu 23. 10." and "6:56 PM" instead of "Čtv. 23. 10." and
 ///   "18.56".
 /// - header differences listed in plan 18: the requester's initials in the
-///   ringed unknown avatar instead of the astronaut, solid orange instead of
-///   the Orange gradient, and the 68pt nav bar. The call icon is hidden
+///   ringed unknown avatar instead of the astronaut, and solid orange
+///   instead of the Orange gradient. The call icon is hidden
 ///   until accept (logic map: not part of C4), and so is the
 ///   `EncryptionButton` (verify 2026-09-29 A1: no encryption toggle before
 ///   accepting).

@@ -6,12 +6,36 @@ import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/widgets/trustwork/trustwork_logo_and_name.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
+import '../../design_goldens/golden_harness.dart';
 import 'trustwork_test_app.dart';
 
 bool _hasIcon(WidgetTester tester, TwIconData icon) =>
     tester.widgetList<TwIcon>(find.byType(TwIcon)).any((i) => i.icon == icon);
 
 void main() {
+  testWidgets('UpperNavBar preferredSize follows the column-mode rule', (
+    tester,
+  ) async {
+    const bar = UpperNavBar(variant: UpperNavBarVariant.logo);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(393, 852);
+    expect(bar.preferredSize.height, UpperNavBar.height);
+    expect(UpperNavBar.height, 48);
+    tester.view.physicalSize = const Size(1200, 800);
+    expect(bar.preferredSize.height, UpperNavBar.columnModeHeight);
+    // The bottom adds to it.
+    const withBottom = UpperNavBar(
+      variant: UpperNavBarVariant.logo,
+      bottom: PreferredSize(
+        preferredSize: Size.fromHeight(10),
+        child: SizedBox(),
+      ),
+    );
+    tester.view.physicalSize = const Size(393, 852);
+    expect(withBottom.preferredSize.height, UpperNavBar.height + 10);
+  });
+
   for (final brightness in componentBrightnesses) {
     for (final variant in UpperNavBarVariant.values) {
       testWidgets('UpperNavBar $variant with actions ($brightness)', (
@@ -113,6 +137,47 @@ void main() {
         expect(find.byType(UpperNavBarBackButton), findsNothing);
       });
     }
+
+    testWidgets('UpperNavBar Figma geometry ($brightness)', (tester) async {
+      // A chat-style bar as the Scaffold's app bar on a 393pt frame.
+      await pumpDesignFrame(
+        tester,
+        Scaffold(
+          appBar: UpperNavBar(
+            variant: UpperNavBarVariant.sectionHead,
+            title: 'Section Head',
+            onBack: () {},
+            onCall: () {},
+            menu: IconButton(
+              padding: EdgeInsets.zero,
+              onPressed: () {},
+              icon: const TwIcon(
+                TwIcons.dotsVertical,
+                size: UpperNavBar.menuIconSize,
+              ),
+            ),
+          ),
+        ),
+        frame: const Size(393, 852),
+        brightness: brightness,
+      );
+      Rect iconRect(TwIconData icon) => tester.getRect(
+        find.byWidgetPredicate((w) => w is TwIcon && w.icon == icon),
+      );
+      // Every Figma `Upper NavBar` is 393×48.
+      expect(tester.getSize(find.byType(AppBar)), const Size(393, 48));
+      // The 24px arrow box centred in the 38pt slot: the glyph (x 2.75 in
+      // its box) starts at 9.75, Figma 10.
+      expect(iconRect(TwIcons.backArrow), const Rect.fromLTWH(7, 12, 24, 24));
+      expect(tester.getTopLeft(find.text('Section Head')).dx, 38);
+      // CALL 20×20 at x 323–343, y 14–34 of the row (57–77 in the frames).
+      expect(iconRect(TwIcons.call), const Rect.fromLTWH(323, 14, 20, 20));
+      // 3dots 5×23 at x 368.5, y 12.5 (Figma 368, 12).
+      expect(
+        iconRect(TwIcons.dotsVertical),
+        const Rect.fromLTWH(368.5, 12.5, 5, 23),
+      );
+    });
 
     testWidgets('UpperNavBar contact leading + sliver ($brightness)', (
       tester,

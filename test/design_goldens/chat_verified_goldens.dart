@@ -17,6 +17,7 @@ import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat/chat_input_row.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
+import 'package:fluffychat/utils/voip_plugin.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import '../utils/test_client.dart';
 import '../utils/trustwork_test_helpers.dart';
@@ -286,7 +287,10 @@ Future<void> pumpChatVerifiedPage(
   });
   final prefs = await tester.runAsync(SharedPreferences.getInstance);
   final state = _SingleAccountMatrixState(client: client, store: prefs)
-    ..contactsCache.loadFromStore(prefs!);
+    ..contactsCache.loadFromStore(prefs!)
+    // A VoIP-capable session, so the header shows the call action where the
+    // room allows one (never placed in a golden).
+    ..voipPlugin = _NoCallsVoipPlugin();
   final room = client.getRoomById(_roomId)!;
 
   tester.view.physicalSize = _frame * 2;
@@ -422,6 +426,10 @@ class _MediaClient extends http.BaseClient {
     return inner.send(request);
   }
 }
+
+/// Stands in for [MatrixState.voipPlugin]: the chat header only checks that
+/// one exists.
+class _NoCallsVoipPlugin extends Fake implements VoipPlugin {}
 
 /// [TestMatrixState] is detached (no `widget`), so answer the account-bundle
 /// questions the composer asks as a single-account session would.

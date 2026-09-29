@@ -229,6 +229,7 @@ class ChatView extends StatelessWidget {
                 backButton: controller.selectMode
                     ? IconButton(
                         icon: const Icon(Icons.close),
+                        padding: EdgeInsets.zero,
                         onPressed: controller.clearSelectedEvents,
                         tooltip: L10n.of(context).close,
                         color: theme.colorScheme.onTertiaryContainer,
@@ -236,6 +237,7 @@ class ChatView extends StatelessWidget {
                     : activeThreadId != null
                     ? IconButton(
                         icon: const Icon(Icons.close),
+                        padding: EdgeInsets.zero,
                         onPressed: controller.closeThread,
                         tooltip: L10n.of(context).backToMainChat,
                         color: theme.colorScheme.onSecondaryContainer,
@@ -252,7 +254,8 @@ class ChatView extends StatelessWidget {
                           child: const Center(child: UpperNavBarBackButton()),
                         ),
                       ),
-                titleSpacing: FluffyThemes.isColumnMode(context) ? 24 : 0,
+                // Avatar at x 53 after the 38pt back slot (Figma).
+                titleSpacing: FluffyThemes.isColumnMode(context) ? 24 : 15,
                 leading: ChatAppBarTitle(controller),
                 onCall: _canCall(context) ? controller.onPhoneButtonTap : null,
                 extraActions: _appBarActions(context),

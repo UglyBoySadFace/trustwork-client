@@ -21,8 +21,8 @@ TwIcon _icon(WidgetTester tester, TwIconData icon) => tester
 ///   tray open (-3) the frame respects the inset, and the positions match.
 /// - an 18px emoji toggle inside the pill (kept; the design has none).
 /// - "+" at x 16 and the microphone ending at x 376 (frame: 17 and 375).
-/// - no status bar; header differences from plan 18 (initials, 68pt nav
-///   bar, the red "not encrypted" button, no call icon in the test setup);
+/// - no status bar; header differences as in the plain golden (initials,
+///   the red "not encrypted" button pushing the call icon 48pt left);
 ///   `en` locale ("Thu 23. 10.", "6:56 PM"); only the newest own bubble has
 ///   a tail (plan 19). The reversed timeline hugs the composer, so the
 ///   bubbles sit lower than in the frame.

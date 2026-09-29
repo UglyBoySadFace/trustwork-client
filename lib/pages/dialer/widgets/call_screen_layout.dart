@@ -42,6 +42,10 @@ class CallScreenLayout extends StatelessWidget {
 
   // Dark-2 frame metrics (393x852, status bar 50).
   static const double barHeight = 48;
+
+  /// Minimize (back arrow) slot at the bar's start. The call frames have no
+  /// arrow, so it keeps its original 48pt slot.
+  static const double minimizeSlotWidth = 48;
   static const double barToHeader = 28;
   static const double headerToShares = 33;
   static const double sharesWidth = 290;
@@ -102,7 +106,7 @@ class CallScreenLayout extends StatelessWidget {
                           left: 0,
                           top: 0,
                           bottom: 0,
-                          width: UpperNavBar.leadingWidth,
+                          width: minimizeSlotWidth,
                           child: IconButton(
                             key: const Key('CallScreenMinimize'),
                             tooltip: l10n.minimizeCall,

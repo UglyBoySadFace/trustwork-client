@@ -23,9 +23,9 @@ import '../utils/trustwork_test_helpers.dart';
 
 const _frame = Size(393, 852);
 
-/// Frame insets: the search band ends at y 97 and the bar at y 822 in
-/// Dark-1 / Light-2.
-const _topInset = 29.0;
+/// Frame insets: the 48pt Upper NavBar sits under the frames' 50pt status
+/// bar (y 50–98 in Dark-1 / Light-2), and the bottom bar ends at y 822.
+const _topInset = 50.0;
 const _bottomInset = 30.0;
 
 /// Fixed past date so the row labels never depend on today.

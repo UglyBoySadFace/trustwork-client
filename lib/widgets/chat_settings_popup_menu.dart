@@ -10,6 +10,7 @@ import 'package:fluffychat/utils/groups/leave_group_action.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
+import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import 'matrix.dart';
 
 enum ChatPopupMenuActions { details, mute, unmute, emote, leave, search }
@@ -52,7 +53,13 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
       children: [
         const SizedBox.shrink(),
         PopupMenuButton<ChatPopupMenuActions>(
-          icon: const TwIcon(TwIcons.dotsVertical),
+          // Figma `3dots` 1:1; no padding, so it keeps that size in the
+          // nav bar's menu slot.
+          icon: const TwIcon(
+            TwIcons.dotsVertical,
+            size: UpperNavBar.menuIconSize,
+          ),
+          padding: EdgeInsets.zero,
           useRootNavigator: true,
           onSelected: (choice) async {
             switch (choice) {
