@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -9,6 +7,7 @@ import 'package:swipe_to_action/swipe_to_action.dart';
 
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
+import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
@@ -20,12 +19,23 @@ import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/member_actions_popup_menu_button.dart';
 import '../../../config/app_config.dart';
+import 'bubble_meta.dart';
+import 'bubble_tail.dart';
+import 'chat_bubble.dart';
+import 'day_divider.dart';
 import 'message_content.dart';
 import 'message_reactions.dart';
 import 'reply_content.dart';
 import 'state_message.dart';
 
 class Message extends StatelessWidget {
+  /// Event types that group with a neighbour from the same sender.
+  static const Set<String> _groupedTypes = {
+    EventTypes.Message,
+    EventTypes.Sticker,
+    EventTypes.Encrypted,
+  };
+
   final Event event;
   final Event? nextEvent;
   final Event? previousEvent;
@@ -45,8 +55,6 @@ class Message extends StatelessWidget {
   final bool animateIn;
   final void Function()? resetAnimateIn;
   final bool wallpaperMode;
-  final ScrollController scrollController;
-  final List<Color> colors;
   final void Function()? onExpand;
   final bool isCollapsed;
 
@@ -69,8 +77,6 @@ class Message extends StatelessWidget {
     this.resetAnimateIn,
     this.wallpaperMode = false,
     required this.onMention,
-    required this.scrollController,
-    required this.colors,
     this.onExpand,
     required this.enterThread,
     this.isCollapsed = false,
@@ -104,62 +110,43 @@ class Message extends StatelessWidget {
       return StateMessage(event);
     }
 
-    final client = Matrix.of(context).client;
+    final matrix = Matrix.of(context);
+    final client = matrix.client;
+    final tokens = TrustworkTokens.of(context);
     final ownMessage = event.senderId == client.userID;
-    final alignment = ownMessage ? Alignment.topRight : Alignment.topLeft;
+    final tone = bubbleToneFor(
+      event.senderId,
+      ownUserId: client.userID,
+      contacts: matrix.contactsCache,
+    );
 
-    var color = theme.colorScheme.surfaceContainerHigh;
-    final displayTime =
-        event.type == EventTypes.RoomCreate ||
-        nextEvent == null ||
-        !event.originServerTs.sameEnvironment(nextEvent!.originServerTs);
+    // The list is reversed: nextEvent is the older neighbour (drawn above),
+    // previousEvent the newer one (drawn below). A group is a run of
+    // messages from one sender within an hour on the same day; only its
+    // last (newest) bubble gets a tail, only its first shows avatar and name.
     final nextEventSameSender =
         nextEvent != null &&
-        {
-          EventTypes.Message,
-          EventTypes.Sticker,
-          EventTypes.Encrypted,
-        }.contains(nextEvent!.type) &&
+        _groupedTypes.contains(nextEvent!.type) &&
         nextEvent!.senderId == event.senderId &&
-        !displayTime;
+        event.originServerTs.sameEnvironment(nextEvent!.originServerTs) &&
+        event.originServerTs.isSameLocalDay(nextEvent!.originServerTs);
 
     final previousEventSameSender =
         previousEvent != null &&
-        {
-          EventTypes.Message,
-          EventTypes.Sticker,
-          EventTypes.Encrypted,
-        }.contains(previousEvent!.type) &&
+        _groupedTypes.contains(previousEvent!.type) &&
         previousEvent!.senderId == event.senderId &&
-        previousEvent!.originServerTs.sameEnvironment(event.originServerTs);
+        previousEvent!.originServerTs.sameEnvironment(event.originServerTs) &&
+        previousEvent!.originServerTs.isSameLocalDay(event.originServerTs);
 
-    final textColor = ownMessage
-        ? theme.onBubbleColor
-        : theme.colorScheme.onSurface;
+    // Sender avatars and names only in groups (CHAT_verified logic delta 6).
+    final showSender = !ownMessage && !event.room.isDirectChat;
 
-    final linkColor = ownMessage
-        ? theme.brightness == Brightness.light
-              ? theme.colorScheme.primaryFixed
-              : theme.colorScheme.onTertiaryContainer
-        : theme.colorScheme.primary;
-
-    final rowMainAxisAlignment = ownMessage
-        ? MainAxisAlignment.end
-        : MainAxisAlignment.start;
+    final textColor = ChatBubble.foregroundFor(tone, tokens, theme.brightness);
+    // Links keep their underline and take the bubble's text colour, which
+    // reads on all three bubble colours.
+    final linkColor = textColor;
 
     final displayEvent = event.getDisplayEvent(timeline);
-    const hardCorner = Radius.circular(4);
-    const roundedCorner = Radius.circular(AppConfig.borderRadius);
-    final borderRadius = BorderRadius.only(
-      topLeft: !ownMessage && nextEventSameSender ? hardCorner : roundedCorner,
-      topRight: ownMessage && nextEventSameSender ? hardCorner : roundedCorner,
-      bottomLeft: !ownMessage && previousEventSameSender
-          ? hardCorner
-          : roundedCorner,
-      bottomRight: ownMessage && previousEventSameSender
-          ? hardCorner
-          : roundedCorner,
-    );
     final noBubble =
         ({
               MessageTypes.Video,
@@ -174,11 +161,33 @@ class Message extends StatelessWidget {
             event.numberEmotes > 0 &&
             event.numberEmotes <= 3);
 
-    if (ownMessage) {
-      color = displayEvent.status.isError
-          ? Colors.redAccent
-          : theme.bubbleColor;
-    }
+    // Text-like content wraps at the design's 200px text box; media, files,
+    // polls and the Trustwork cards keep FluffyChat's wider limit.
+    final richContent =
+        !event.redacted &&
+        (event.type == PollEventContent.startType ||
+            event.type.startsWith('com.trustwork.') ||
+            {
+              MessageTypes.Image,
+              MessageTypes.Video,
+              MessageTypes.Audio,
+              MessageTypes.File,
+              MessageTypes.Location,
+            }.contains(event.messageType));
+
+    final failed = ownMessage && displayEvent.status.isError;
+    final meta = BubbleMeta(
+      time: event.originServerTs.localizedTimeOfDay(context),
+      tone: tone,
+      delivery: bubbleDeliveryOf(event, events: timeline.events),
+      // Readable on the red bubble of a failed message, and on the chat
+      // background under content drawn without a bubble.
+      color: failed
+          ? tokens.white
+          : noBubble
+          ? tokens.onSurfaceStrong.withValues(alpha: DayDivider.labelAlpha)
+          : null,
+    );
 
     final resetAnimateIn = this.resetAnimateIn;
     var animateIn = this.animateIn;
@@ -218,6 +227,96 @@ class Message extends StatelessWidget {
 
     final enterThread = this.enterThread;
 
+    final bubbleContent = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: ChatBubble.contentGap,
+      children: <Widget>[
+        if (event.inReplyToEventId(includingFallback: false) != null)
+          FutureBuilder<Event?>(
+            future: event.getReplyEvent(timeline),
+            builder: (BuildContext context, snapshot) {
+              final replyEvent = snapshot.hasData
+                  ? snapshot.data!
+                  : Event(
+                      eventId: event.inReplyToEventId() ?? '\$fake_event_id',
+                      content: {'msgtype': 'm.text', 'body': '...'},
+                      senderId: event.senderId,
+                      type: 'm.room.message',
+                      room: event.room,
+                      status: EventStatus.sent,
+                      originServerTs: DateTime.now(),
+                    );
+              return Material(
+                color: Colors.transparent,
+                borderRadius: ReplyContent.borderRadius,
+                child: InkWell(
+                  borderRadius: ReplyContent.borderRadius,
+                  onTap: () => scrollToEventId(replyEvent.eventId),
+                  child: AbsorbPointer(
+                    child: ReplyContent(
+                      replyEvent,
+                      ownMessage: ownMessage,
+                      timeline: timeline,
+                      foregroundColor: noBubble ? null : textColor,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        MessageContent(
+          displayEvent,
+          textColor: textColor,
+          linkColor: linkColor,
+          onInfoTab: onInfoTab,
+          borderRadius: BorderRadius.circular(ChatBubble.radius),
+          timeline: timeline,
+          selected: selected,
+        ),
+        if (event.hasAggregatedEvents(timeline, RelationshipTypes.edit))
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4.0,
+            children: [
+              Icon(
+                Icons.edit_outlined,
+                color: textColor.withAlpha(164),
+                size: 14,
+              ),
+              Text(
+                displayEvent.originServerTs.localizedTimeShort(context),
+                style: TextStyle(color: textColor.withAlpha(164), fontSize: 11),
+              ),
+            ],
+          ),
+      ],
+    );
+
+    final bubble = noBubble
+        // Lined up with the bubbles, whose tail slot it leaves empty.
+        ? Padding(
+            padding: EdgeInsetsDirectional.only(
+              start: ownMessage ? 0 : BubbleTail.size,
+              end: ownMessage ? BubbleTail.size : 0,
+            ),
+            child: MetaFooter(content: bubbleContent, meta: meta),
+          )
+        : ChatBubble(
+            tone: tone,
+            tail: !previousEventSameSender,
+            color: failed ? tokens.decline : null,
+            maxContentWidth: richContent
+                ? FluffyThemes.columnWidth * 1.5
+                : null,
+            meta: meta,
+            child: bubbleContent,
+          );
+
+    // Where a bubble without a sender avatar starts: past the tail slot.
+    final contentInset =
+        (showSender ? Avatar.defaultSize : 0) + BubbleTail.size;
+
     return Center(
       child: Swipeable(
         key: ValueKey(event.eventId),
@@ -233,47 +332,14 @@ class Message extends StatelessWidget {
           constraints: const BoxConstraints(
             maxWidth: FluffyThemes.maxTimelineWidth,
           ),
-          padding: EdgeInsets.only(
-            left: 8.0,
-            right: 8.0,
-            top: nextEventSameSender ? 1.0 : 4.0,
-            bottom: previousEventSameSender ? 1.0 : 4.0,
+          padding: const EdgeInsets.symmetric(
+            horizontal: 8.0,
+            vertical: ChatBubble.spacing / 2,
           ),
           child: Column(
             mainAxisSize: .min,
             crossAxisAlignment: ownMessage ? .end : .start,
             children: <Widget>[
-              if (displayTime || selected)
-                Padding(
-                  padding: displayTime
-                      ? const EdgeInsets.symmetric(vertical: 8.0)
-                      : EdgeInsets.zero,
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 4.0),
-                      child: Material(
-                        borderRadius: BorderRadius.circular(
-                          AppConfig.borderRadius * 2,
-                        ),
-                        color: theme.colorScheme.surface.withAlpha(128),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8.0,
-                            vertical: 2.0,
-                          ),
-                          child: Text(
-                            event.originServerTs.localizedTime(context),
-                            style: TextStyle(
-                              fontSize: 12 * AppSettings.fontSizeFactor.value,
-                              fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.secondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               StatefulBuilder(
                 builder: (context, setState) {
                   if (animateIn && resetAnimateIn != null) {
@@ -287,8 +353,8 @@ class Message extends StatelessWidget {
                     curve: FluffyThemes.animationCurve,
                     clipBehavior: Clip.none,
                     alignment: ownMessage
-                        ? Alignment.bottomRight
-                        : Alignment.bottomLeft,
+                        ? AlignmentDirectional.bottomEnd
+                        : AlignmentDirectional.bottomStart,
                     child: animateIn
                         ? const SizedBox(height: 0, width: double.infinity)
                         : Stack(
@@ -323,7 +389,9 @@ class Message extends StatelessWidget {
                               ),
                               Row(
                                 crossAxisAlignment: .start,
-                                mainAxisAlignment: rowMainAxisAlignment,
+                                mainAxisAlignment: ownMessage
+                                    ? MainAxisAlignment.end
+                                    : MainAxisAlignment.start,
                                 children: [
                                   if (longPressSelect && !event.redacted)
                                     SizedBox(
@@ -340,28 +408,9 @@ class Message extends StatelessWidget {
                                         onPressed: () => onSelect(event),
                                       ),
                                     )
-                                  else if (nextEventSameSender || ownMessage)
-                                    SizedBox(
-                                      width: Avatar.defaultSize,
-                                      child: Center(
-                                        child: SizedBox(
-                                          width: 16,
-                                          height: 16,
-                                          child:
-                                              event.status == EventStatus.error
-                                              ? const Icon(
-                                                  Icons.error,
-                                                  color: Colors.red,
-                                                )
-                                              : event.fileSendingStatus != null
-                                              ? const CircularProgressIndicator.adaptive(
-                                                  strokeWidth: 1,
-                                                )
-                                              : null,
-                                        ),
-                                      ),
-                                    )
-                                  else
+                                  else if (showSender && nextEventSameSender)
+                                    const SizedBox(width: Avatar.defaultSize)
+                                  else if (showSender)
                                     FutureBuilder<User?>(
                                       future: event.fetchSenderUser(),
                                       builder: (context, snapshot) {
@@ -370,9 +419,7 @@ class Message extends StatelessWidget {
                                             event.senderFromMemoryOrFallback;
                                         return Avatar(
                                           mxContent: user.avatarUrl,
-                                          name: Matrix.of(
-                                            context,
-                                          ).contactsCache.label(
+                                          name: matrix.contactsCache.label(
                                             event.senderId,
                                           ),
                                           onTap: () =>
@@ -393,69 +440,55 @@ class Message extends StatelessWidget {
                                       crossAxisAlignment: .start,
                                       mainAxisSize: .min,
                                       children: [
-                                        if (!nextEventSameSender)
+                                        if (showSender && !nextEventSameSender)
                                           Padding(
-                                            padding: const EdgeInsets.only(
-                                              left: 8.0,
-                                              bottom: 4,
-                                            ),
-                                            child:
-                                                ownMessage ||
-                                                    event.room.isDirectChat
-                                                ? const SizedBox(height: 12)
-                                                : FutureBuilder<User?>(
-                                                    future: event
-                                                        .fetchSenderUser(),
-                                                    builder: (context, snapshot) {
-                                                      final displayname =
-                                                          Matrix.of(context)
-                                                              .contactsCache
-                                                              .label(
-                                                                event.senderId,
-                                                              );
-                                                      return Text(
-                                                        displayname,
-                                                        style: TextStyle(
-                                                          fontSize: 11,
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          color:
-                                                              (theme.brightness ==
-                                                                  Brightness
-                                                                      .light
-                                                              ? displayname
-                                                                    .color
-                                                              : displayname
-                                                                    .lightColorText),
-                                                          shadows:
-                                                              !wallpaperMode
-                                                              ? null
-                                                              : [
-                                                                  const Shadow(
-                                                                    offset:
-                                                                        Offset(
-                                                                          0.0,
-                                                                          0.0,
-                                                                        ),
-                                                                    blurRadius:
-                                                                        3,
-                                                                    color: Colors
-                                                                        .black,
-                                                                  ),
-                                                                ],
-                                                        ),
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                      );
-                                                    },
+                                            padding:
+                                                const EdgeInsetsDirectional.only(
+                                                  start: BubbleTail.size,
+                                                  bottom: 4,
+                                                ),
+                                            child: FutureBuilder<User?>(
+                                              future: event.fetchSenderUser(),
+                                              builder: (context, snapshot) {
+                                                final displayname = matrix
+                                                    .contactsCache
+                                                    .label(event.senderId);
+                                                return Text(
+                                                  displayname,
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.bold,
+                                                    color:
+                                                        (theme.brightness ==
+                                                            Brightness.light
+                                                        ? displayname.color
+                                                        : displayname
+                                                              .lightColorText),
+                                                    shadows: !wallpaperMode
+                                                        ? null
+                                                        : [
+                                                            const Shadow(
+                                                              offset: Offset(
+                                                                0.0,
+                                                                0.0,
+                                                              ),
+                                                              blurRadius: 3,
+                                                              color:
+                                                                  Colors.black,
+                                                            ),
+                                                          ],
                                                   ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                );
+                                              },
+                                            ),
                                           ),
-                                        Container(
-                                          alignment: alignment,
-                                          padding: const EdgeInsets.only(
-                                            left: 8,
-                                          ),
+                                        Align(
+                                          alignment: ownMessage
+                                              ? AlignmentDirectional.topEnd
+                                              : AlignmentDirectional.topStart,
                                           child: GestureDetector(
                                             onLongPress: longPressSelect
                                                 ? null
@@ -476,185 +509,7 @@ class Message extends StatelessWidget {
                                                   .animationDuration,
                                               curve:
                                                   FluffyThemes.animationCurve,
-                                              child: Container(
-                                                decoration: BoxDecoration(
-                                                  color: noBubble
-                                                      ? Colors.transparent
-                                                      : color,
-                                                  borderRadius: borderRadius,
-                                                ),
-                                                clipBehavior: Clip.antiAlias,
-                                                child: BubbleBackground(
-                                                  colors: colors,
-                                                  ignore:
-                                                      noBubble ||
-                                                      !ownMessage ||
-                                                      MediaQuery.highContrastOf(
-                                                        context,
-                                                      ),
-                                                  scrollController:
-                                                      scrollController,
-                                                  child: Container(
-                                                    decoration: BoxDecoration(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            AppConfig
-                                                                .borderRadius,
-                                                          ),
-                                                    ),
-                                                    constraints:
-                                                        const BoxConstraints(
-                                                          maxWidth:
-                                                              FluffyThemes
-                                                                  .columnWidth *
-                                                              1.5,
-                                                        ),
-                                                    child: Column(
-                                                      mainAxisSize: .min,
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .start,
-                                                      children: <Widget>[
-                                                        if (event.inReplyToEventId(
-                                                              includingFallback:
-                                                                  false,
-                                                            ) !=
-                                                            null)
-                                                          FutureBuilder<Event?>(
-                                                            future: event
-                                                                .getReplyEvent(
-                                                                  timeline,
-                                                                ),
-                                                            builder:
-                                                                (
-                                                                  BuildContext
-                                                                  context,
-                                                                  snapshot,
-                                                                ) {
-                                                                  final replyEvent =
-                                                                      snapshot
-                                                                          .hasData
-                                                                      ? snapshot
-                                                                            .data!
-                                                                      : Event(
-                                                                          eventId:
-                                                                              event.inReplyToEventId() ??
-                                                                              '\$fake_event_id',
-                                                                          content: {
-                                                                            'msgtype':
-                                                                                'm.text',
-                                                                            'body':
-                                                                                '...',
-                                                                          },
-                                                                          senderId:
-                                                                              event.senderId,
-                                                                          type:
-                                                                              'm.room.message',
-                                                                          room:
-                                                                              event.room,
-                                                                          status:
-                                                                              EventStatus.sent,
-                                                                          originServerTs:
-                                                                              DateTime.now(),
-                                                                        );
-                                                                  return Padding(
-                                                                    padding:
-                                                                        const EdgeInsets.only(
-                                                                          left:
-                                                                              16,
-                                                                          right:
-                                                                              16,
-                                                                          top:
-                                                                              8,
-                                                                        ),
-                                                                    child: Material(
-                                                                      color: Colors
-                                                                          .transparent,
-                                                                      borderRadius:
-                                                                          ReplyContent
-                                                                              .borderRadius,
-                                                                      child: InkWell(
-                                                                        borderRadius:
-                                                                            ReplyContent.borderRadius,
-                                                                        onTap: () => scrollToEventId(
-                                                                          replyEvent
-                                                                              .eventId,
-                                                                        ),
-                                                                        child: AbsorbPointer(
-                                                                          child: ReplyContent(
-                                                                            replyEvent,
-                                                                            ownMessage:
-                                                                                ownMessage,
-                                                                            timeline:
-                                                                                timeline,
-                                                                          ),
-                                                                        ),
-                                                                      ),
-                                                                    ),
-                                                                  );
-                                                                },
-                                                          ),
-                                                        MessageContent(
-                                                          displayEvent,
-                                                          textColor: textColor,
-                                                          linkColor: linkColor,
-                                                          onInfoTab: onInfoTab,
-                                                          borderRadius:
-                                                              borderRadius,
-                                                          timeline: timeline,
-                                                          selected: selected,
-                                                        ),
-                                                        if (event
-                                                            .hasAggregatedEvents(
-                                                              timeline,
-                                                              RelationshipTypes
-                                                                  .edit,
-                                                            ))
-                                                          Padding(
-                                                            padding:
-                                                                const EdgeInsets.only(
-                                                                  bottom: 8.0,
-                                                                  left: 16.0,
-                                                                  right: 16.0,
-                                                                ),
-                                                            child: Row(
-                                                              mainAxisSize:
-                                                                  MainAxisSize
-                                                                      .min,
-                                                              spacing: 4.0,
-                                                              children: [
-                                                                Icon(
-                                                                  Icons
-                                                                      .edit_outlined,
-                                                                  color: textColor
-                                                                      .withAlpha(
-                                                                        164,
-                                                                      ),
-                                                                  size: 14,
-                                                                ),
-                                                                Text(
-                                                                  displayEvent
-                                                                      .originServerTs
-                                                                      .localizedTimeShort(
-                                                                        context,
-                                                                      ),
-                                                                  style: TextStyle(
-                                                                    color: textColor
-                                                                        .withAlpha(
-                                                                          164,
-                                                                        ),
-                                                                    fontSize:
-                                                                        11,
-                                                                  ),
-                                                                ),
-                                                              ],
-                                                            ),
-                                                          ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
+                                              child: bubble,
                                             ),
                                           ),
                                         ),
@@ -860,10 +715,10 @@ class Message extends StatelessWidget {
                 child: !hasReactions
                     ? const SizedBox.shrink()
                     : Padding(
-                        padding: EdgeInsets.only(
+                        padding: EdgeInsetsDirectional.only(
                           top: 1.0,
-                          left: (ownMessage ? 0 : Avatar.defaultSize) + 12.0,
-                          right: ownMessage ? 0 : 12.0,
+                          start: ownMessage ? 0 : contentInset,
+                          end: ownMessage ? BubbleTail.size : 0,
                         ),
                         child: MessageReactions(event, timeline),
                       ),
@@ -876,10 +731,11 @@ class Message extends StatelessWidget {
                   child: threadChildren.isEmpty
                       ? const SizedBox.shrink()
                       : Padding(
-                          padding: const EdgeInsets.only(
+                          padding: EdgeInsetsDirectional.only(
                             top: 2.0,
                             bottom: 8.0,
-                            left: Avatar.defaultSize + 8,
+                            start: ownMessage ? 0 : contentInset,
+                            end: ownMessage ? BubbleTail.size : 0,
                           ),
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(
@@ -918,11 +774,8 @@ class Message extends StatelessWidget {
                                         firstChild.senderId ==
                                             firstChild.room.client.userID
                                         ? l10n.you
-                                        : Matrix.of(
-                                            context,
-                                          ).contactsCache.label(
-                                            firstChild.senderId,
-                                          );
+                                        : Matrix.of(context).contactsCache
+                                              .label(firstChild.senderId);
                                     body = '$senderName: $body';
                                   }
                                   return Text(
@@ -978,76 +831,5 @@ class Message extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class BubbleBackground extends StatelessWidget {
-  const BubbleBackground({
-    super.key,
-    required this.scrollController,
-    required this.colors,
-    required this.ignore,
-    required this.child,
-  });
-
-  final ScrollController scrollController;
-  final List<Color> colors;
-  final bool ignore;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (ignore) return child;
-    return CustomPaint(
-      painter: BubblePainter(
-        repaint: scrollController,
-        colors: colors,
-        context: context,
-      ),
-      child: child,
-    );
-  }
-}
-
-class BubblePainter extends CustomPainter {
-  BubblePainter({
-    required this.context,
-    required this.colors,
-    required super.repaint,
-  });
-
-  final BuildContext context;
-  final List<Color> colors;
-  ScrollableState? _scrollable;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final scrollable = _scrollable ??= Scrollable.of(context);
-    final scrollableBox = scrollable.context.findRenderObject() as RenderBox;
-    final scrollableRect = Offset.zero & scrollableBox.size;
-    final bubbleBox = context.findRenderObject() as RenderBox;
-
-    final origin = bubbleBox.localToGlobal(
-      Offset.zero,
-      ancestor: scrollableBox,
-    );
-    final paint = Paint()
-      ..shader = ui.Gradient.linear(
-        scrollableRect.topCenter,
-        scrollableRect.bottomCenter,
-        colors,
-        [0.0, 1.0],
-        TileMode.clamp,
-        Matrix4.translationValues(-origin.dx, -origin.dy, 0.0).storage,
-      );
-    canvas.drawRect(Offset.zero & size, paint);
-  }
-
-  @override
-  bool shouldRepaint(BubblePainter oldDelegate) {
-    final scrollable = Scrollable.of(context);
-    final oldScrollable = _scrollable;
-    _scrollable = scrollable;
-    return scrollable.position != oldScrollable?.position;
   }
 }

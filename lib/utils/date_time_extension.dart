@@ -28,6 +28,30 @@ extension DateTimeExtension on DateTime {
   bool sameEnvironment(DateTime prevTime) =>
       difference(prevTime) < const Duration(hours: 1);
 
+  /// Whether this and [other] fall on the same calendar day in local time.
+  /// The chat timeline puts a day divider where this turns false.
+  bool isSameLocalDay(DateTime other) {
+    final a = toLocal();
+    final b = other.toLocal();
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  /// The chat day divider label (CHAT_verified "Čtv. 23. 10."): the short
+  /// weekday of [localeName], capitalised, then `d. M.`. For example
+  /// "Čt 23. 10." in `cs` and "Thu 23. 10." in `en`.
+  String dayDividerLabel(String localeName) {
+    final local = toLocal();
+    final weekday = toBeginningOfSentenceCase(
+      DateFormat.E(localeName).format(local),
+      localeName,
+    );
+    return '$weekday ${DateFormat('d. M.', localeName).format(local)}';
+  }
+
+  /// [dayDividerLabel] in the app locale.
+  String localizedDayDivider(BuildContext context) =>
+      dayDividerLabel(L10n.of(context).localeName);
+
   /// Returns a simple time String.
   String localizedTimeOfDay(BuildContext context) => use24HourFormat(context)
       ? DateFormat('HH:mm', L10n.of(context).localeName).format(this)

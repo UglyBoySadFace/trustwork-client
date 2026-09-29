@@ -7,6 +7,7 @@ import 'package:matrix/encryption.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/events/poll.dart';
 import 'package:fluffychat/pages/chat/events/video_player.dart';
@@ -16,11 +17,11 @@ import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
-import '../../../config/app_config.dart';
 import '../../../utils/event_checkbox_extension.dart';
 import '../../../utils/platform_infos.dart';
 import '../../../utils/url_launcher.dart';
 import 'audio_player.dart';
+import 'chat_bubble.dart';
 import 'contact_request_bubble.dart';
 import 'cute_events.dart';
 import 'data_request_bubble.dart';
@@ -108,8 +109,12 @@ class MessageContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fontSize =
-        AppConfig.messageFontSize * AppSettings.fontSizeFactor.value;
+    // Bodies use the `chat` token, scaled by fontSizeFactor (decision T1).
+    final chatStyle = ChatBubble.textStyle(
+      TrustworkTokens.of(context),
+      color: textColor,
+    );
+    final fontSize = chatStyle.fontSize!;
     final buttonTextColor = textColor;
     switch (event.type) {
       case EventTypes.Message:
@@ -151,6 +156,7 @@ class MessageContent extends StatelessWidget {
               borderRadius: borderRadius,
               timeline: timeline,
               textColor: textColor,
+              linkColor: linkColor,
               onTap: () => showDialog(
                 context: context,
                 builder: (_) => ImageViewer(
@@ -267,22 +273,18 @@ class MessageContent extends StatelessWidget {
                 event.onlyEmotes &&
                 event.numberEmotes > 0 &&
                 event.numberEmotes <= 3;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            // No padding of its own: the bubble supplies the 8px.
+            return DefaultTextStyle.merge(
+              style: chatStyle,
               child: HtmlMessage(
                 html: html,
                 textColor: textColor,
                 room: event.room,
-                fontSize:
-                    AppSettings.fontSizeFactor.value *
-                    AppConfig.messageFontSize *
-                    (bigEmotes ? 5 : 1),
+                fontSize: fontSize * (bigEmotes ? 5 : 1),
                 limitHeight: !selected,
                 linkStyle: TextStyle(
                   color: linkColor,
-                  fontSize:
-                      AppSettings.fontSizeFactor.value *
-                      AppConfig.messageFontSize,
+                  fontSize: fontSize,
                   decoration: TextDecoration.underline,
                   decorationColor: linkColor,
                 ),
@@ -398,14 +400,13 @@ class _ButtonContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: InkWell(
-        onTap: onPressed,
-        child: Text(
-          '$icon  $label',
-          style: TextStyle(color: textColor, fontSize: fontSize),
-        ),
+    return InkWell(
+      onTap: onPressed,
+      child: Text(
+        '$icon  $label',
+        style: TrustworkTokens.of(
+          context,
+        ).chat.copyWith(color: textColor, fontSize: fontSize),
       ),
     );
   }

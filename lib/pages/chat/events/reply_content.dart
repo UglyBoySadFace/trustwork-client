@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -13,11 +14,17 @@ class ReplyContent extends StatelessWidget {
   final bool ownMessage;
   final Timeline? timeline;
 
+  /// Inside a chat bubble: the bubble's text colour for bar, name and body,
+  /// and the bubble's `chat` text size. Null keeps the theme colours and the
+  /// 16px base (the composer's reply preview).
+  final Color? foregroundColor;
+
   const ReplyContent(
     this.replyEvent, {
     this.ownMessage = false,
     super.key,
     this.timeline,
+    this.foregroundColor,
   });
 
   static const BorderRadius borderRadius = BorderRadius.only(
@@ -33,13 +40,19 @@ class ReplyContent extends StatelessWidget {
     final displayEvent = timeline != null
         ? replyEvent.getDisplayEvent(timeline)
         : replyEvent;
+    final foregroundColor = this.foregroundColor;
     final fontSize =
-        AppConfig.messageFontSize * AppSettings.fontSizeFactor.value;
-    final color = theme.brightness == Brightness.dark
-        ? theme.colorScheme.onTertiaryContainer
-        : ownMessage
-        ? theme.colorScheme.tertiaryContainer
-        : theme.colorScheme.tertiary;
+        (foregroundColor == null
+            ? AppConfig.messageFontSize
+            : TrustworkTokens.of(context).chat.fontSize!) *
+        AppSettings.fontSizeFactor.value;
+    final color =
+        foregroundColor ??
+        (theme.brightness == Brightness.dark
+            ? theme.colorScheme.onTertiaryContainer
+            : ownMessage
+            ? theme.colorScheme.tertiaryContainer
+            : theme.colorScheme.tertiary);
 
     return Material(
       color: Colors.transparent,
@@ -87,11 +100,13 @@ class ReplyContent extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                   style: TextStyle(
-                    color: theme.brightness == Brightness.dark
-                        ? theme.colorScheme.onSurface
-                        : ownMessage
-                        ? theme.colorScheme.onTertiary
-                        : theme.colorScheme.onSurface,
+                    color:
+                        foregroundColor?.withAlpha(204) ??
+                        (theme.brightness == Brightness.dark
+                            ? theme.colorScheme.onSurface
+                            : ownMessage
+                            ? theme.colorScheme.onTertiary
+                            : theme.colorScheme.onSurface),
                     fontSize: fontSize,
                   ),
                 ),
