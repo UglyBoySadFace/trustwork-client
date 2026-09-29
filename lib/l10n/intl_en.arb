@@ -3879,7 +3879,11 @@
   },
   "unknownContactListSuffix": "(unknown)",
   "@unknownContactListSuffix": {
-    "description": "Appended to the name in a chat-list row for a pending incoming contact request."
+    "description": "Appended to the name in a chat-list row, and shown under the name in the chat header, for a pending incoming contact request."
+  },
+  "verifiedContactSuffix": "(Verified)",
+  "@verifiedContactSuffix": {
+    "description": "Shown under the name in the chat header of a direct chat with an accepted contact."
   },
   "contactRequestListPreview": "Contact request",
   "@contactRequestListPreview": {

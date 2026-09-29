@@ -229,6 +229,119 @@ void main() {
     });
   });
 
+  group('chatContactStatus (gate L6)', () {
+    /// Marks [rooms] as DMs with their partners in `m.direct`, restoring the
+    /// client's account data after the test.
+    void directChats(Map<String, List<String>> rooms) {
+      final previous = client.accountData['m.direct'];
+      client.accountData['m.direct'] = BasicEvent(
+        type: 'm.direct',
+        content: rooms,
+      );
+      addTearDown(() {
+        if (previous == null) {
+          client.accountData.remove('m.direct');
+        } else {
+          client.accountData['m.direct'] = previous;
+        }
+      });
+    }
+
+    Event message(Room room) => Event(
+      content: <String, dynamic>{'msgtype': 'm.text', 'body': 'hi'},
+      type: EventTypes.Message,
+      eventId: '\$msg${counter++}',
+      senderId: '@bob:server',
+      originServerTs: DateTime(2026, 8, 22),
+      room: room,
+    );
+
+    test('a pending incoming request is unknown', () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      room.lastEvent = request(room);
+      // The target's pending room isn't in m.direct before accept.
+      expect(room.directChatMatrixID, isNull);
+      expect(chatContactStatus(room, cache), ChatContactStatus.unknown);
+    });
+
+    test('a request behind a call-to-connect ring stays unknown', () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      ContactRequestEventIndex.record(request(room));
+      room.lastEvent = callInvite(room);
+      expect(chatContactStatus(room, cache), ChatContactStatus.unknown);
+    });
+
+    test('a DM with an accepted contact is verified', () async {
+      final cache = await cacheWith({'@bob:server': 'Bob'});
+      final room = newRoom();
+      room.lastEvent = message(room);
+      directChats({
+        '@bob:server': [room.id],
+      });
+      expect(chatContactStatus(room, cache), ChatContactStatus.verified);
+    });
+
+    test('the accepted request room turns verified', () async {
+      final room = newRoom();
+      room.lastEvent = request(room);
+      directChats({
+        '@bob:server': [room.id],
+      });
+      expect(
+        chatContactStatus(room, await cacheWith({})),
+        ChatContactStatus.unknown,
+      );
+      expect(
+        chatContactStatus(room, await cacheWith({'@bob:server': 'Bob'})),
+        ChatContactStatus.verified,
+      );
+    });
+
+    test('a DM with someone who is not a contact is none', () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      room.lastEvent = message(room);
+      directChats({
+        '@bob:server': [room.id],
+      });
+      expect(chatContactStatus(room, cache), ChatContactStatus.none);
+    });
+
+    test('a group is none, even with contacts in it', () async {
+      final cache = await cacheWith({'@bob:server': 'Bob'});
+      final room = newRoom();
+      room.lastEvent = message(room);
+      expect(room.directChatMatrixID, isNull);
+      expect(chatContactStatus(room, cache), ChatContactStatus.none);
+    });
+
+    test("the requester's own pending room is none", () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      room.lastEvent = request(room, sender: client.userID!);
+      directChats({
+        '@bob:server': [room.id],
+      });
+      expect(
+        contactRequestRoomTitle(room, cache, _NoL10n()),
+        'Pending request',
+      );
+      expect(chatContactStatus(room, cache), ChatContactStatus.none);
+    });
+
+    test('self-chat is none', () async {
+      final cache = await cacheWith({client.userID!: 'Me'});
+      final room = newRoom();
+      room.lastEvent = message(room);
+      directChats({
+        client.userID!: [room.id],
+      });
+      expect(chatContactStatus(room, cache), ChatContactStatus.none);
+    });
+  });
+
   test('scan finds a stored request behind a call invite', () async {
     const roomId = '!scan:server';
     MatrixEvent timelineEvent(

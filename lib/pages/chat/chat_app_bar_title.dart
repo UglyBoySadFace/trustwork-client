@@ -7,16 +7,21 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
-import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/sync_status_localization.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
-import 'package:fluffychat/widgets/presence_builder.dart';
 import 'package:fluffychat/widgets/trustwork/avatar_name_combo.dart';
 
+/// Chat header title: the compact `Avatar_Name_combo` with the
+/// [ChatContactStatus] line ("(Verified)" / orange "(unknown)", gate L6).
+/// While the client is syncing or offline, the sync status takes over the
+/// second line.
 class ChatAppBarTitle extends StatelessWidget {
   final ChatController controller;
   const ChatAppBarTitle(this.controller, {super.key});
+
+  /// Sync-status spinner, sized to the 8px status line.
+  static const double syncSpinnerSize = 10;
 
   @override
   Widget build(BuildContext context) {
@@ -31,10 +36,8 @@ class ChatAppBarTitle extends StatelessWidget {
     }
     final cache = Matrix.of(context).contactsCache;
     final roomName = contactRequestRoomTitle(room, cache, L10n.of(context));
-    final dmId = room.directChatMatrixID;
-    // Outgoing pending requests keep their neutral "Pending request" title.
-    final unknown =
-        dmId != null && !cache.isContact(dmId) && roomName != 'Pending request';
+    final contactStatus = chatContactStatus(room, cache);
+    final unknown = contactStatus == ChatContactStatus.unknown;
     return InkWell(
       hoverColor: Colors.transparent,
       splashColor: Colors.transparent,
@@ -47,81 +50,53 @@ class ChatAppBarTitle extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: AvatarNameCombo(
-              gap: 12,
-              unknown: unknown,
-              avatar: Hero(
-                tag: 'content_banner',
-                child: Avatar(
-                  mxContent: room.avatar,
+            child: StreamBuilder(
+              stream: room.client.onSyncStatus.stream,
+              builder: (context, snapshot) {
+                final status =
+                    room.client.onSyncStatus.value ??
+                    const SyncStatusUpdate(SyncStatus.waitingForResponse);
+                final synced =
+                    FluffyThemes.isColumnMode(context) ||
+                    (room.client.onSync.value != null &&
+                        status.status != SyncStatus.error &&
+                        room.client.prevBatch != null);
+                return AvatarNameCombo(
+                  layout: AvatarNameComboLayout.compact,
+                  unknown: unknown,
+                  verified: contactStatus == ChatContactStatus.verified,
+                  avatar: Hero(
+                    tag: 'content_banner',
+                    child: Avatar(
+                      mxContent: room.avatar,
+                      name: roomName,
+                      size: AvatarNameCombo.compactAvatarSize,
+                      identity: unknown
+                          ? AvatarIdentity.unknown
+                          : AvatarIdentity.known,
+                      unknownStyle: AvatarUnknownStyle.ringed,
+                    ),
+                  ),
                   name: roomName,
-                  size: 32,
-                  identity: unknown
-                      ? AvatarIdentity.unknown
-                      : AvatarIdentity.known,
-                ),
-              ),
-              name: roomName,
-              subtitle: StreamBuilder(
-                stream: room.client.onSyncStatus.stream,
-                builder: (context, snapshot) {
-                  final status =
-                      room.client.onSyncStatus.value ??
-                      const SyncStatusUpdate(SyncStatus.waitingForResponse);
-                  final hide =
-                      FluffyThemes.isColumnMode(context) ||
-                      (room.client.onSync.value != null &&
-                          status.status != SyncStatus.error &&
-                          room.client.prevBatch != null);
-                  return AnimatedSize(
-                    duration: FluffyThemes.animationDuration,
-                    child: hide
-                        ? PresenceBuilder(
-                            userId: room.directChatMatrixID,
-                            builder: (context, presence) {
-                              final lastActiveTimestamp =
-                                  presence?.lastActiveTimestamp;
-                              final style = TextStyle(fontSize: 11);
-                              if (presence?.currentlyActive == true) {
-                                return Text(
-                                  L10n.of(context).currentlyActive,
-                                  style: style,
-                                );
-                              }
-                              if (lastActiveTimestamp != null) {
-                                return Text(
-                                  L10n.of(context).lastActiveAgo(
-                                    lastActiveTimestamp.localizedTimeShort(
-                                      context,
-                                    ),
-                                  ),
-                                  style: style,
-                                );
-                              }
-                              return const SizedBox.shrink();
-                            },
-                          )
-                        : Row(
-                            children: [
-                              SizedBox.square(
-                                dimension: 10,
-                                child: CircularProgressIndicator.adaptive(
-                                  strokeWidth: 1,
-                                  value: status.progress,
-                                ),
+                  subtitle: synced
+                      ? null
+                      : Row(
+                          children: [
+                            SizedBox.square(
+                              dimension: syncSpinnerSize,
+                              child: CircularProgressIndicator.adaptive(
+                                strokeWidth: 1,
+                                value: status.progress,
                               ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  status.calcLocalizedString(context),
-                                  style: TextStyle(fontSize: 12),
-                                ),
-                              ),
-                            ],
-                          ),
-                  );
-                },
-              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(status.calcLocalizedString(context)),
+                            ),
+                          ],
+                        ),
+                );
+              },
             ),
           ),
         ],

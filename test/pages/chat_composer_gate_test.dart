@@ -8,12 +8,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
+import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat/chat_input_row.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/trustwork/top_fade.dart';
 import '../utils/test_client.dart';
 import '../utils/trustwork_test_helpers.dart';
 
@@ -148,6 +150,13 @@ void main() {
     expect(controller.canSendMessages, isFalse);
     expect(find.byType(ChatInputRow), findsNothing);
     expect(find.text('Accept'), findsOneWidget);
+    // Plan 18: the header flags the requester as unknown, on the TopFade bar.
+    expect(find.text('(unknown)'), findsOneWidget);
+    final appBar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(
+      appBar.backgroundColor,
+      TopFade.colorFor(TrustworkTokens.of(tester.element(find.byType(AppBar)))),
+    );
 
     await tester.tap(find.text('Accept'));
     await settle();
@@ -164,6 +173,8 @@ void main() {
     await tester.pump();
     expect(controller.canSendMessages, isTrue);
     expect(find.byType(ChatInputRow), findsOneWidget);
+    // The same signal clears the header's unknown flag.
+    expect(find.text('(unknown)'), findsNothing);
 
     // Let the room-state rate limiter's timer run out before teardown.
     await tester.pumpWidget(const SizedBox());

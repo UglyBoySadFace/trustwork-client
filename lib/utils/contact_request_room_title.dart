@@ -154,6 +154,37 @@ bool canSendInRoom(Room room, ContactsCache cache) =>
     room.canSendDefaultMessages &&
     pendingIncomingContactRequest(room, cache) == null;
 
+/// What the chat header's status line says about the other side of a room
+/// (logic-map gate L6).
+enum ChatContactStatus {
+  /// Groups, self-chat, the requester's own "Pending request" room and DMs
+  /// with someone who isn't an accepted contact: no status line.
+  none,
+
+  /// A DM with an accepted contact: "(Verified)".
+  verified,
+
+  /// An incoming contact request that isn't accepted yet: orange
+  /// "(unknown)".
+  unknown,
+}
+
+/// The [ChatContactStatus] of [room]. Unknown uses the same rule as the chat
+/// list, Calls and My Info ([pendingIncomingContactRequest]); verified is a
+/// DM whose `m.direct` partner is in [cache].
+ChatContactStatus chatContactStatus(Room room, ContactsCache cache) {
+  if (pendingIncomingContactRequest(room, cache) != null) {
+    return ChatContactStatus.unknown;
+  }
+  final partner = room.directChatMatrixID;
+  if (partner != null &&
+      partner != room.client.userID &&
+      cache.isContact(partner)) {
+    return ChatContactStatus.verified;
+  }
+  return ChatContactStatus.none;
+}
+
 /// [rooms] with pending incoming contact-request rooms moved to the top,
 /// keeping the relative order within both groups.
 List<Room> pinPendingContactRequests(List<Room> rooms, ContactsCache cache) {
