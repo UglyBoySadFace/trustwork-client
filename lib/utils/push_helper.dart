@@ -346,6 +346,12 @@ Future<void> _tryPushHelper(
 
   final roomName = contactRequestRoomTitle(event.room, contactsCache, l10n);
 
+  // No quick reply into an unaccepted incoming contact request (gate P1):
+  // neither on the request itself nor on anything else while it is pending.
+  final canReply =
+      event.type != contactRequestEventType &&
+      pendingIncomingContactRequest(event.room, contactsCache) == null;
+
   final notificationGroupId = event.room.isDirectChat
       ? 'directChats'
       : 'groupChats';
@@ -407,16 +413,17 @@ Future<void> _tryPushHelper(
     actions: event.type == EventTypes.RoomMember || !useNotificationActions
         ? null
         : <AndroidNotificationAction>[
-            AndroidNotificationAction(
-              FluffyChatNotificationActions.reply.name,
-              l10n.reply,
-              inputs: [
-                AndroidNotificationActionInput(label: l10n.writeAMessage),
-              ],
-              cancelNotification: false,
-              allowGeneratedReplies: true,
-              semanticAction: SemanticAction.reply,
-            ),
+            if (canReply)
+              AndroidNotificationAction(
+                FluffyChatNotificationActions.reply.name,
+                l10n.reply,
+                inputs: [
+                  AndroidNotificationActionInput(label: l10n.writeAMessage),
+                ],
+                cancelNotification: false,
+                allowGeneratedReplies: true,
+                semanticAction: SemanticAction.reply,
+              ),
             AndroidNotificationAction(
               FluffyChatNotificationActions.markAsRead.name,
               l10n.markAsRead,

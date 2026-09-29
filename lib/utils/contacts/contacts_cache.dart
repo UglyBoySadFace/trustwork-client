@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fluffychat/utils/trustwork_api_service.dart';
@@ -12,6 +14,11 @@ class ContactsCache {
   static const String storageKey = 'tw_contacts_cache';
 
   Map<String, String> _displayNames = {};
+
+  /// Bumped whenever the cached contacts are replaced ([loadFromStore],
+  /// [refresh]), so open views can re-evaluate contact-dependent state, e.g.
+  /// the composer gate `canSendInRoom` after a contact request is accepted.
+  final ValueNotifier<int> revision = ValueNotifier(0);
 
   String? displayName(String matrixUserId) => _displayNames[matrixUserId];
 
@@ -34,6 +41,7 @@ class ContactsCache {
       _displayNames = decoded.map(
         (key, value) => MapEntry(key as String, value as String),
       );
+      revision.value++;
     } catch (_) {
       // Ignore corrupt cache entries; refresh() will repopulate it.
     }
@@ -45,6 +53,7 @@ class ContactsCache {
       for (final c in contacts)
         if (c.matrixUserId != null) c.matrixUserId!: c.displayName,
     };
+    revision.value++;
     await store.setString(storageKey, jsonEncode(_displayNames));
   }
 }

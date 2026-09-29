@@ -140,6 +140,95 @@ void main() {
     ]);
   });
 
+  group('canSendInRoom (gate P1)', () {
+    Event message(Room room, {String sender = '@bob:server'}) => Event(
+      content: <String, dynamic>{'msgtype': 'm.text', 'body': 'hi'},
+      type: EventTypes.Message,
+      eventId: '\$msg${counter++}',
+      senderId: sender,
+      originServerTs: DateTime(2026, 8, 22),
+      room: room,
+    );
+
+    void lockPowerLevels(Room room) => room.setState(
+      Event(
+        content: <String, dynamic>{
+          'users': <String, int>{},
+          'users_default': 0,
+          'events_default': 50,
+          'events': <String, int>{
+            EventTypes.Message: 50,
+            EventTypes.Encrypted: 50,
+          },
+        },
+        type: EventTypes.RoomPowerLevels,
+        eventId: '\$pl${counter++}',
+        senderId: '@bob:server',
+        stateKey: '',
+        originServerTs: DateTime(2026, 8, 19),
+        room: room,
+      ),
+    );
+
+    test('pending incoming request locks the room', () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      room.lastEvent = request(room);
+      // The server would accept the send: we created the room.
+      expect(room.canSendDefaultMessages, isTrue);
+      expect(canSendInRoom(room, cache), isFalse);
+    });
+
+    test('a request behind a call-to-connect ring stays locked', () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      ContactRequestEventIndex.record(request(room));
+      room.lastEvent = callInvite(room);
+      expect(canSendInRoom(room, cache), isFalse);
+    });
+
+    test('the same room unlocks once the requester is a contact', () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      room.lastEvent = request(room);
+      expect(canSendInRoom(room, cache), isFalse);
+
+      final revision = cache.revision.value;
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        ContactsCache.storageKey: jsonEncode({'@bob:server': 'Bob'}),
+      });
+      cache.loadFromStore(await SharedPreferences.getInstance());
+      expect(cache.revision.value, greaterThan(revision));
+      expect(canSendInRoom(room, cache), isTrue);
+    });
+
+    test('a normal DM can send', () async {
+      final cache = await cacheWith({'@bob:server': 'Bob'});
+      final room = newRoom();
+      room.lastEvent = message(room);
+      expect(canSendInRoom(room, cache), isTrue);
+    });
+
+    test('no power to send stays locked', () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      room.lastEvent = message(room);
+      lockPowerLevels(room);
+      expect(room.canSendDefaultMessages, isFalse);
+      expect(canSendInRoom(room, cache), isFalse);
+    });
+
+    test('the requester side follows power levels only', () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      room.lastEvent = request(room, sender: client.userID!);
+      expect(pendingIncomingContactRequest(room, cache), isNull);
+      expect(canSendInRoom(room, cache), isTrue);
+      lockPowerLevels(room);
+      expect(canSendInRoom(room, cache), isFalse);
+    });
+  });
+
   test('scan finds a stored request behind a call invite', () async {
     const roomId = '!scan:server';
     MatrixEvent timelineEvent(

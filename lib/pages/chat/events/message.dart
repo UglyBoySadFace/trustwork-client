@@ -11,6 +11,7 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/file_description.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
@@ -212,7 +213,8 @@ class Message extends StatelessWidget {
     );
 
     final showReactionPicker =
-        singleSelected && event.room.canSendDefaultMessages;
+        singleSelected &&
+        canSendInRoom(event.room, Matrix.of(context).contactsCache);
 
     final enterThread = this.enterThread;
 

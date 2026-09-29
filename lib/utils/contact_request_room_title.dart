@@ -146,6 +146,14 @@ Event? pendingIncomingContactRequest(Room room, ContactsCache cache) {
   return crEvent;
 }
 
+/// Whether the local user may post ordinary content in [room].
+/// False while [room] is a contact request addressed to us that we haven't
+/// accepted: the server can't lock us out (we created the room), so the
+/// client must (logic-map gate P1).
+bool canSendInRoom(Room room, ContactsCache cache) =>
+    room.canSendDefaultMessages &&
+    pendingIncomingContactRequest(room, cache) == null;
+
 /// [rooms] with pending incoming contact-request rooms moved to the top,
 /// keeping the relative order within both groups.
 List<Room> pinPendingContactRequests(List<Room> rooms, ContactsCache cache) {

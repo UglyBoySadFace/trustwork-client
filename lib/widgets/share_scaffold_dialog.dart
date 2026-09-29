@@ -64,10 +64,11 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final contactsCache = Matrix.of(context).contactsCache;
     final rooms = Matrix.of(context).client.rooms
         .where(
           (room) =>
-              room.canSendDefaultMessages &&
+              canSendInRoom(room, contactsCache) &&
               !room.isSpace &&
               room.membership == Membership.join,
         )
@@ -120,7 +121,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
               final room = rooms[i];
               final displayname = contactRequestRoomTitle(
                 room,
-                Matrix.of(context).contactsCache,
+                contactsCache,
                 L10n.of(context),
               );
               final value = selectedRoomId == room.id;

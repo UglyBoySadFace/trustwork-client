@@ -172,6 +172,18 @@ Future<void> notificationTap(
               'Selected notification with reply action but without input',
             );
           }
+          // No replying into an unaccepted incoming contact request (gate
+          // P1). push_helper doesn't offer the action there; this also
+          // covers notifications posted before the request arrived.
+          final contactsCache = ContactsCache()
+            ..loadFromStore(await AppSettings.init());
+          if (pendingIncomingContactRequest(room, contactsCache) != null) {
+            Logs().w(
+              'Ignoring notification reply into $roomId: contact request not '
+              'accepted yet',
+            );
+            return;
+          }
 
           final eventId = await room.sendTextEvent(
             input,

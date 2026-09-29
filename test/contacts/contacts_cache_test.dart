@@ -136,8 +136,13 @@ void main() {
       return _jsonBody(404, <String, dynamic>{});
     });
 
+    var notified = 0;
+    cache.revision.addListener(() => notified++);
+
     await cache.refresh(store);
 
+    // Open chats re-evaluate the composer gate on this signal.
+    expect(notified, 1);
     expect(cache.isContact('@bob:server'), isTrue);
     expect(cache.label('@bob:server'), 'Bob');
     // The stale entry is replaced, not merged.

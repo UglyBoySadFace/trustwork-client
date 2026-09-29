@@ -9,6 +9,7 @@ import 'package:html/parser.dart' as parser;
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/utils/code_highlight_theme.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/event_checkbox_extension.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
@@ -288,7 +289,10 @@ class HtmlMessage extends StatelessWidget {
                                 eventId == null ||
                                     checkboxIndex == null ||
                                     staticallyChecked ||
-                                    !room.canSendDefaultMessages ||
+                                    !canSendInRoom(
+                                      room,
+                                      Matrix.of(context).contactsCache,
+                                    ) ||
                                     (checkedByReaction != null &&
                                         checkedByReaction.senderId !=
                                             room.client.userID)

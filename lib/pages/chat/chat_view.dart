@@ -56,7 +56,7 @@ class ChatView extends StatelessWidget {
           ),
         if (controller.selectedEvents.length == 1 &&
             controller.activeThreadId == null &&
-            controller.room.canSendDefaultMessages)
+            controller.canSendMessages)
           IconButton(
             icon: const Icon(Icons.message_outlined),
             tooltip: L10n.of(context).replyInThread,
@@ -314,6 +314,7 @@ class ChatView extends StatelessWidget {
                     )
                   : null,
               body: DropTarget(
+                enable: controller.canSendMessages,
                 onDragDone: controller.onDragDone,
                 onDragEntered: controller.onDragEntered,
                 onDragExited: controller.onDragExited,
@@ -424,7 +425,10 @@ class ChatView extends StatelessWidget {
                                 ),
                               ),
                             )
-                          else if (controller.room.canSendDefaultMessages &&
+                          // Nothing here while an incoming contact request is
+                          // unaccepted (gate P1): the request card in the
+                          // timeline is the only way to act until then.
+                          else if (controller.canSendMessages &&
                               controller.room.membership == Membership.join)
                             Container(
                               margin: EdgeInsets.all(bottomSheetPadding),

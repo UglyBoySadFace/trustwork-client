@@ -23,6 +23,8 @@ import 'package:fluffychat/pages/chat/event_info_dialog.dart';
 import 'package:fluffychat/pages/chat/start_poll_bottom_sheet.dart';
 import 'package:fluffychat/pages/chat_details/chat_details.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
+import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
 import 'package:fluffychat/utils/groups/groups_service.dart';
@@ -149,6 +151,7 @@ class ChatController extends State<ChatPageWithRoom>
   void onDragDone(DropDoneDetails details) async {
     setState(() => dragging = false);
     if (details.files.isEmpty) return;
+    if (!canSendMessages) return;
 
     await showAdaptiveDialog(
       context: context,
@@ -309,6 +312,9 @@ class ChatController extends State<ChatPageWithRoom>
   void _shareItems([_]) {
     final shareItems = widget.shareItems;
     if (shareItems == null || shareItems.isEmpty) return;
+    // Also reachable by deep link (`/rooms/:roomid?body=`), not only via the
+    // share dialog, which already hides rooms we can't send in.
+    if (!canSendMessages) return;
     if (!room.otherPartyCanReceiveMessages) {
       final theme = Theme.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -403,6 +409,12 @@ class ChatController extends State<ChatPageWithRoom>
     );
 
     sendingClient = Matrix.of(context).client;
+    _contactsCache = Matrix.of(context).contactsCache
+      ..revision.addListener(_onContactStateChanged);
+    ContactRequestEventIndex.revision.addListener(_onContactStateChanged);
+    // A call-to-connect ring can hide the request behind an m.call.*
+    // lastEvent; index it so the composer gate still sees the request.
+    ContactRequestEventIndex.ensureScanned(room);
     final lastEventThreadId =
         room.lastEvent?.relationshipType == RelationshipTypes.thread
         ? room.lastEvent?.relationshipEventId
@@ -504,6 +516,21 @@ class ChatController extends State<ChatPageWithRoom>
   /// itself be briefly stale right after the invite arrives.
   bool get isPendingGroupInvite =>
       GroupsService.instance.isPendingInvite(room.id);
+
+  late final ContactsCache _contactsCache;
+
+  /// Whether the local user may post content in this room: false in an
+  /// incoming contact-request room until it is accepted (gate P1, see
+  /// [canSendInRoom]). Every send entry point checks it, and the view hides
+  /// the composer while it is false. Re-evaluated whenever the contacts cache
+  /// or the contact-request index changes, so the composer appears right
+  /// after Accept without leaving the room.
+  bool get canSendMessages => canSendInRoom(room, _contactsCache);
+
+  void _onContactStateChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
 
   void goToPendingGroupInvite() {
     final groupId = GroupsService.instance.findByMatrixRoomId(room.id)?.id;
@@ -689,6 +716,8 @@ class ChatController extends State<ChatPageWithRoom>
     timeline?.cancelSubscriptions();
     timeline = null;
     inputFocus.removeListener(_inputFocusListener);
+    _contactsCache.revision.removeListener(_onContactStateChanged);
+    ContactRequestEventIndex.revision.removeListener(_onContactStateChanged);
     super.dispose();
   }
 
@@ -721,6 +750,7 @@ class ChatController extends State<ChatPageWithRoom>
   });
 
   Future<void> send() async {
+    if (!canSendMessages) return;
     if (sendController.text.trim().isEmpty) return;
     _storeInputTimeoutTimer?.cancel();
     final prefs = Matrix.of(context).store;
@@ -765,6 +795,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void sendFileAction({FileType type = FileType.any}) async {
+    if (!canSendMessages) return;
     final files = await selectFiles(context, allowMultiple: true, type: type);
     if (files.isEmpty) return;
     await showAdaptiveDialog(
@@ -781,6 +812,7 @@ class ChatController extends State<ChatPageWithRoom>
 
   void sendImageFromClipBoard(Uint8List? image) async {
     if (image == null) return;
+    if (!canSendMessages) return;
     await showAdaptiveDialog(
       context: context,
       builder: (c) => SendFileDialog(
@@ -794,6 +826,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void openCameraAction() async {
+    if (!canSendMessages) return;
     // Make sure the textfield is unfocused before opening the camera
     FocusScope.of(context).requestFocus(FocusNode());
     final file = await ImagePicker().pickImage(source: ImageSource.camera);
@@ -812,6 +845,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void openVideoCameraAction() async {
+    if (!canSendMessages) return;
     // Make sure the textfield is unfocused before opening the camera
     FocusScope.of(context).requestFocus(FocusNode());
     final file = await ImagePicker().pickVideo(
@@ -838,6 +872,7 @@ class ChatController extends State<ChatPageWithRoom>
     List<int> waveform,
     String? fileName,
   ) async {
+    if (!canSendMessages) return;
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final audioFile = XFile(path);
 
@@ -899,6 +934,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void sendLocationAction() async {
+    if (!canSendMessages) return;
     await showAdaptiveDialog(
       context: context,
       builder: (c) => SendLocationDialog(room: room),
@@ -1079,6 +1115,7 @@ class ChatController extends State<ChatPageWithRoom>
 
   bool get canEditSelectedEvents {
     if (isArchived ||
+        !canSendMessages ||
         selectedEvents.length != 1 ||
         !selectedEvents.first.status.isSent) {
       return false;
@@ -1110,6 +1147,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void sendAgainAction() {
+    if (!canSendMessages) return;
     final event = selectedEvents.first;
     if (event.status.isError) {
       event.sendAgain();
@@ -1124,6 +1162,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void replyAction({Event? replyTo}) {
+    if (!canSendMessages) return;
     setState(() {
       replyEvent = replyTo ?? selectedEvents.first;
       selectedEvents.clear();
@@ -1325,6 +1364,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void onAddPopupMenuButtonSelected(AddPopupMenuActions choice) {
+    if (!canSendMessages) return;
     room.client.getConfig();
 
     switch (choice) {
@@ -1419,7 +1459,7 @@ class ChatController extends State<ChatPageWithRoom>
         }
       }
     }
-    if (AppSettings.sendTypingNotifications.value) {
+    if (AppSettings.sendTypingNotifications.value && canSendMessages) {
       typingCoolDown?.cancel();
       typingCoolDown = Timer(const Duration(seconds: 2), () {
         typingCoolDown = null;
