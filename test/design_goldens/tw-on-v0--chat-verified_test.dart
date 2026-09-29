@@ -18,8 +18,6 @@ import 'chat_verified_goldens.dart';
 ///   keyboard open, which is why it has no composer). The idle composer
 ///   (plan 20) shows instead, and the reversed timeline hugs it, so the
 ///   bubbles sit lower than in the frame.
-/// - the 18:57 bubble has no tail: only the last bubble of a same-sender
-///   group gets one (plan 19 step 2); the frame draws a tail on both.
 /// - `en` locale: "Thu 23. 10." and 12-hour times ("6:56 PM") instead of
 ///   "Čtv. 23. 10." and "18.56".
 /// - header: initials instead of the photo (plan 18), and the red "not
@@ -46,10 +44,12 @@ void main() {
       expect(tones, [
         (BubbleTone.contact, true),
         (BubbleTone.own, true),
-        (BubbleTone.own, false),
+        (BubbleTone.own, true),
         (BubbleTone.contact, true),
       ]);
-      expect(find.byType(BubbleTail), findsNWidgets(3));
+      // Every bubble has its tail, consecutive own ones too (375:2920,
+      // 375:2930).
+      expect(find.byType(BubbleTail), findsNWidgets(4));
       final deliveries = tester
           .widgetList<BubbleMeta>(find.byType(BubbleMeta))
           .map((m) => m.delivery)

@@ -17,7 +17,7 @@ import 'chat_verified_goldens.dart';
 ///   precedent).
 /// - an 18px emoji toggle inside the pill (kept; the design has none).
 /// - the pills start at x 40.5 (frame: 41); "+" at x 16 (frame: 17).
-/// - no status bar; header, locale and tail differences as in -2. The
+/// - no status bar; header and locale differences as in -2. The
 ///   reversed timeline hugs the composer, so the bubbles sit lower than in
 ///   the frame.
 void main() {

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import 'package:flutter_linkify/flutter_linkify.dart';
@@ -108,8 +110,10 @@ class ImageBubble extends StatelessWidget {
           ),
         ),
         if (fileDescription != null && textColor != null)
+          // The caption wraps at the bubble's text width (200 in Figma),
+          // not at the image's.
           SizedBox(
-            width: width,
+            width: min(width, ChatBubble.defaultMaxContentWidth),
             child: Builder(
               builder: (context) {
                 final style = ChatBubble.textStyle(

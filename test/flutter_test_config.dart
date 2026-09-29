@@ -21,7 +21,10 @@ Future<void> _loadFonts() async {
     'assets/fonts/PlusJakartaSans-Bold.ttf',
     'assets/fonts/PlusJakartaSans-ExtraBold.ttf',
   ]);
-  await _loadFamily('Inter', ['assets/fonts/Inter-Medium.ttf']);
+  await _loadFamily('Inter', [
+    'assets/fonts/Inter-Regular.ttf',
+    'assets/fonts/Inter-Medium.ttf',
+  ]);
 
   final flutterRoot = Platform.environment['FLUTTER_ROOT'];
   if (flutterRoot == null) return;

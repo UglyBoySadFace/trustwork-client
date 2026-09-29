@@ -158,7 +158,7 @@ void main() {
     ),
   );
 
-  testWidgets('DM: contact blue, own navy, tail on the last of a run, '
+  testWidgets('DM: contact blue, own navy, a tail on every bubble, '
       'no avatars or names', (tester) async {
     final room = newRoom(direct: true);
     final own = client.userID!;
@@ -170,10 +170,12 @@ void main() {
     ]);
 
     expect(bubbleOf(tester, 'in one').tone, BubbleTone.contact);
-    expect(bubbleOf(tester, 'in one').tail, isFalse);
+    // The frames draw a tail on consecutive bubbles too (verify
+    // 2026-09-29 B3).
+    expect(bubbleOf(tester, 'in one').tail, isTrue);
     expect(bubbleOf(tester, 'in two').tail, isTrue);
     expect(bubbleOf(tester, 'out one').tone, BubbleTone.own);
-    expect(bubbleOf(tester, 'out one').tail, isFalse);
+    expect(bubbleOf(tester, 'out one').tail, isTrue);
     expect(bubbleOf(tester, 'out two').tail, isTrue);
     expect(find.byType(Avatar), findsNothing);
     expect(find.text('Silný Orel'), findsNothing);
@@ -191,15 +193,23 @@ void main() {
   });
 
   testWidgets('a new hour or a new day starts a new run', (tester) async {
-    final room = newRoom(direct: true);
+    // In a group each run opens with the sender's avatar and name.
+    final room = newRoom(direct: false);
     await pumpMessages(tester, room, [
       text(room, _contact, 'evening', DateTime(2025, 10, 23, 23, 50)),
       text(room, _contact, 'midnight', DateTime(2025, 10, 24, 0, 5)),
+      text(room, _contact, 'same hour', DateTime(2025, 10, 24, 0, 30)),
       text(room, _contact, 'later', DateTime(2025, 10, 24, 2)),
     ]);
-    expect(bubbleOf(tester, 'evening').tail, isTrue);
-    expect(bubbleOf(tester, 'midnight').tail, isTrue);
-    expect(bubbleOf(tester, 'later').tail, isTrue);
+    expect(find.byType(Avatar), findsNWidgets(3));
+    expect(find.text('Silný Orel'), findsNWidgets(3));
+    for (final body in ['evening', 'midnight', 'same hour', 'later']) {
+      expect(bubbleOf(tester, body).tail, isTrue, reason: body);
+    }
+
+    // Let the avatars' presence and profile lookups time out.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 11));
   });
 
   testWidgets('group: sender avatar and name on the first of a run, '
@@ -212,7 +222,7 @@ void main() {
     ]);
     expect(bubbleOf(tester, 'hello').tone, BubbleTone.contact);
     expect(bubbleOf(tester, 'hi one').tone, BubbleTone.unknown);
-    expect(bubbleOf(tester, 'hi one').tail, isFalse);
+    expect(bubbleOf(tester, 'hi one').tail, isTrue);
     expect(bubbleOf(tester, 'hi two').tail, isTrue);
     // One avatar and one name per run.
     expect(find.byType(Avatar), findsNWidgets(2));

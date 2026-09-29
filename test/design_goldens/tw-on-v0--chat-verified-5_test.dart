@@ -13,9 +13,8 @@ const _text = 'A když se zadá text, tak se objeví odeslat';
 /// - no keyboard: the frame shows the iOS keyboard with the composer right
 ///   above it (row at y 459). The golden doesn't fake system UI, so the
 ///   composer sits at the bottom, on the home-indicator inset.
-/// - the field text is Inter Medium (only weight bundled) for Inter Regular.
 /// - an 18px emoji toggle inside the pill (kept; the design has none).
-/// - no status bar; header, locale and tail differences as in -2. The
+/// - no status bar; header and locale differences as in -2. The
 ///   reversed timeline hugs the composer.
 void main() {
   chatVerifiedGoldenTest(

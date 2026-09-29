@@ -23,9 +23,8 @@ TwIcon _icon(WidgetTester tester, TwIconData icon) => tester
 /// - "+" at x 16 and the microphone ending at x 376 (frame: 17 and 375).
 /// - no status bar; header differences as in the plain golden (initials,
 ///   the red "not encrypted" button pushing the call icon 48pt left);
-///   `en` locale ("Thu 23. 10.", "6:56 PM"); only the newest own bubble has
-///   a tail (plan 19). The reversed timeline hugs the composer, so the
-///   bubbles sit lower than in the frame.
+///   `en` locale ("Thu 23. 10.", "6:56 PM"). The reversed timeline hugs the
+///   composer, so the bubbles sit lower than in the frame.
 void main() {
   chatVerifiedGoldenTest(
     slug: 'tw-on-v0--chat-verified-2',

@@ -124,9 +124,11 @@ class MessageContent extends StatelessWidget {
           case MessageTypes.Image:
           case MessageTypes.Sticker:
             if (event.redacted) continue textmessage;
+            // Figma `foto 1` in CHAT_verified-4 is 205×205 (a 221pt
+            // bubble with its 8pt padding); stickers keep FluffyChat's 128.
             final maxSize = event.messageType == MessageTypes.Sticker
                 ? 128.0
-                : 256.0;
+                : 205.0;
             final w = event.content
                 .tryGetMap<String, Object?>('info')
                 ?.tryGet<int>('w');

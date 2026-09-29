@@ -120,23 +120,16 @@ class Message extends StatelessWidget {
       contacts: matrix.contactsCache,
     );
 
-    // The list is reversed: nextEvent is the older neighbour (drawn above),
-    // previousEvent the newer one (drawn below). A group is a run of
-    // messages from one sender within an hour on the same day; only its
-    // last (newest) bubble gets a tail, only its first shows avatar and name.
+    // The list is reversed: nextEvent is the older neighbour (drawn above).
+    // A group is a run of messages from one sender within an hour on the
+    // same day; only its first (oldest) message shows avatar and name. Every
+    // bubble has its tail: the frames draw one on consecutive bubbles too.
     final nextEventSameSender =
         nextEvent != null &&
         _groupedTypes.contains(nextEvent!.type) &&
         nextEvent!.senderId == event.senderId &&
         event.originServerTs.sameEnvironment(nextEvent!.originServerTs) &&
         event.originServerTs.isSameLocalDay(nextEvent!.originServerTs);
-
-    final previousEventSameSender =
-        previousEvent != null &&
-        _groupedTypes.contains(previousEvent!.type) &&
-        previousEvent!.senderId == event.senderId &&
-        previousEvent!.originServerTs.sameEnvironment(event.originServerTs) &&
-        previousEvent!.originServerTs.isSameLocalDay(event.originServerTs);
 
     // The target's view of a contact request (CHAT_unknown, plan 21) draws
     // its own system row and incoming bubble; the requester's card stays in
@@ -313,7 +306,6 @@ class Message extends StatelessWidget {
           )
         : ChatBubble(
             tone: tone,
-            tail: !previousEventSameSender,
             color: failed ? tokens.decline : null,
             maxContentWidth: richContent
                 ? FluffyThemes.columnWidth * 1.5

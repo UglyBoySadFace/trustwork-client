@@ -180,8 +180,7 @@ class _Composer extends StatelessWidget {
     end: 5,
   );
 
-  /// Field text: Inter 400 12/14.52, white (405:2497). Only Inter Medium is
-  /// bundled, so the nearest face renders.
+  /// Field text: Inter 400 12/14.52, white (405:2497).
   static const double fieldFontSize = 12;
   static const double fieldLineHeight = 14.522727012634277;
 
