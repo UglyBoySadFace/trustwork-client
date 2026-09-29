@@ -1157,7 +1157,11 @@ class ChatController extends State<ChatPageWithRoom>
 
   bool get canPinSelectedEvents {
     if (isArchived ||
-        !room.canChangeStateEvent(EventTypes.RoomPinnedEvents) ||
+        !canChangeStateInRoom(
+          room,
+          _contactsCache,
+          EventTypes.RoomPinnedEvents,
+        ) ||
         selectedEvents.length != 1 ||
         !selectedEvents.single.status.isSent ||
         activeThreadId != null) {
@@ -1461,6 +1465,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void pinEvent() {
+    if (pendingIncomingRequest != null) return;
     final pinnedEventIds = room.pinnedEventIds;
     final selectedEventIds = selectedEvents.map((e) => e.eventId).toSet();
     final unpin =

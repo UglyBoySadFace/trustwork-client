@@ -8,6 +8,7 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_details/chat_details_view.dart';
 import 'package:fluffychat/pages/settings/settings.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/file_selector.dart';
 import 'package:fluffychat/utils/groups/groups_service.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
@@ -40,8 +41,15 @@ class ChatDetailsController extends State<ChatDetails> {
 
   String? get roomId => widget.roomId;
 
+  /// Whether [room] is an incoming contact request we haven't accepted:
+  /// no rename or topic until then (gate P1).
+  bool _requestPending(Room room) =>
+      pendingIncomingContactRequest(room, Matrix.of(context).contactsCache) !=
+      null;
+
   void setDisplaynameAction() async {
     final room = Matrix.of(context).client.getRoomById(roomId!)!;
+    if (_requestPending(room)) return;
     final group = GroupsService.instance.findByMatrixRoomId(room.id);
     final input = await showTextInputDialog(
       context: context,
@@ -71,6 +79,7 @@ class ChatDetailsController extends State<ChatDetails> {
 
   void setTopicAction() async {
     final room = Matrix.of(context).client.getRoomById(roomId!)!;
+    if (_requestPending(room)) return;
     final input = await showTextInputDialog(
       context: context,
       title: L10n.of(context).setChatDescription,

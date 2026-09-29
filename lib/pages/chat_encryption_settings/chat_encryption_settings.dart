@@ -6,6 +6,7 @@ import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_encryption_settings/chat_encryption_settings_view.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -47,7 +48,13 @@ class ChatEncryptionSettingsController extends State<ChatEncryptionSettings> {
       );
       return;
     }
-    if (!room.canChangeStateEvent(EventTypes.Encryption)) {
+    // Not before accepting a contact request (gate P1): the requester's
+    // call-to-connect ring would go out as m.room.encrypted.
+    if (!canChangeStateInRoom(
+      room,
+      Matrix.of(context).contactsCache,
+      EventTypes.Encryption,
+    )) {
       showOkAlertDialog(
         context: context,
         title: L10n.of(context).sorryThatsNotPossible,

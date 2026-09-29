@@ -229,6 +229,62 @@ void main() {
     });
   });
 
+  group('canChangeStateInRoom (gate P1 side channels)', () {
+    const types = [
+      EventTypes.RoomName,
+      EventTypes.RoomTopic,
+      EventTypes.RoomPinnedEvents,
+      EventTypes.Encryption,
+    ];
+
+    test('a pending incoming request allows no state changes', () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      room.lastEvent = request(room);
+      for (final type in types) {
+        // We created the room: the server would take them.
+        expect(room.canChangeStateEvent(type), isTrue, reason: type);
+        expect(canChangeStateInRoom(room, cache, type), isFalse, reason: type);
+      }
+    });
+
+    test('a request behind a call-to-connect ring stays locked', () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      ContactRequestEventIndex.record(request(room));
+      room.lastEvent = callInvite(room);
+      for (final type in types) {
+        expect(canChangeStateInRoom(room, cache, type), isFalse, reason: type);
+      }
+    });
+
+    test('accepted, or my own request, follows power levels', () async {
+      final room = newRoom();
+      room.lastEvent = request(room);
+      final contacts = await cacheWith({'@bob:server': 'Bob'});
+      for (final type in types) {
+        expect(canChangeStateInRoom(room, contacts, type), isTrue);
+      }
+
+      final mine = newRoom();
+      mine.lastEvent = request(mine, sender: client.userID!);
+      final cache = await cacheWith({});
+      expect(canChangeStateInRoom(mine, cache, EventTypes.RoomTopic), isTrue);
+      mine.setState(
+        Event(
+          content: <String, dynamic>{'users_default': 0, 'state_default': 50},
+          type: EventTypes.RoomPowerLevels,
+          eventId: '\$pl${counter++}',
+          senderId: '@bob:server',
+          stateKey: '',
+          originServerTs: DateTime(2026, 8, 19),
+          room: mine,
+        ),
+      );
+      expect(canChangeStateInRoom(mine, cache, EventTypes.RoomTopic), isFalse);
+    });
+  });
+
   group('chatContactStatus (gate L6)', () {
     /// Marks [rooms] as DMs with their partners in `m.direct`, restoring the
     /// client's account data after the test.

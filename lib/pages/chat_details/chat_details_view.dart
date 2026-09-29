@@ -57,17 +57,28 @@ class ChatDetailsView extends StatelessWidget {
             (room.summary.mJoinedMemberCount ?? 0);
         final canRequestMoreMembers = members.length < actualMembersCount;
         final iconColor = theme.textTheme.bodyLarge!.color;
+        final contactsCache = Matrix.of(context).contactsCache;
         final displayname = contactRequestRoomTitle(
           room,
-          Matrix.of(context).contactsCache,
+          contactsCache,
           L10n.of(context),
         );
         final group = GroupsService.instance.findByMatrixRoomId(room.id);
+        // No free text for the requester before we accept their request
+        // (gate P1): a pending request room isn't in m.direct yet.
+        final requestPending =
+            pendingIncomingContactRequest(room, contactsCache) != null;
         final canRenameRoom =
             !room.isDirectChat &&
+            !requestPending &&
             (group == null
                 ? room.canChangeStateEvent(EventTypes.RoomName)
                 : group.admin.matrixUserId == Matrix.of(context).client.userID);
+        final canEditTopic = canChangeStateInRoom(
+          room,
+          contactsCache,
+          EventTypes.RoomTopic,
+        );
         return Scaffold(
           appBar: AppBar(
             leading:
@@ -213,8 +224,7 @@ class ChatDetailsView extends StatelessWidget {
                             ),
                           ],
                         ),
-                        if (room.canChangeStateEvent(EventTypes.RoomTopic) ||
-                            room.topic.isNotEmpty) ...[
+                        if (canEditTopic || room.topic.isNotEmpty) ...[
                           Divider(color: theme.dividerColor),
                           ListTile(
                             title: Text(
@@ -224,8 +234,7 @@ class ChatDetailsView extends StatelessWidget {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            trailing:
-                                room.canChangeStateEvent(EventTypes.RoomTopic)
+                            trailing: canEditTopic
                                 ? IconButton(
                                     onPressed: controller.setTopicAction,
                                     tooltip: L10n.of(

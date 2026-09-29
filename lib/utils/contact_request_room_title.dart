@@ -154,6 +154,15 @@ bool canSendInRoom(Room room, ContactsCache cache) =>
     room.canSendDefaultMessages &&
     pendingIncomingContactRequest(room, cache) == null;
 
+/// Whether the local user may change the [eventType] state of [room] (name,
+/// topic, pinned events, encryption). False while [room] is a contact
+/// request addressed to us that we haven't accepted: the requester sees
+/// those state events, so they would be a way to message them before
+/// accepting (gate P1), and we have unlimited power as the room creator.
+bool canChangeStateInRoom(Room room, ContactsCache cache, String eventType) =>
+    room.canChangeStateEvent(eventType) &&
+    pendingIncomingContactRequest(room, cache) == null;
+
 /// What the chat header's status line says about the other side of a room
 /// (logic-map gate L6).
 enum ChatContactStatus {

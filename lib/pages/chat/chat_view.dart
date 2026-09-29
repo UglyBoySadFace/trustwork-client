@@ -145,8 +145,12 @@ class ChatView extends StatelessWidget {
             ],
           ),
       ];
-    } else if (!controller.room.isArchived) {
-      // Call and menu are UpperNavBar slots (see _canCall).
+    } else if (!controller.room.isArchived &&
+        controller.pendingIncomingRequest == null) {
+      // Call and menu are UpperNavBar slots (see _canCall). No encryption
+      // toggle before accepting a request: an m.room.encryption from us
+      // would turn the requester's call-to-connect ring into
+      // m.room.encrypted, which their power level can't send.
       return [EncryptionButton(controller.room)];
     }
     return [];

@@ -42,9 +42,10 @@ import 'chat_verified_goldens.dart';
 ///   "18.56".
 /// - header differences listed in plan 18: the requester's initials in the
 ///   ringed unknown avatar instead of the astronaut, solid orange instead of
-///   the Orange gradient, the 68pt nav bar, and the red "not encrypted"
-///   `EncryptionButton` (the test room is unencrypted). The call icon is
-///   hidden until accept (logic map: not part of C4).
+///   the Orange gradient, and the 68pt nav bar. The call icon is hidden
+///   until accept (logic map: not part of C4), and so is the
+///   `EncryptionButton` (verify 2026-09-29 A1: no encryption toggle before
+///   accepting).
 void main() {
   late Client client;
 
