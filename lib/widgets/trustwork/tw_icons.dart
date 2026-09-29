@@ -1,9 +1,11 @@
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 
-/// Catalogue of Trustwork icons in `assets/icons/`. The snapshot has no
-/// vector export, so these are hand-authored single-colour SVGs matching the
-/// Figma PNGs. Colour variants (white/blue/navy/black/grey) are a `color`
-/// argument on [TwIcon], never separate assets.
+/// Catalogue of Trustwork icons in `assets/icons/`. The first snapshot had no
+/// vector export, so most are hand-authored single-colour SVGs matching the
+/// Figma PNGs; the chat and indicator icons (from [add] on) are real vectors
+/// exported from snapshot 2402360978890137503 (`design/figma/assets/`) at
+/// their design size. Colour variants (white/blue/navy/black/grey) are a
+/// `color` argument on [TwIcon], never separate assets.
 abstract final class TwIcons {
   static const backArrow = TwIconData('assets/icons/back_arrow.svg');
   static const settings = TwIconData('assets/icons/settings.svg');
@@ -56,6 +58,34 @@ abstract final class TwIcons {
   /// My Info tab: person inside a ring.
   static const userCircle = TwIconData('assets/icons/user_circle.svg');
 
+  /// Composer "+" (18px), Figma 405:2536.
+  static const add = TwIconData('assets/icons/add.svg');
+
+  /// Composer and attach-tray camera (18px), Figma 405:2542.
+  static const camera = TwIconData('assets/icons/camera.svg');
+
+  /// Composer mic and attach-tray voice (18px), Figma 405:2547.
+  static const microphone = TwIconData('assets/icons/microphone.svg');
+
+  /// Attach-tray gallery (18px), Figma 405:2696.
+  static const pictureDoubleLandscape = TwIconData(
+    'assets/icons/picture_double_landscape.svg',
+  );
+
+  /// Attach-tray document (18px), Figma 405:2737.
+  static const commonFileText = TwIconData('assets/icons/common_file_text.svg');
+
+  /// Read ticks in outgoing bubbles, Figma 405:2514. 6×6 in the design and
+  /// only drawn at 6–8px.
+  static const checkDouble = TwIconData('assets/icons/check_double.svg');
+
+  /// Send glyph (23×22 viewBox), white on a 28px motifBlue circle,
+  /// Figma 405:2365.
+  static const sendArrow = TwIconData('assets/icons/send_arrow.svg');
+
+  /// `arrows` page indicator, current-page arrow (12px), Figma 375:2340.
+  static const brushArrow = TwIconData('assets/icons/brush_arrow.svg');
+
   static const List<TwIconData> values = [
     backArrow,
     settings,
@@ -81,5 +111,13 @@ abstract final class TwIcons {
     shieldFilled,
     shieldCheck,
     userCircle,
+    add,
+    camera,
+    microphone,
+    pictureDoubleLandscape,
+    commonFileText,
+    checkDouble,
+    sendArrow,
+    brushArrow,
   ];
 }

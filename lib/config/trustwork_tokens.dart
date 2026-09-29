@@ -86,6 +86,9 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
   /// `Btn_names_TXT`.
   final TextStyle btnNamesTxt;
 
+  /// `chat`: chat bubble body text.
+  final TextStyle chat;
+
   /// `Caller/Calle_name`.
   final TextStyle callerName;
 
@@ -136,6 +139,7 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
     required this.unknownCallerGrad,
     required this.topFade,
     required this.btnNamesTxt,
+    required this.chat,
     required this.callerName,
     required this.nameList,
     required this.heads,
@@ -233,6 +237,12 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
     FontWeight.w500,
     letterSpacing: 0.18,
   );
+  static final TextStyle _chat = _text(
+    9,
+    12,
+    FontWeight.w500,
+    letterSpacing: 0.18,
+  );
   static final TextStyle _callerName = _text(
     24,
     30.239999771118164,
@@ -311,6 +321,7 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
     // TOP_darkening has no named style; raw fill #0B1121.
     topFade: TrustworkPalette.navy,
     btnNamesTxt: _btnNamesTxt,
+    chat: _chat,
     callerName: _callerName,
     nameList: _nameList,
     heads: _heads,
@@ -385,6 +396,7 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
     LinearGradient? unknownCallerGrad,
     Color? topFade,
     TextStyle? btnNamesTxt,
+    TextStyle? chat,
     TextStyle? callerName,
     TextStyle? nameList,
     TextStyle? heads,
@@ -417,6 +429,7 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
     unknownCallerGrad: unknownCallerGrad ?? this.unknownCallerGrad,
     topFade: topFade ?? this.topFade,
     btnNamesTxt: btnNamesTxt ?? this.btnNamesTxt,
+    chat: chat ?? this.chat,
     callerName: callerName ?? this.callerName,
     nameList: nameList ?? this.nameList,
     heads: heads ?? this.heads,
@@ -459,6 +472,7 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
       unknownCallerGrad: g(unknownCallerGrad, other.unknownCallerGrad),
       topFade: c(topFade, other.topFade),
       btnNamesTxt: s(btnNamesTxt, other.btnNamesTxt),
+      chat: s(chat, other.chat),
       callerName: s(callerName, other.callerName),
       nameList: s(nameList, other.nameList),
       heads: s(heads, other.heads),

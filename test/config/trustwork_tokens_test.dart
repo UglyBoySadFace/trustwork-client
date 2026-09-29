@@ -18,6 +18,26 @@ void main() {
     expect(TrustworkTokens.light.bgGrad.stops!.last, closeTo(0.8606, 1e-4));
   });
 
+  test('chat text style matches the Figma `chat` style', () {
+    for (final tokens in [TrustworkTokens.dark, TrustworkTokens.light]) {
+      final chat = tokens.chat;
+      expect(chat.fontFamily, 'PlusJakartaSans');
+      expect(chat.fontWeight, FontWeight.w500);
+      expect(chat.fontSize, 9);
+      expect(chat.height, 12 / 9);
+      expect(chat.letterSpacing, 0.18);
+    }
+    final lerped = TrustworkTokens.dark.lerp(TrustworkTokens.light, 0.5);
+    expect(lerped.chat.fontSize, 9);
+    expect(
+      TrustworkTokens.dark
+          .copyWith(chat: const TextStyle(fontSize: 10))
+          .chat
+          .fontSize,
+      10,
+    );
+  });
+
   test('lerp does not throw', () {
     for (final t in [0.0, 0.5, 1.0]) {
       final result = TrustworkTokens.dark.lerp(TrustworkTokens.light, t);
