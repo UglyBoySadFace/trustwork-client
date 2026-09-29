@@ -176,10 +176,7 @@ class _SlideView extends StatelessWidget {
         ),
         const SizedBox(height: 21),
         Padding(
-          // Design box is x=38, w=317. The bundle has no Plus Jakarta Sans
-          // Regular, so the 400 body renders in Medium, which is about 1%
-          // wider; 2px more a side keeps the design's line breaks.
-          padding: const EdgeInsets.symmetric(horizontal: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 38),
           child: Text.rich(
             TextSpan(
               style: OnboardingStyles.benefitBody(context),

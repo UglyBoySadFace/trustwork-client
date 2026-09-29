@@ -43,7 +43,7 @@ abstract final class OnboardingStyles {
   static Color foreground(BuildContext context) {
     final tokens = TrustworkTokens.of(context);
     return Theme.of(context).brightness == Brightness.dark
-        ? tokens.onSurfaceStrong
+        ? tokens.white
         : tokens.motifBlue;
   }
 
