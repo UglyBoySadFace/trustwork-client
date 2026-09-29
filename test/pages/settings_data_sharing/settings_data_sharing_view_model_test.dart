@@ -93,7 +93,8 @@ void main() {
             flags[ShareableField.state],
             a.index >= AddressLevel.region.index,
           );
-          expect(flags[ShareableField.isAdult], g != AgeLevel.none);
+          expect(flags[ShareableField.isAdult], g == AgeLevel.isAdult);
+          expect(flags[ShareableField.decadeOfAge], g == AgeLevel.decadeOfAge);
           expect(flags[ShareableField.fullAge], g == AgeLevel.fullAge);
           expect(SharingLevels.fromFlags(flags), (a, g));
           expect(SharingLevels.isCanonical(flags), isTrue);
@@ -108,6 +109,39 @@ void main() {
         AgeLevel.decadeOfAge,
       ));
       expect(SharingLevels.isCanonical(legacy), isFalse);
+    });
+
+    test('legacy cumulative age flags map to the highest age level', () {
+      final legacy = _flags(country: true, isAdult: true, decade: true);
+      expect(SharingLevels.fromFlags(legacy), (
+        AddressLevel.country,
+        AgeLevel.decadeOfAge,
+      ));
+      expect(SharingLevels.isCanonical(legacy), isFalse);
+    });
+
+    test('consent defaults cover age fields up to the saved level', () {
+      final flags = _flags(country: true, state: true, decade: true);
+      expect(
+        SharingLevels.consentDefaults([
+          ShareableField.state,
+          ShareableField.street,
+          ShareableField.isAdult,
+          ShareableField.decadeOfAge,
+          ShareableField.fullAge,
+        ], flags),
+        {
+          ShareableField.state: true,
+          ShareableField.street: false,
+          ShareableField.isAdult: true,
+          ShareableField.decadeOfAge: true,
+          ShareableField.fullAge: false,
+        },
+      );
+      expect(
+        SharingLevels.consentDefaults([ShareableField.isAdult], _flags()),
+        {ShareableField.isAdult: false},
+      );
     });
 
     test('all-false server defaults are canonical (country only)', () {
@@ -146,18 +180,23 @@ void main() {
       expect(vm.value.dirty, isFalse);
     });
 
-    test('row toggles are cumulative', () async {
+    test('row toggles pick one level', () async {
       final (vm, _) = await load(_flags());
       vm.toggleAddress(ShareableField.street, true);
       expect(vm.value.address, AddressLevel.street);
+      vm.toggleAddress(ShareableField.state, true);
+      expect(vm.value.address, AddressLevel.region);
       vm.toggleAddress(ShareableField.state, false);
       expect(vm.value.address, AddressLevel.country);
+      vm.toggleAddress(ShareableField.streetFull, true);
       vm.toggleAddress(ShareableField.country, false);
-      expect(vm.value.address, AddressLevel.country);
+      expect(vm.value.address, AddressLevel.streetFull);
 
       vm.toggleAge(ShareableField.fullAge, true);
       expect(vm.value.age, AgeLevel.fullAge);
-      vm.toggleAge(ShareableField.isAdult, false);
+      vm.toggleAge(ShareableField.decadeOfAge, true);
+      expect(vm.value.age, AgeLevel.decadeOfAge);
+      vm.toggleAge(ShareableField.decadeOfAge, false);
       expect(vm.value.age, AgeLevel.none);
       vm.toggleAge(null, false);
       expect(vm.value.age, AgeLevel.isAdult);
@@ -171,7 +210,7 @@ void main() {
       expect(vm.value.dirty, isTrue);
     });
 
-    test('save sends one PUT with the cumulative payload', () async {
+    test('save sends only the chosen age level', () async {
       final (vm, fake) = await load(_flags(nationalities: true));
       vm.setAddressLevel(AddressLevel.street);
       vm.setAgeLevel(AgeLevel.decadeOfAge);
@@ -185,7 +224,6 @@ void main() {
             country: true,
             state: true,
             street: true,
-            isAdult: true,
             decade: true,
             nationalities: true,
           ),
@@ -267,24 +305,34 @@ void main() {
             .onPressed !=
         null;
 
-    testWidgets('switch sets a cumulative level and Save sends it', (
-      tester,
-    ) async {
+    testWidgets('switches pick one level and Save sends it', (tester) async {
       final fake = await pumpPage(tester);
       expect(saveEnabled(tester), isFalse);
       expect(find.text('THEY SEE: COUNTRY'), findsOneWidget);
 
       await tester.tap(switchIn('SharingDefaultsAddress', 2));
       await tester.pumpAndSettle();
-      expect(switchOn(tester, switchIn('SharingDefaultsAddress', 1)), isTrue);
+      expect(switchOn(tester, switchIn('SharingDefaultsAddress', 0)), isTrue);
+      expect(switchOn(tester, switchIn('SharingDefaultsAddress', 1)), isFalse);
+      expect(switchOn(tester, switchIn('SharingDefaultsAddress', 2)), isTrue);
       expect(find.text('THEY SEE: COUNTRY, REGION & STREET'), findsOneWidget);
       expect(saveEnabled(tester), isTrue);
+
+      // Age rows: Don't share, Adult, Decade of age, Age.
+      await tester.tap(switchIn('SharingDefaultsAge', 2));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 4; i++) {
+        expect(switchOn(tester, switchIn('SharingDefaultsAge', i)), i == 2);
+      }
 
       await tester.tap(find.byKey(const Key('SharingDefaultsSave')));
       await tester.pumpAndSettle();
       expect(fake.puts, hasLength(1));
       expect(fake.puts.single['share_street'], isTrue);
+      expect(fake.puts.single['share_state'], isTrue);
       expect(fake.puts.single['share_country'], isTrue);
+      expect(fake.puts.single['share_decade_of_age'], isTrue);
+      expect(fake.puts.single['share_is_adult'], isFalse);
       expect(saveEnabled(tester), isFalse);
     });
 

@@ -11,8 +11,10 @@ import 'sharing_defaults_goldens.dart';
 /// - no contact header (avatar, name, Trustwork ID, country): B1 makes this
 ///   the global defaults screen, so the sections start right under the bar;
 /// - "What you share with them" / "They see: …" instead of "TEN";
-/// - switches show the cumulative server-default state (country only, age
-///   "Don't share"), while the PNG mixes levels inconsistently;
+/// - switches show the server-default state (country only, age "Don't
+///   share"), while the PNG mixes levels inconsistently;
+/// - the explanation reads "Choose one level per category": levels are
+///   exclusive (2026-09-29), not "higher levels include everything above";
 /// - row labels reuse the existing field strings ("Region / state", "Full
 ///   address", "Adult", "Decade of age", "Age"), no own values under the rows
 ///   except the country placeholder (B3); the flag emoji renders as a box;

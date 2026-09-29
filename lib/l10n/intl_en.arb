@@ -4062,8 +4062,8 @@
   "@whatYouShareWithThem": {
     "description": "Sharing defaults section title (shown uppercased); 'them' = other people in general, not a contact"
   },
-  "higherLevelsIncludeAbove": "Pick how much detail each category reveals. Higher levels include everything above them.",
-  "@higherLevelsIncludeAbove": {
+  "sharingLevelsExplanation": "Pick how much detail each category reveals. Choose one level per category.",
+  "@sharingLevelsExplanation": {
     "description": "Sharing defaults explanation under the title"
   },
   "ageDontShare": "Don't share",

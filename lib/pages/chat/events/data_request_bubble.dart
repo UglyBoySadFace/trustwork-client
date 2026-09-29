@@ -9,6 +9,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/data_sharing/data_sharing_approval_card.dart';
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
+import 'package:fluffychat/utils/data_sharing/sharing_levels.dart';
 import 'package:fluffychat/utils/data_sharing/sharing_preferences_cache.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 
@@ -100,9 +101,7 @@ class _DataRequestBubbleState extends State<DataRequestBubble> {
     service.clearLastIncomingRequest();
     setState(() => _pendingRequest = null);
     final prefs = SharingPreferencesCache.read(Matrix.of(context).store);
-    final defaults = <ShareableField, bool>{
-      for (final f in req.fields) f: prefs?[f] ?? false,
-    };
+    final defaults = SharingLevels.consentDefaults(req.fields, prefs ?? {});
     await showModalBottomSheet<void>(
       context: context,
       isDismissible: false,

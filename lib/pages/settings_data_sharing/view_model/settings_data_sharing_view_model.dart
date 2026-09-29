@@ -11,8 +11,8 @@ import 'package:fluffychat/utils/data_sharing/sharing_levels.dart';
 import 'package:fluffychat/utils/data_sharing/sharing_preferences_cache.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 
-/// Global sharing defaults (Dark-5, decision B1): cumulative ADDRESS/AGE
-/// levels as a draft over `GET /me/sharing-preferences`, sent with one
+/// Global sharing defaults (Dark-5, decision B1): one ADDRESS and one AGE
+/// level as a draft over `GET /me/sharing-preferences`, sent with one
 /// `PUT /me/sharing-preferences` on [save].
 class SettingsDataSharingViewModel
     extends ValueNotifier<SettingsDataSharingState> {
@@ -59,23 +59,23 @@ class SettingsDataSharingViewModel
     value = value.copyWith(age: level, clearSaveError: true);
   }
 
-  /// Row switch in the ADDRESS section: on selects that level (and everything
-  /// above), off drops to the level above it. Country is locked on.
+  /// Row switch in the ADDRESS section: on selects that level, off drops
+  /// back to country only. Country is locked on.
   void toggleAddress(ShareableField field, bool on) {
     final level = AddressLevel.forField(field);
     if (level == AddressLevel.country) return;
-    setAddressLevel(on ? level : AddressLevel.values[level.index - 1]);
+    setAddressLevel(on ? level : AddressLevel.country);
   }
 
-  /// Row switch in the AGE section; `null` is the "Don't share" row. Turning
-  /// "Don't share" off selects the least detailed level.
+  /// Row switch in the AGE section; `null` is the "Don't share" row. On
+  /// selects that level, off drops to "Don't share". Turning "Don't share"
+  /// off selects the least detailed level.
   void toggleAge(ShareableField? field, bool on) {
     if (field == null) {
       setAgeLevel(on ? AgeLevel.none : AgeLevel.isAdult);
       return;
     }
-    final level = AgeLevel.forField(field);
-    setAgeLevel(on ? level : AgeLevel.values[level.index - 1]);
+    setAgeLevel(on ? AgeLevel.forField(field) : AgeLevel.none);
   }
 
   void clearSaveError() {

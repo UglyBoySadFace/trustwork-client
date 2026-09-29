@@ -1,7 +1,9 @@
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
 
-/// Cumulative ADDRESS level (Dark-5): each level includes everything above
-/// it. Country is mandatory, so there is no "none".
+/// ADDRESS level (Dark-5): one level is picked at a time. Country is
+/// mandatory, so there is no "none". A level shares the address down to its
+/// detail, so it also sends the coarser parts (a street needs its region and
+/// country to mean anything).
 enum AddressLevel {
   country(ShareableField.country),
   region(ShareableField.state),
@@ -17,8 +19,8 @@ enum AddressLevel {
       values.firstWhere((l) => l.field == field);
 }
 
-/// Cumulative AGE level (Dark-5): "Don't share", then adult or minor, decade,
-/// exact age. Each level includes everything above it.
+/// AGE level (Dark-5): "Don't share", then adult or minor, decade, exact age.
+/// Exclusive: a level shares only its own field.
 enum AgeLevel {
   none(null),
   isAdult(ShareableField.isAdult),
@@ -45,12 +47,13 @@ abstract final class SharingLevels {
         for (final f in ShareableCategory.address.fields)
           f: AddressLevel.forField(f).index <= address.index,
         for (final f in ShareableCategory.age.fields)
-          f: AgeLevel.forField(f).index <= age.index,
+          f: AgeLevel.forField(f) == age,
       };
 
-  /// Highest set level per category. Contiguous flags round-trip exactly.
-  /// Legacy non-contiguous flags (e.g. street without region) map up to
-  /// their highest set level; see [isCanonical].
+  /// Highest set level per category. Flags written by [toFlags] round-trip
+  /// exactly. Legacy flags (e.g. street without region, or the cumulative age
+  /// flags saved before age levels became exclusive) map up to their highest
+  /// set level; see [isCanonical].
   static (AddressLevel, AgeLevel) fromFlags(Map<ShareableField, bool> flags) {
     var address = AddressLevel.country;
     for (final level in AddressLevel.values) {
@@ -73,5 +76,21 @@ abstract final class SharingLevels {
     return normalized.entries.every(
       (e) => e.key == ShareableField.country || (flags[e.key] ?? false) == e.value,
     );
+  }
+
+  /// Pre-approval state of [fields] on a consent card. An age field is on
+  /// when the saved age level is at least that detailed (a decade level also
+  /// answers "adult or minor"); other fields follow their own flag.
+  static Map<ShareableField, bool> consentDefaults(
+    Iterable<ShareableField> fields,
+    Map<ShareableField, bool> flags,
+  ) {
+    final (_, age) = fromFlags(flags);
+    return {
+      for (final f in fields)
+        f: f.category == ShareableCategory.age
+            ? AgeLevel.forField(f).index <= age.index
+            : flags[f] ?? false,
+    };
   }
 }

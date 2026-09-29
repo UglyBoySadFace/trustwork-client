@@ -17,8 +17,8 @@ import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 
 /// Global sharing defaults (Dark-5, decision B1): "What you share with them",
-/// cumulative ADDRESS / AGE levels, a "They see" summary per group and an
-/// explicit save.
+/// one ADDRESS and one AGE level (the switches are exclusive), a "They see"
+/// summary per group and an explicit save.
 class SettingsDataSharingView extends StatefulWidget {
   final SettingsDataSharingViewModel viewModel;
 
@@ -153,7 +153,7 @@ class _SettingsDataSharingViewState extends State<SettingsDataSharingView> {
     final addressEntries = ShareSection.entriesFor(
       ShareableCategory.address,
       l10n,
-      isOn: (f) => AddressLevel.forField(f).index <= state.address.index,
+      isOn: (f) => AddressLevel.forField(f) == state.address,
       onChanged: vm.toggleAddress,
       busy: busy,
     );
@@ -167,7 +167,7 @@ class _SettingsDataSharingViewState extends State<SettingsDataSharingView> {
       ...ShareSection.entriesFor(
         ShareableCategory.age,
         l10n,
-        isOn: (f) => AgeLevel.forField(f).index <= state.age.index,
+        isOn: (f) => AgeLevel.forField(f) == state.age,
         onChanged: vm.toggleAge,
         busy: busy,
       ),
@@ -195,7 +195,7 @@ class _SettingsDataSharingViewState extends State<SettingsDataSharingView> {
         Padding(
           padding: textPadding,
           child: Text(
-            l10n.higherLevelsIncludeAbove,
+            l10n.sharingLevelsExplanation,
             style: tokens.btnNamesTxt.copyWith(
               color: tokens.onSurfaceStrong.withValues(alpha: 0.8),
               letterSpacing: 1.2,

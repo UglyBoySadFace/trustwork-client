@@ -6,6 +6,7 @@ import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
+import 'package:fluffychat/utils/data_sharing/sharing_levels.dart';
 
 typedef ConsentApproveFn =
     Future<void> Function(
@@ -92,7 +93,7 @@ class CallConsentViewModel extends ValueNotifier<CallConsentPrompt?> {
     final prefs = _readPreferences();
     value = CallConsentPrompt(
       request: next,
-      defaults: {for (final f in next.fields) f: prefs[f] ?? false},
+      defaults: SharingLevels.consentDefaults(next.fields, prefs),
     );
   }
 

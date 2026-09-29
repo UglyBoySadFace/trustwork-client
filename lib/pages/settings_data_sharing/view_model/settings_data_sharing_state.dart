@@ -24,8 +24,8 @@ class SettingsDataSharingState {
     this.age = AgeLevel.none,
   });
 
-  /// The draft differs from [values], or [values] hold legacy non-contiguous
-  /// flags that a save would normalize.
+  /// The draft differs from [values], or [values] hold legacy flags that a
+  /// save would normalize (see [SharingLevels.isCanonical]).
   bool get dirty {
     final (savedAddress, savedAge) = SharingLevels.fromFlags(values);
     return savedAddress != address ||
