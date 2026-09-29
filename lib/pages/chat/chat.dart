@@ -415,6 +415,15 @@ class ChatController extends State<ChatPageWithRoom>
     _contactsCache = Matrix.of(context).contactsCache
       ..revision.addListener(_onContactStateChanged);
     ContactRequestEventIndex.revision.addListener(_onContactStateChanged);
+    // Accepting a request adds the room to m.direct, which the header's
+    // "(Verified)" needs; the account data comes back with a later sync,
+    // possibly after the contacts cache already moved on.
+    _directChatsSub = room.client.onSync.stream
+        .where(
+          (update) =>
+              update.accountData?.any((e) => e.type == 'm.direct') ?? false,
+        )
+        .listen((_) => _onContactStateChanged());
     // A call-to-connect ring can hide the request behind an m.call.*
     // lastEvent; index it so the composer gate still sees the request.
     ContactRequestEventIndex.ensureScanned(room);
@@ -529,6 +538,15 @@ class ChatController extends State<ChatPageWithRoom>
   /// or the contact-request index changes, so the composer appears right
   /// after Accept without leaving the room.
   bool get canSendMessages => canSendInRoom(room, _contactsCache);
+
+  /// The unaccepted contact request addressed to us that this room is
+  /// waiting on, or null. While it is set, the composer slot holds the
+  /// request's Accept / Decline / Block / Request more info bar instead of
+  /// the composer (CHAT_unknown, decision C4 (a)).
+  Event? get pendingIncomingRequest =>
+      pendingIncomingContactRequest(room, _contactsCache);
+
+  StreamSubscription<SyncUpdate>? _directChatsSub;
 
   void _onContactStateChanged() {
     if (!mounted) return;
@@ -721,6 +739,7 @@ class ChatController extends State<ChatPageWithRoom>
     inputFocus.removeListener(_inputFocusListener);
     _contactsCache.revision.removeListener(_onContactStateChanged);
     ContactRequestEventIndex.revision.removeListener(_onContactStateChanged);
+    _directChatsSub?.cancel();
     super.dispose();
   }
 

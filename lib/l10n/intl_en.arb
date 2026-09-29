@@ -3663,6 +3663,34 @@
   "@noContactsYet": {},
   "connectionRequestAccepted": "Connection request accepted",
   "@connectionRequestAccepted": {},
+  "connectionRequestSent": "Connection request sent",
+  "@connectionRequestSent": {
+    "description": "Title of the requester's own contact-request card"
+  },
+  "waitingForContactToRespond": "Waiting for {mxid} to respond.",
+  "@waitingForContactToRespond": {
+    "description": "Requester's own contact-request card while the target hasn't answered",
+    "placeholders": {
+      "mxid": {"type": "String"}
+    }
+  },
+  "contactRequestWantsToConnect": "{name} wants to connect",
+  "@contactRequestWantsToConnect": {
+    "description": "System row above an incoming contact request's message",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "contactRequestYouAccepted": "You accepted this request.",
+  "@contactRequestYouAccepted": {},
+  "contactRequestYouDeclined": "You declined this request.",
+  "@contactRequestYouDeclined": {},
+  "contactRequestYouBlocked": "You blocked this requester.",
+  "@contactRequestYouBlocked": {},
+  "contactRequestInvalid": "Invalid contact request event.",
+  "@contactRequestInvalid": {},
+  "contactRequestNotFound": "Request not found",
+  "@contactRequestNotFound": {},
   "addAMessage": "Add a message (optional)",
   "@addAMessage": {},
   "initialMessageHint": "Say hi before they respond…",

@@ -31,6 +31,12 @@ class BasicButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final BasicButtonVariant variant;
 
+  /// Fill of the enabled [BasicButtonVariant.filled] pill; defaults to
+  /// `INFO_CALL`. The pending-request bar passes the `decline/answer` tones
+  /// (`tokens.decline`, `tokens.accept`). Disabled pills stay
+  /// `Neutral_light`; the outlined variant ignores it.
+  final Color? color;
+
   static const double height = 44.5;
 
   /// Outlined icon-only pill: padding 24/8 around an 18px icon.
@@ -52,6 +58,7 @@ class BasicButton extends StatelessWidget {
     this.showIcon = true,
     this.onPressed,
     this.variant = BasicButtonVariant.filled,
+    this.color,
     super.key,
   });
 
@@ -128,7 +135,7 @@ class BasicButton extends StatelessWidget {
   Widget _buildFilled(BuildContext context) {
     final tokens = TrustworkTokens.of(context);
     final enabled = onPressed != null;
-    final fill = enabled ? tokens.infoCall : tokens.neutralLight;
+    final fill = enabled ? color ?? tokens.infoCall : tokens.neutralLight;
     final foreground = tokens.white;
     return Semantics(
       button: true,

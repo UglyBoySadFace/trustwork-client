@@ -12,6 +12,8 @@ import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat/chat_input_row.dart';
+import 'package:fluffychat/pages/chat/events/contact_request_bubble.dart';
+import 'package:fluffychat/pages/chat/pending_request_action_bar.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -26,6 +28,8 @@ const _requester = '@stranger:server';
 
 /// Gate P1: the target of an unaccepted incoming contact request gets no
 /// composer, and gets one as soon as they accept, without leaving the room.
+/// Plan 21: until then the slot holds the request's action bar, and the
+/// header goes from "(unknown)" to "(Verified)".
 void main() {
   late Client client;
 
@@ -73,9 +77,12 @@ void main() {
     );
   });
 
-  setUp(mockSecureStorage);
+  setUp(() {
+    mockSecureStorage();
+    ContactRequestActions.reset();
+  });
 
-  testWidgets('composer is hidden until the request is accepted', (
+  testWidgets('the request bar holds the slot until the request is accepted', (
     tester,
   ) async {
     // The timeline and the Accept side effects hit the (real-async) test
@@ -149,9 +156,21 @@ void main() {
     expect(room.canSendDefaultMessages, isTrue);
     expect(controller.canSendMessages, isFalse);
     expect(find.byType(ChatInputRow), findsNothing);
+    // Plan 21: the request's actions take the composer slot; the card in
+    // the timeline has none of its own.
+    final bar = find.byType(PendingRequestActionBar);
+    expect(bar, findsOneWidget);
+    for (final label in ['Accept', 'Decline', 'Block', 'Request more info']) {
+      expect(
+        find.descendant(of: bar, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
     expect(find.text('Accept'), findsOneWidget);
+    expect(find.text('Stranger wants to connect'), findsOneWidget);
     // Plan 18: the header flags the requester as unknown, on the TopFade bar.
     expect(find.text('(unknown)'), findsOneWidget);
+    expect(find.text('(Verified)'), findsNothing);
     final appBar = tester.widget<AppBar>(find.byType(AppBar));
     expect(
       appBar.backgroundColor,
@@ -163,8 +182,10 @@ void main() {
     await settle();
     expect(posts, ['/contacts/requests/5/accept']);
     expect(find.text('You accepted this request.'), findsOneWidget);
-    // The contacts refresh is still in flight: the requester isn't a
-    // contact yet, so the room stays locked.
+    // The bar has nothing left to offer, but the contacts refresh is still
+    // in flight: the requester isn't a contact yet, so the room stays
+    // locked.
+    expect(find.text('Accept'), findsNothing);
     expect(find.byType(ChatInputRow), findsNothing);
 
     // Only the contacts response lands now (no real-async window for any
@@ -173,8 +194,34 @@ void main() {
     await tester.pump();
     expect(controller.canSendMessages, isTrue);
     expect(find.byType(ChatInputRow), findsOneWidget);
-    // The same signal clears the header's unknown flag.
+    expect(find.byType(PendingRequestActionBar), findsNothing);
+    // The same signal clears the header's unknown flag, and the card keeps
+    // the outcome as history.
     expect(find.text('(unknown)'), findsNothing);
+    expect(find.text('You accepted this request.'), findsOneWidget);
+
+    // Accept put the room into m.direct; once that syncs back, the header
+    // reads "(Verified)", still in the same room.
+    expect(find.text('(Verified)'), findsNothing);
+    await tester.runAsync(
+      () => client.handleSync(
+        SyncUpdate(
+          nextBatch: 'gate-direct',
+          accountData: [
+            BasicEvent(
+              type: 'm.direct',
+              content: {
+                _requester: [_roomId],
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(room.directChatMatrixID, _requester);
+    expect(find.text('(Verified)'), findsOneWidget);
+    expect(find.byType(ChatInputRow), findsOneWidget);
 
     // Let the room-state rate limiter's timer run out before teardown.
     await tester.pumpWidget(const SizedBox());

@@ -138,8 +138,15 @@ class Message extends StatelessWidget {
         previousEvent!.originServerTs.sameEnvironment(event.originServerTs) &&
         previousEvent!.originServerTs.isSameLocalDay(event.originServerTs);
 
+    // The target's view of a contact request (CHAT_unknown, plan 21) draws
+    // its own system row and incoming bubble; the requester's card stays in
+    // an own bubble.
+    final drawsOwnBubble = event.type == contactRequestEventType && !ownMessage;
+
     // Sender avatars and names only in groups (CHAT_verified logic delta 6).
-    final showSender = !ownMessage && !event.room.isDirectChat;
+    // An incoming request isn't in m.direct before accept, but it is 1:1.
+    final showSender =
+        !ownMessage && !event.room.isDirectChat && !drawsOwnBubble;
 
     final textColor = ChatBubble.foregroundFor(tone, tokens, theme.brightness);
     // Links keep their underline and take the bubble's text colour, which
@@ -293,7 +300,9 @@ class Message extends StatelessWidget {
       ],
     );
 
-    final bubble = noBubble
+    final bubble = drawsOwnBubble
+        ? bubbleContent
+        : noBubble
         // Lined up with the bubbles, whose tail slot it leaves empty.
         ? Padding(
             padding: EdgeInsetsDirectional.only(

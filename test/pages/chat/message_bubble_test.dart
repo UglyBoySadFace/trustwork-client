@@ -16,6 +16,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/events/bubble_meta.dart';
 import 'package:fluffychat/pages/chat/events/chat_bubble.dart';
 import 'package:fluffychat/pages/chat/events/message.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -221,5 +222,55 @@ void main() {
     // Let the avatars' presence and profile lookups time out.
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 11));
+  });
+
+  Event contactRequest(Room room, {required bool incoming}) => Event(
+    type: contactRequestEventType,
+    content: <String, Object?>{
+      'request_id': 5,
+      'requester_matrix_id': incoming ? _stranger : client.userID,
+      'requester_display_name': 'John Doe',
+      'target_matrix_id': incoming ? client.userID : _stranger,
+      'status': 'pending',
+      'initial_message': 'Hi, it is me',
+    },
+    senderId: incoming ? _stranger : client.userID!,
+    eventId: '\$request${counter++}',
+    originServerTs: DateTime(2025, 10, 23, 18, 56),
+    room: room,
+  );
+
+  testWidgets('incoming contact request (plan 21): a system row and one '
+      'orange bubble with its time, no sender avatar or name', (tester) async {
+    // Not in m.direct before accept, like the target's pending room.
+    final room = newRoom(direct: false);
+    await pumpMessages(tester, room, [contactRequest(room, incoming: true)]);
+
+    expect(find.text('John Doe wants to connect'), findsOneWidget);
+    // The card draws its own bubble; Message doesn't wrap it in another.
+    expect(find.byType(ChatBubble), findsOneWidget);
+    expect(bubbleOf(tester, 'Hi, it is me').tone, BubbleTone.unknown);
+    expect(bubbleOf(tester, 'Hi, it is me').tail, isTrue);
+    expect(find.byType(BubbleMeta), findsOneWidget);
+    expect(find.byType(Avatar), findsNothing);
+    expect(find.text(_stranger), findsNothing);
+    expect(find.text('Stranger'), findsNothing);
+    // Lined up with every incoming bubble: the tail slot starts 8px in.
+    expect(tester.getTopLeft(find.byType(ChatBubble)).dx, 8);
+  });
+
+  testWidgets("the requester's own request stays a card in an own bubble", (
+    tester,
+  ) async {
+    final room = newRoom(direct: false);
+    await pumpMessages(tester, room, [contactRequest(room, incoming: false)]);
+
+    expect(find.text('Connection request sent'), findsOneWidget);
+    expect(find.byType(Card), findsOneWidget);
+    expect(
+      tester.widget<ChatBubble>(find.byType(ChatBubble)).tone,
+      BubbleTone.own,
+    );
+    expect(find.text('Hi, it is me'), findsNothing);
   });
 }

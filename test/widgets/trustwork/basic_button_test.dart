@@ -41,6 +41,41 @@ void main() {
       expect(taps, 1);
     });
 
+    testWidgets('BasicButton filled with a tone colour ($brightness)', (
+      tester,
+    ) async {
+      final tokens = brightness == Brightness.dark
+          ? TrustworkTokens.dark
+          : TrustworkTokens.light;
+      await pumpComponent(
+        tester,
+        Column(
+          children: [
+            BasicButton(
+              label: 'Accept',
+              showIcon: false,
+              color: tokens.accept,
+              onPressed: () {},
+            ),
+            BasicButton(label: 'Decline', color: tokens.decline),
+          ],
+        ),
+        brightness: brightness,
+      );
+      final pills = tester
+          .widgetList<Material>(
+            find.descendant(
+              of: find.byType(BasicButton),
+              matching: find.byType(Material),
+            ),
+          )
+          .map((m) => m.color)
+          .toList();
+      // Enabled takes the tone; disabled stays Neutral_light.
+      expect(pills, [tokens.accept, tokens.neutralLight]);
+      expect(find.byType(TwIcon), findsOneWidget);
+    });
+
     testWidgets('BasicButton disabled, custom icon ($brightness)', (
       tester,
     ) async {

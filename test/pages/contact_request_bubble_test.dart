@@ -7,18 +7,22 @@ import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/chat/events/bubble_meta.dart';
+import 'package:fluffychat/pages/chat/events/chat_bubble.dart';
 import 'package:fluffychat/pages/chat/events/contact_request_bubble.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
-import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import '../utils/test_client.dart';
 import '../utils/trustwork_test_helpers.dart';
 
-// FakeMatrixApi accepts arbitrary send/state PUTs for this room ID, which the
-// accept flow needs (addToDirectChat + com.trustwork.contact_accepted event).
 const roomId = '!1234:fakeServer.notExisting';
 
+/// The request card in the timeline. The target's actions live in the
+/// composer slot (`pending_request_action_bar_test.dart`); the card shows
+/// the request and its outcome.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -26,12 +30,15 @@ void main() {
   late Room room;
 
   setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await AppSettings.init(loadWebConfigFile: false);
     client = await prepareTestClient(loggedIn: true);
     room = Room(id: roomId, client: client);
   });
 
   setUp(() async {
     mockSecureStorage();
+    ContactRequestActions.reset();
   });
 
   Event buildEvent({
@@ -51,13 +58,14 @@ void main() {
     type: 'com.trustwork.contact_request',
     eventId: '\$request5',
     senderId: senderId,
-    originServerTs: DateTime.now(),
+    originServerTs: DateTime(2025, 10, 23, 18, 56),
     room: room,
   );
 
   Future<Widget> buildApp(
     Event event, {
     Map<String, String>? contacts,
+    Brightness brightness = Brightness.dark,
   }) async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       if (contacts != null) ContactsCache.storageKey: jsonEncode(contacts),
@@ -65,21 +73,66 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final state = TestMatrixState(client: client, store: prefs)
       ..contactsCache.loadFromStore(prefs);
-    return MaterialApp(
-      localizationsDelegates: L10n.localizationsDelegates,
-      supportedLocales: L10n.supportedLocales,
-      home: Provider<MatrixState>.value(
-        value: state,
-        child: Scaffold(
-          body: SingleChildScrollView(
-            child: ContactRequestBubble(event: event),
+    return Builder(
+      builder: (context) => MaterialApp(
+        theme: FluffyThemes.buildTheme(context, brightness),
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        home: Provider<MatrixState>.value(
+          value: state,
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: ContactRequestBubble(event: event),
+            ),
           ),
         ),
       ),
     );
   }
 
-  testWidgets('recipient sees the request card with all actions', (
+  for (final brightness in Brightness.values) {
+    testWidgets('target: system row above the initial message as an orange '
+        'incoming bubble, no actions ($brightness)', (tester) async {
+      await tester.pumpWidget(
+        await buildApp(
+          buildEvent(senderId: '@alice:server', initialMessage: 'Hi, it is me'),
+          brightness: brightness,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Alice wants to connect'), findsOneWidget);
+      final bubble = tester.widget<ChatBubble>(
+        find.ancestor(
+          of: find.text('Hi, it is me'),
+          matching: find.byType(ChatBubble),
+        ),
+      );
+      expect(bubble.tone, BubbleTone.unknown);
+      expect(bubble.tail, isTrue);
+      final meta = tester.widget<BubbleMeta>(find.byType(BubbleMeta));
+      expect(meta.tone, BubbleTone.unknown);
+      expect(meta.delivery, BubbleDelivery.none);
+      expect(find.text('6:56 PM'), findsOneWidget);
+      // The system row sits above the bubble, centred.
+      final row = find.text('Alice wants to connect');
+      expect(
+        tester.getBottomLeft(row).dy,
+        lessThan(tester.getTopLeft(find.byType(ChatBubble)).dy),
+      );
+      expect(
+        tester.getCenter(row).dx,
+        closeTo(tester.getCenter(find.byType(Scaffold)).dx, 0.5),
+      );
+      // Accept / Decline / Block / Request more info moved to the bar.
+      for (final label in ['Accept', 'Decline', 'Block', 'Request more info']) {
+        expect(find.text(label), findsNothing);
+      }
+      expect(find.byType(Card), findsNothing);
+    });
+  }
+
+  testWidgets('target: without an initial message there is no bubble', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -88,23 +141,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Alice wants to connect'), findsOneWidget);
-    expect(find.text('Accept'), findsOneWidget);
-    expect(find.text('Decline'), findsOneWidget);
-    expect(find.text('Block'), findsOneWidget);
-    expect(find.text('Request more info'), findsOneWidget);
+    expect(find.byType(ChatBubble), findsNothing);
   });
 
-  testWidgets('recipient sees the initial message when present', (
+  testWidgets('target: an accepted request stays as history, now blue', (
     tester,
   ) async {
     await tester.pumpWidget(
       await buildApp(
         buildEvent(senderId: '@alice:server', initialMessage: 'Hi, it is me'),
+        contacts: <String, String>{'@alice:server': 'Alice'},
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Hi, it is me'), findsOneWidget);
+    expect(find.text('Alice wants to connect'), findsOneWidget);
+    expect(find.text('You accepted this request.'), findsOneWidget);
+    expect(
+      tester.widget<ChatBubble>(find.byType(ChatBubble)).tone,
+      BubbleTone.contact,
+    );
   });
 
   testWidgets('sender sees a waiting card without the initial message', (
@@ -121,14 +177,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(Card), findsOneWidget);
     expect(find.text('Connection request sent'), findsOneWidget);
-    expect(
-      find.text('Waiting for @bob:server to respond.'),
-      findsOneWidget,
-    );
+    expect(find.text('Waiting for @bob:server to respond.'), findsOneWidget);
     // The greeting is only rendered on the recipient side.
     expect(find.text('Hi, it is me'), findsNothing);
     expect(find.text('Accept'), findsNothing);
+    expect(find.byType(ChatBubble), findsNothing);
   });
 
   testWidgets('sender sees accepted state once the target is a contact', (
@@ -145,95 +200,12 @@ void main() {
     expect(find.text('Connection request accepted'), findsOneWidget);
   });
 
-  testWidgets('an event without request_id renders as invalid', (
-    tester,
-  ) async {
+  testWidgets('an event without request_id renders as invalid', (tester) async {
     await tester.pumpWidget(
       await buildApp(buildEvent(senderId: '@alice:server', requestId: null)),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Invalid contact request event.'), findsOneWidget);
-  });
-
-  testWidgets('accept posts to the accept endpoint and resolves the card', (
-    tester,
-  ) async {
-    final posts = <String>[];
-    TrustworkApiService.instance.dio.httpClientAdapter = MockAdapter((
-      options,
-    ) async {
-      if (options.method == 'POST') {
-        posts.add(options.path);
-        return jsonBody(200, <String, dynamic>{
-          'matrix_user_id': '@alice:server',
-          'display_name': 'Alice',
-        });
-      }
-      // Incoming-request count refresh + contacts-cache refresh.
-      return jsonBody(200, <Object>[]);
-    });
-
-    await tester.pumpWidget(
-      await buildApp(buildEvent(senderId: '@alice:server')),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Accept'));
-    await tester.pumpAndSettle();
-
-    expect(posts, ['/contacts/requests/5/accept']);
-    expect(find.text('You accepted this request.'), findsOneWidget);
-    expect(find.text('Accept'), findsNothing);
-  });
-
-  testWidgets('decline posts to the decline endpoint and resolves the card', (
-    tester,
-  ) async {
-    final posts = <String>[];
-    TrustworkApiService.instance.dio.httpClientAdapter = MockAdapter((
-      options,
-    ) async {
-      if (options.method == 'POST') {
-        posts.add(options.path);
-        return jsonBody(200, <String, dynamic>{});
-      }
-      return jsonBody(200, <Object>[]);
-    });
-
-    await tester.pumpWidget(
-      await buildApp(buildEvent(senderId: '@alice:server')),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Decline'));
-    await tester.pumpAndSettle();
-
-    expect(posts, ['/contacts/requests/5/decline']);
-    expect(find.text('You declined this request.'), findsOneWidget);
-  });
-
-  testWidgets('a failing action shows a snackbar and keeps the card open', (
-    tester,
-  ) async {
-    TrustworkApiService.instance.dio.httpClientAdapter = MockAdapter((
-      options,
-    ) async {
-      if (options.method == 'POST') {
-        return jsonBody(500, <String, dynamic>{'detail': 'server broke'});
-      }
-      return jsonBody(200, <Object>[]);
-    });
-
-    await tester.pumpWidget(
-      await buildApp(buildEvent(senderId: '@alice:server')),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Block'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('server broke'), findsOneWidget);
-    expect(find.text('Accept'), findsOneWidget);
   });
 }

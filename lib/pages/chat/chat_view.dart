@@ -14,6 +14,7 @@ import 'package:fluffychat/pages/chat/chat_app_bar_list_tile.dart';
 import 'package:fluffychat/pages/chat/chat_app_bar_title.dart';
 import 'package:fluffychat/pages/chat/chat_event_list.dart';
 import 'package:fluffychat/pages/chat/encryption_button.dart';
+import 'package:fluffychat/pages/chat/pending_request_action_bar.dart';
 import 'package:fluffychat/pages/chat/pinned_events.dart';
 import 'package:fluffychat/pages/chat/reply_display.dart';
 import 'package:fluffychat/utils/account_config.dart';
@@ -209,6 +210,7 @@ class ChatView extends StatelessWidget {
             if (scrollUpBannerEventId != null && activeThreadId == null) {
               appbarBottomHeight += ChatAppBarListTile.fixedHeight;
             }
+            final pendingRequest = controller.pendingIncomingRequest;
             return Scaffold(
               appBar: UpperNavBar(
                 variant: UpperNavBarVariant.sectionHead,
@@ -430,9 +432,9 @@ class ChatView extends StatelessWidget {
                                 ),
                               ),
                             )
-                          // Nothing here while an incoming contact request is
-                          // unaccepted (gate P1): the request card in the
-                          // timeline is the only way to act until then.
+                          // No composer while an incoming contact request is
+                          // unaccepted (gate P1): the request's actions take
+                          // the slot instead (the `else` below).
                           else if (controller.canSendMessages &&
                               controller.room.membership == Membership.join)
                             Container(
@@ -499,6 +501,21 @@ class ChatView extends StatelessWidget {
                                           ChatEmojiPicker(controller),
                                         ],
                                       ),
+                              ),
+                            )
+                          // CHAT_unknown (decision C4 (a)): the target answers
+                          // the request where the composer would be.
+                          else if (pendingRequest != null)
+                            Container(
+                              margin: EdgeInsets.symmetric(
+                                horizontal: bottomSheetPadding,
+                              ),
+                              constraints: const BoxConstraints(
+                                maxWidth: FluffyThemes.maxTimelineWidth,
+                              ),
+                              alignment: Alignment.center,
+                              child: PendingRequestActionBar(
+                                request: pendingRequest,
                               ),
                             ),
                         ],

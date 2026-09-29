@@ -15,6 +15,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat/chat_input_row.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import '../utils/test_client.dart';
@@ -185,6 +186,79 @@ Future<Client> prepareChatVerifiedClient({
   return client;
 }
 
+/// The CHAT_unknown requester (the frame's "John Doe").
+const chatUnknownRequester = '@john:server';
+
+/// Signs in a fake client with the CHAT_unknown room (plan 21): the target's
+/// view of an incoming contact request from "John Doe" (Thursday 23 Oct
+/// 2025, 18:56) whose initial message is the frame's incoming text. The room
+/// isn't in m.direct and John isn't a contact, as before any accept. Call
+/// from `setUpAll`.
+Future<Client> prepareChatUnknownClient() async {
+  SharedPreferences.setMockInitialValues(<String, Object>{
+    AppSettings.sendTypingNotifications.key: false,
+  });
+  await AppSettings.init(loadWebConfigFile: false);
+  final client = await prepareTestClient(loggedIn: true);
+  for (var i = 0; i < 200 && client.prevBatch == null; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  client.backgroundSync = false;
+  // As configured in ClientManager: the request is a room-preview event.
+  client.roomPreviewLastEvents.add(contactRequestEventType);
+  final ownId = client.userID!;
+
+  // Matrix profiles are blank in request rooms; the name comes from the
+  // request card.
+  MatrixEvent member(String userId) => MatrixEvent(
+    type: EventTypes.RoomMember,
+    content: <String, Object?>{'membership': 'join'},
+    senderId: userId,
+    stateKey: userId,
+    eventId: '\$member-$userId',
+    originServerTs: DateTime(2025, 10, 23, 18),
+  );
+
+  await client.handleSync(
+    SyncUpdate(
+      nextBatch: 'unknown',
+      rooms: RoomsUpdate(
+        join: {
+          _roomId: JoinedRoomUpdate(
+            summary: RoomSummary.fromJson({
+              'm.joined_member_count': 2,
+              'm.invited_member_count': 0,
+              'm.heroes': [chatUnknownRequester],
+            }),
+            state: [member(ownId), member(chatUnknownRequester)],
+            timeline: TimelineUpdate(
+              limited: false,
+              events: [
+                MatrixEvent(
+                  type: contactRequestEventType,
+                  content: <String, Object?>{
+                    'request_id': 21,
+                    'requester_matrix_id': chatUnknownRequester,
+                    'requester_display_name': 'John Doe',
+                    'target_matrix_id': ownId,
+                    'status': 'pending',
+                    'initial_message': _incoming,
+                  },
+                  senderId: chatUnknownRequester,
+                  eventId: r'$request',
+                  originServerTs: DateTime(2025, 10, 23, 18, 56),
+                ),
+              ],
+            ),
+          ),
+        },
+      ),
+    ),
+  );
+  client.rooms.removeWhere((r) => r.id != _roomId);
+  return client;
+}
+
 /// Pumps a few frames, letting real async work (database, http) run between
 /// them.
 Future<void> settleChatPage(WidgetTester tester) async {
@@ -198,16 +272,17 @@ Future<void> settleChatPage(WidgetTester tester) async {
 
 /// Pumps the real [ChatPageWithRoom] for the CHAT_verified room of [client]
 /// in the 393×852 frame (43pt top and 34pt bottom insets), with the contact
-/// in the contacts cache. [frozenTickers] keeps the typing dots on the
-/// baseline, as drawn.
+/// in the contacts cache ([contacts] replaces it; CHAT_unknown passes none).
+/// [frozenTickers] keeps the typing dots on the baseline, as drawn.
 Future<void> pumpChatVerifiedPage(
   WidgetTester tester,
   Client client, {
   bool frozenTickers = false,
   Brightness brightness = Brightness.dark,
+  Map<String, String> contacts = const {_partner: 'Silný Orel'},
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{
-    ContactsCache.storageKey: jsonEncode({_partner: 'Silný Orel'}),
+    ContactsCache.storageKey: jsonEncode(contacts),
   });
   final prefs = await tester.runAsync(SharedPreferences.getInstance);
   final state = _SingleAccountMatrixState(client: client, store: prefs)

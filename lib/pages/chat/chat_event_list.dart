@@ -86,6 +86,11 @@ class ChatEventList extends StatelessWidget {
                     ),
                   );
                 }
+                // An unaccepted incoming request is one-way (decision C4):
+                // no read state and no typing until the target accepts.
+                if (controller.pendingIncomingRequest != null) {
+                  return const SizedBox.shrink();
+                }
                 return Column(
                   mainAxisSize: .min,
                   children: [
