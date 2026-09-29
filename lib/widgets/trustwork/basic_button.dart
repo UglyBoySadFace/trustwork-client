@@ -3,30 +3,129 @@ import 'package:flutter/material.dart';
 import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 
+/// Figma `BASIC_Button` variants.
+enum BasicButtonVariant {
+  /// Blue pill (`INFO_CALL`) with a white stroke, a leading icon and a label.
+  filled,
+
+  /// Outlined, icon-only pill (the attach tray, 405:2690): 66×34, a 1px
+  /// outside `INFO_CALL` stroke under a 30% white layer, and an 18px icon in the
+  /// same colour. The label is only the tooltip and semantics label.
+  outlinedIcon,
+}
+
 /// Figma `BASIC_Button`: blue pill (`INFO_CALL`) with a white stroke, a
 /// leading icon (question mark by default) and a `Name_contact/chat/phone_list`
 /// label. `onPressed == null` renders the disabled grey (`Neutral_light`).
+///
+/// [BasicButtonVariant.outlinedIcon] draws the outlined, icon-only pill
+/// instead; [label] then becomes its tooltip.
 class BasicButton extends StatelessWidget {
   final String label;
 
   /// Leading icon; defaults to [TwIcons.questionCircle]. Pass
-  /// [showIcon] false for a label-only pill.
+  /// [showIcon] false for a label-only pill. An icon without its own colour
+  /// or size takes the variant's (white 20px filled, blue 18px outlined).
   final Widget? icon;
   final bool showIcon;
   final VoidCallback? onPressed;
+  final BasicButtonVariant variant;
 
   static const double height = 44.5;
+
+  /// Outlined icon-only pill: padding 24/8 around an 18px icon.
+  static const double outlinedHeight = 34;
+  static const double outlinedWidth = 66;
+  static const double outlinedIconSize = 18;
+  static const EdgeInsets outlinedPadding = EdgeInsets.symmetric(
+    horizontal: 24,
+    vertical: 8,
+  );
+
+  /// Opacity of the white layer Figma stacks on the `INFO_CALL` stroke and
+  /// `info_icon_blue` icon of the outlined pill (visible colour ≈ #768DCC).
+  static const double outlinedWhiteLayerAlpha = 0.3;
 
   const BasicButton({
     required this.label,
     this.icon,
     this.showIcon = true,
     this.onPressed,
+    this.variant = BasicButtonVariant.filled,
     super.key,
   });
 
+  /// Stroke and icon colour of the enabled outlined pill. Dark mode composites
+  /// the design's 30% white layer over `INFO_CALL`; light mode (no frame)
+  /// keeps plain `INFO_CALL`, which reads on the light background.
+  static Color outlinedColorFor(
+    TrustworkTokens tokens,
+    Brightness brightness,
+  ) => brightness == Brightness.dark
+      ? Color.alphaBlend(
+          tokens.white.withValues(alpha: outlinedWhiteLayerAlpha),
+          tokens.infoCall,
+        )
+      : tokens.infoCall;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => switch (variant) {
+    BasicButtonVariant.filled => _buildFilled(context),
+    BasicButtonVariant.outlinedIcon => _buildOutlinedIcon(context),
+  };
+
+  Widget _buildOutlinedIcon(BuildContext context) {
+    final tokens = TrustworkTokens.of(context);
+    final enabled = onPressed != null;
+    final color = enabled
+        ? outlinedColorFor(tokens, Theme.of(context).brightness)
+        : tokens.neutralLight;
+    const shape = StadiumBorder();
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: Material(
+          type: MaterialType.transparency,
+          // Figma strokes this pill OUTSIDE its 66×34 box.
+          shape: shape.copyWith(
+            side: BorderSide(
+              color: color,
+              strokeAlign: BorderSide.strokeAlignOutside,
+            ),
+          ),
+          // No clip: it would cut the outside stroke. The ink is clipped by
+          // the InkWell's [shape].
+          child: InkWell(
+            onTap: onPressed,
+            customBorder: shape,
+            child: SizedBox(
+              width: outlinedWidth,
+              height: outlinedHeight,
+              child: Padding(
+                padding: outlinedPadding,
+                child: IconTheme.merge(
+                  data: IconThemeData(color: color, size: outlinedIconSize),
+                  child:
+                      icon ??
+                      TwIcon(
+                        TwIcons.questionCircle,
+                        color: color,
+                        size: outlinedIconSize,
+                      ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilled(BuildContext context) {
     final tokens = TrustworkTokens.of(context);
     final enabled = onPressed != null;
     final fill = enabled ? tokens.infoCall : tokens.neutralLight;

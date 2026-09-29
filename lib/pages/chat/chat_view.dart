@@ -176,6 +176,7 @@ class ChatView extends StatelessWidget {
       canPop:
           controller.selectedEvents.isEmpty &&
           !controller.showEmojiPicker &&
+          !controller.showAttachTray &&
           controller.activeThreadId == null,
       onPopInvokedWithResult: (pop, _) async {
         if (pop) return;
@@ -183,6 +184,8 @@ class ChatView extends StatelessWidget {
           controller.clearSelectedEvents();
         } else if (controller.showEmojiPicker) {
           controller.emojiPickerAction();
+        } else if (controller.showAttachTray) {
+          controller.hideAttachTray();
         } else if (controller.activeThreadId != null) {
           controller.closeThread();
         }
@@ -433,16 +436,30 @@ class ChatView extends StatelessWidget {
                           else if (controller.canSendMessages &&
                               controller.room.membership == Membership.join)
                             Container(
-                              margin: EdgeInsets.all(bottomSheetPadding),
+                              // The composer (CHAT_verified `msg_field`) has
+                              // no container and brings its own vertical
+                              // padding; select mode and the abandoned-DM
+                              // actions keep FluffyChat's rounded card.
+                              margin: EdgeInsets.symmetric(
+                                horizontal: bottomSheetPadding,
+                                vertical:
+                                    controller.selectMode ||
+                                        controller.room.isAbandonedDMRoom ==
+                                            true
+                                    ? bottomSheetPadding
+                                    : 0,
+                              ),
                               constraints: const BoxConstraints(
                                 maxWidth: FluffyThemes.maxTimelineWidth,
                               ),
                               alignment: Alignment.center,
                               child: Material(
                                 clipBehavior: Clip.hardEdge,
-                                color: controller.selectedEvents.isNotEmpty
+                                color: controller.selectMode
                                     ? theme.colorScheme.tertiaryContainer
-                                    : theme.colorScheme.surfaceContainerHigh,
+                                    : controller.room.isAbandonedDMRoom == true
+                                    ? theme.colorScheme.surfaceContainerHigh
+                                    : Colors.transparent,
                                 borderRadius: BorderRadius.circular(32),
                                 child: controller.room.isAbandonedDMRoom == true
                                     ? Row(

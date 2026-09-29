@@ -4131,5 +4131,13 @@
       "field": {"type": "String"},
       "sensitivity": {"type": "String"}
     }
+  },
+  "attach": "Attach",
+  "@attach": {
+    "description": "Tooltip of the composer's + button that opens and closes the attach tray"
+  },
+  "camera": "Camera",
+  "@camera": {
+    "description": "Attach tray pill that opens the take-photo / record-video choice"
   }
 }

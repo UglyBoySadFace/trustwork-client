@@ -32,6 +32,9 @@ class InputBar extends StatelessWidget {
   final List<Emoji> suggestionEmojis;
   final ContactsCache? contactsCache;
 
+  /// Text style of the field; null keeps the theme's default.
+  final TextStyle? style;
+
   const InputBar({
     required this.room,
     this.minLines,
@@ -48,6 +51,7 @@ class InputBar extends StatelessWidget {
     this.readOnly = false,
     required this.suggestionEmojis,
     this.contactsCache,
+    this.style,
     super.key,
   });
 
@@ -394,6 +398,7 @@ class InputBar extends StatelessWidget {
         controller: controller,
         focusNode: focusNode,
         readOnly: readOnly,
+        style: style,
         contextMenuBuilder: (c, e) => markdownContextBuilder(c, e, controller),
         contentInsertionConfiguration: ContentInsertionConfiguration(
           onContentInserted: (KeyboardInsertedContent content) {

@@ -57,6 +57,86 @@ void main() {
       expect(tester.widget<InkWell>(find.byType(InkWell)).onTap, isNull);
     });
 
+    testWidgets('BasicButton outlined icon-only, tap ($brightness)', (
+      tester,
+    ) async {
+      var taps = 0;
+      await pumpComponent(
+        tester,
+        BasicButton(
+          label: 'Camera',
+          variant: BasicButtonVariant.outlinedIcon,
+          icon: const TwIcon(TwIcons.camera),
+          onPressed: () => taps++,
+        ),
+        brightness: brightness,
+      );
+      final tokens = TrustworkTokens.of(
+        tester.element(find.byType(BasicButton)),
+      );
+      final expected = BasicButton.outlinedColorFor(tokens, brightness);
+      expect(
+        expected,
+        brightness == Brightness.dark
+            ? isNot(tokens.infoCall)
+            : tokens.infoCall,
+      );
+      // Transparent pill, 1px stroke in the outlined colour.
+      final pill = _pill(tester);
+      expect(pill.type, MaterialType.transparency);
+      expect((pill.shape! as StadiumBorder).side.color, expected);
+      expect((pill.shape! as StadiumBorder).side.width, 1);
+      expect(
+        (pill.shape! as StadiumBorder).side.strokeAlign,
+        BorderSide.strokeAlignOutside,
+      );
+      // 66×34 with an 18px icon in the same colour, and no visible label.
+      expect(
+        tester.getSize(find.byType(BasicButton)),
+        const Size(BasicButton.outlinedWidth, BasicButton.outlinedHeight),
+      );
+      final iconTheme = IconTheme.of(tester.element(find.byType(TwIcon)));
+      expect(iconTheme.color, expected);
+      expect(iconTheme.size, BasicButton.outlinedIconSize);
+      expect(
+        tester.getSize(find.byType(TwIcon)),
+        const Size.square(BasicButton.outlinedIconSize),
+      );
+      expect(find.text('Camera'), findsNothing);
+      expect(find.byTooltip('Camera'), findsOneWidget);
+      expect(find.bySemanticsLabel('Camera'), findsOneWidget);
+      await tester.tap(find.byType(BasicButton));
+      expect(taps, 1);
+    });
+
+    testWidgets('BasicButton outlined disabled ($brightness)', (tester) async {
+      await pumpComponent(
+        tester,
+        const BasicButton(
+          label: 'Document',
+          variant: BasicButtonVariant.outlinedIcon,
+        ),
+        brightness: brightness,
+      );
+      final tokens = TrustworkTokens.of(
+        tester.element(find.byType(BasicButton)),
+      );
+      expect(
+        (_pill(tester).shape! as StadiumBorder).side.color,
+        tokens.neutralLight,
+      );
+      // Default icon, tinted grey.
+      expect(
+        tester.widget<TwIcon>(find.byType(TwIcon)).icon,
+        TwIcons.questionCircle,
+      );
+      expect(
+        tester.widget<TwIcon>(find.byType(TwIcon)).color,
+        tokens.neutralLight,
+      );
+      expect(tester.widget<InkWell>(find.byType(InkWell)).onTap, isNull);
+    });
+
     testWidgets('BasicButton without icon ($brightness)', (tester) async {
       await pumpComponent(
         tester,

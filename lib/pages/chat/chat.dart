@@ -20,9 +20,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat_view.dart';
 import 'package:fluffychat/pages/chat/event_info_dialog.dart';
-import 'package:fluffychat/pages/chat/start_poll_bottom_sheet.dart';
 import 'package:fluffychat/pages/chat_details/chat_details.dart';
-import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
@@ -198,6 +196,11 @@ class ChatController extends State<ChatPageWithRoom>
   String pendingText = '';
 
   bool showEmojiPicker = false;
+
+  /// The inline attach tray under the composer (CHAT_verified-3), toggled by
+  /// "+". It mirrors [showEmojiPicker]: opening one closes the other and the
+  /// keyboard, focusing the input closes both, and back closes it.
+  bool showAttachTray = false;
 
   String? get threadLastEventId {
     final threadId = activeThreadId;
@@ -791,6 +794,7 @@ class ChatController extends State<ChatPageWithRoom>
       replyEvent = null;
       editEvent = null;
       pendingText = '';
+      showAttachTray = false;
     });
   }
 
@@ -924,15 +928,45 @@ class ChatController extends State<ChatPageWithRoom>
     } else {
       inputFocus.unfocus();
     }
-    setState(() => showEmojiPicker = !showEmojiPicker);
+    setState(() {
+      showEmojiPicker = !showEmojiPicker;
+      if (showEmojiPicker) showAttachTray = false;
+    });
+  }
+
+  /// "+" in the composer: opens the attach tray (closing the keyboard and the
+  /// emoji picker), or closes it again.
+  void attachTrayAction() {
+    if (!showAttachTray) inputFocus.unfocus();
+    setState(() {
+      showAttachTray = !showAttachTray;
+      if (showAttachTray) showEmojiPicker = false;
+    });
+  }
+
+  void hideAttachTray() {
+    if (!showAttachTray) return;
+    setState(() => showAttachTray = false);
+  }
+
+  /// A tray pill was chosen: close the tray and run the attach action.
+  void onAttachTraySelected(AddPopupMenuActions choice) {
+    if (!canSendMessages) return;
+    hideAttachTray();
+    onAddPopupMenuButtonSelected(choice);
   }
 
   void _inputFocusListener() {
-    if (showEmojiPicker && inputFocus.hasFocus) {
-      setState(() => showEmojiPicker = false);
+    if ((showEmojiPicker || showAttachTray) && inputFocus.hasFocus) {
+      setState(() {
+        showEmojiPicker = false;
+        showAttachTray = false;
+      });
     }
   }
 
+  /// Location left the composer with the attach tray (gate L7); kept, gated,
+  /// for any future entry point. Received locations still render.
   void sendLocationAction() async {
     if (!canSendMessages) return;
     await showAdaptiveDialog(
@@ -1368,6 +1402,9 @@ class ChatController extends State<ChatPageWithRoom>
     room.client.getConfig();
 
     switch (choice) {
+      case AddPopupMenuActions.media:
+        sendFileAction(type: FileType.media);
+        return;
       case AddPopupMenuActions.image:
         sendFileAction(type: FileType.image);
         return;
@@ -1377,20 +1414,11 @@ class ChatController extends State<ChatPageWithRoom>
       case AddPopupMenuActions.file:
         sendFileAction();
         return;
-      case AddPopupMenuActions.poll:
-        showAdaptiveBottomSheet(
-          context: context,
-          builder: (context) => StartPollBottomSheet(room: room),
-        );
-        return;
       case AddPopupMenuActions.photoCamera:
         openCameraAction();
         return;
       case AddPopupMenuActions.videoCamera:
         openVideoCameraAction();
-        return;
-      case AddPopupMenuActions.location:
-        sendLocationAction();
         return;
     }
   }
@@ -1544,11 +1572,11 @@ class ChatController extends State<ChatPageWithRoom>
 }
 
 enum AddPopupMenuActions {
+  /// One photo + video picker (the attach tray's gallery pill).
+  media,
   image,
   video,
   file,
-  poll,
   photoCamera,
   videoCamera,
-  location,
 }
