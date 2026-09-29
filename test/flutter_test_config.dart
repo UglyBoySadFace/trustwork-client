@@ -15,9 +15,11 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 
 Future<void> _loadFonts() async {
   await _loadFamily('PlusJakartaSans', [
+    'assets/fonts/PlusJakartaSans-Regular.ttf',
     'assets/fonts/PlusJakartaSans-Medium.ttf',
     'assets/fonts/PlusJakartaSans-SemiBold.ttf',
     'assets/fonts/PlusJakartaSans-Bold.ttf',
+    'assets/fonts/PlusJakartaSans-ExtraBold.ttf',
   ]);
   await _loadFamily('Inter', ['assets/fonts/Inter-Medium.ttf']);
 
