@@ -5,7 +5,8 @@ import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 
 /// Figma `BASIC_Button` variants.
 enum BasicButtonVariant {
-  /// Blue pill (`INFO_CALL`) with a white stroke, a leading icon and a label.
+  /// Blue pill (`INFO_CALL`) with a 1px outside stroke of `INFO_CALL` under
+  /// 30% white, a leading icon and a label.
   filled,
 
   /// Outlined, icon-only pill (the attach tray, 405:2690): 66×34, a 1px
@@ -14,7 +15,7 @@ enum BasicButtonVariant {
   outlinedIcon,
 }
 
-/// Figma `BASIC_Button`: blue pill (`INFO_CALL`) with a white stroke, a
+/// Figma `BASIC_Button`: blue pill (`INFO_CALL`) with a light outside stroke, a
 /// leading icon (question mark by default) and a `Name_contact/chat/phone_list`
 /// label. `onPressed == null` renders the disabled grey (`Neutral_light`).
 ///
@@ -74,6 +75,19 @@ class BasicButton extends StatelessWidget {
           tokens.infoCall,
         )
       : tokens.infoCall;
+
+  /// 1px outside stroke of the [BasicButtonVariant.filled] pill: the fill
+  /// under the design's 30% white layer, which on the default `INFO_CALL`
+  /// is [outlinedColorFor] in dark (#758DCC) in both brightnesses. A tone
+  /// [color] gets its own lighter ring. Disabled pills use `Neutral_light`,
+  /// as the design's disabled instances do.
+  static Color filledStrokeFor(TrustworkTokens tokens, Color? fill) =>
+      fill == null
+      ? tokens.neutralLight
+      : Color.alphaBlend(
+          tokens.white.withValues(alpha: outlinedWhiteLayerAlpha),
+          fill,
+        );
 
   @override
   Widget build(BuildContext context) => switch (variant) {
@@ -137,17 +151,24 @@ class BasicButton extends StatelessWidget {
     final enabled = onPressed != null;
     final fill = enabled ? color ?? tokens.infoCall : tokens.neutralLight;
     final foreground = tokens.white;
+    const shape = StadiumBorder();
     return Semantics(
       button: true,
       enabled: enabled,
       child: Material(
         color: fill,
-        shape: StadiumBorder(
-          side: BorderSide(color: tokens.white.withValues(alpha: 0.25)),
+        // Figma strokes this pill OUTSIDE its 185.5×44.5 box.
+        shape: shape.copyWith(
+          side: BorderSide(
+            color: filledStrokeFor(tokens, enabled ? fill : null),
+            strokeAlign: BorderSide.strokeAlignOutside,
+          ),
         ),
-        clipBehavior: Clip.antiAlias,
+        // No clip: it would cut the outside stroke. The ink is clipped by
+        // the InkWell's [shape].
         child: InkWell(
           onTap: onPressed,
+          customBorder: shape,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: height),
             child: Padding(

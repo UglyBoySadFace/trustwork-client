@@ -29,6 +29,18 @@ void main() {
         tester.element(find.byType(BasicButton)),
       );
       expect(_pill(tester).color, tokens.infoCall);
+      // Verify 2026-09-29 A3: a 1px OUTSIDE stroke of INFO_CALL under 30%
+      // white (#758DCC) in both brightnesses, unclipped, with stadium ink.
+      final side = (_pill(tester).shape! as StadiumBorder).side;
+      expect(side.color, BasicButton.outlinedColorFor(tokens, Brightness.dark));
+      expect(side.color, isNot(tokens.infoCall));
+      expect(side.width, 1);
+      expect(side.strokeAlign, BorderSide.strokeAlignOutside);
+      expect(_pill(tester).clipBehavior, Clip.none);
+      expect(
+        tester.widget<InkWell>(find.byType(InkWell)).customBorder,
+        isA<StadiumBorder>(),
+      );
       expect(
         tester.widget<TwIcon>(find.byType(TwIcon)).icon,
         TwIcons.questionCircle,
@@ -62,17 +74,33 @@ void main() {
         ),
         brightness: brightness,
       );
-      final pills = tester
+      final materials = tester
           .widgetList<Material>(
             find.descendant(
               of: find.byType(BasicButton),
               matching: find.byType(Material),
             ),
           )
-          .map((m) => m.color)
           .toList();
       // Enabled takes the tone; disabled stays Neutral_light.
-      expect(pills, [tokens.accept, tokens.neutralLight]);
+      expect(materials.map((m) => m.color), [
+        tokens.accept,
+        tokens.neutralLight,
+      ]);
+      // The tone gets its own lighter outside ring; disabled strokes in
+      // Neutral_light, as the design's disabled instances do.
+      final sides = materials
+          .map((m) => (m.shape! as StadiumBorder).side)
+          .toList();
+      expect(sides.map((s) => s.color), [
+        BasicButton.filledStrokeFor(tokens, tokens.accept),
+        tokens.neutralLight,
+      ]);
+      expect(sides[0].color, isNot(tokens.accept));
+      expect(
+        sides.map((s) => s.strokeAlign),
+        everyElement(BorderSide.strokeAlignOutside),
+      );
       expect(find.byType(TwIcon), findsOneWidget);
     });
 

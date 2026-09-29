@@ -11,7 +11,7 @@ import 'package:fluffychat/config/trustwork_tokens.dart';
 /// the frames' own (px, as in Figma).
 abstract final class OnboardingStyles {
   /// Width of the NEXT / VERIFY / LET'S SIGN UP pill.
-  static const double buttonWidth = 187;
+  static const double buttonWidth = 185.5;
 
   /// Distance from the frame top to the "Welcome to" line.
   static const double headerTop = 113;
