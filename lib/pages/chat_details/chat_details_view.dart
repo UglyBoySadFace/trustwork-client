@@ -141,7 +141,9 @@ class ChatDetailsView extends StatelessWidget {
                                     ),
                                   ),
                                   if (!room.isDirectChat &&
-                                      room.canChangeStateEvent(
+                                      canChangeStateInRoom(
+                                        room,
+                                        contactsCache,
                                         EventTypes.RoomAvatar,
                                       ))
                                     Positioned(

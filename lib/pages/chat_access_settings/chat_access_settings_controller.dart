@@ -5,6 +5,7 @@ import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_access_settings/chat_access_settings_page.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
@@ -26,6 +27,18 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
   bool historyVisibilityLoading = false;
   bool guestAccessLoading = false;
   Room get room => Matrix.of(context).client.getRoomById(widget.roomId)!;
+
+  /// Whether [room] is an incoming contact request we haven't accepted.
+  /// Until then nothing here may change: we created the room, so the server
+  /// would take any of it, and the requester sees the result (gate P1).
+  bool get requestPending =>
+      pendingIncomingContactRequest(room, Matrix.of(context).contactsCache) !=
+      null;
+
+  /// Whether the local user may change the [eventType] state of [room].
+  bool canChange(String eventType) =>
+      canChangeStateInRoom(room, Matrix.of(context).contactsCache, eventType);
+
   Set<Room> get knownSpaceParents => {
     ...room.client.rooms.where(
       (space) =>
@@ -79,7 +92,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
   }
 
   void setJoinRule(JoinRules? newJoinRules) async {
-    if (newJoinRules == null) return;
+    if (newJoinRules == null || !canChange(EventTypes.RoomJoinRules)) return;
     setState(() {
       joinRulesLoading = true;
     });
@@ -112,7 +125,9 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
   }
 
   void setHistoryVisibility(HistoryVisibility? historyVisibility) async {
-    if (historyVisibility == null) return;
+    if (historyVisibility == null || !canChange(EventTypes.HistoryVisibility)) {
+      return;
+    }
     setState(() {
       historyVisibilityLoading = true;
     });
@@ -136,7 +151,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
   }
 
   void setGuestAccess(GuestAccess? guestAccess) async {
-    if (guestAccess == null) return;
+    if (guestAccess == null || !canChange(EventTypes.GuestAccess)) return;
     setState(() {
       guestAccessLoading = true;
     });
@@ -160,6 +175,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
   }
 
   void updateRoomAction() async {
+    if (!canChange(EventTypes.RoomTombstone)) return;
     final roomVersion = room
         .getState(EventTypes.RoomCreate)!
         .content
@@ -247,6 +263,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
   }
 
   Future<void> addAlias() async {
+    if (requestPending) return;
     final domain = room.client.userID?.domain;
     if (domain == null) {
       throw Exception('userID or domain is null! This should never happen.');
@@ -270,7 +287,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
     if (result.error != null) return;
     setState(() {});
 
-    if (!room.canChangeStateEvent(EventTypes.RoomCanonicalAlias)) return;
+    if (!canChange(EventTypes.RoomCanonicalAlias)) return;
 
     final canonicalAliasConsent = await showOkCancelAlertDialog(
       context: context,
@@ -308,6 +325,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
   }
 
   void deleteAlias(String alias) async {
+    if (requestPending) return;
     await showFutureLoadingDialog(
       context: context,
       future: () => room.client.deleteRoomAlias(alias),
@@ -316,7 +334,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
   }
 
   void setChatVisibilityOnDirectory(bool? visibility) async {
-    if (visibility == null) return;
+    if (visibility == null || requestPending) return;
     setState(() {
       visibilityLoading = true;
     });

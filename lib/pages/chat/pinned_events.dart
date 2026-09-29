@@ -7,9 +7,11 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat/chat_app_bar_list_tile.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
+import 'package:fluffychat/widgets/matrix.dart';
 
 class PinnedEvents extends StatelessWidget {
   final ChatController controller;
@@ -82,7 +84,13 @@ class PinnedEvents extends StatelessWidget {
             color: theme.colorScheme.onSurfaceVariant,
             icon: const Icon(Icons.push_pin),
             tooltip: L10n.of(context).unpin,
-            onPressed: controller.room.canSendEvent(EventTypes.RoomPinnedEvents)
+            // Same rule as pinning: not before accepting a request (P1).
+            onPressed:
+                canChangeStateInRoom(
+                  controller.room,
+                  Matrix.of(context).contactsCache,
+                  EventTypes.RoomPinnedEvents,
+                )
                 ? () => controller.unpinEvent(event!.eventId)
                 : null,
           ),

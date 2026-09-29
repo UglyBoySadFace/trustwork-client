@@ -42,7 +42,7 @@ class ChatDetailsController extends State<ChatDetails> {
   String? get roomId => widget.roomId;
 
   /// Whether [room] is an incoming contact request we haven't accepted:
-  /// no rename or topic until then (gate P1).
+  /// no rename, topic or avatar until then (gate P1).
   bool _requestPending(Room room) =>
       pendingIncomingContactRequest(room, Matrix.of(context).contactsCache) !=
       null;
@@ -104,6 +104,8 @@ class ChatDetailsController extends State<ChatDetails> {
 
   void setAvatarAction() async {
     final room = Matrix.of(context).client.getRoomById(roomId!);
+    // An avatar is an image channel to the requester (gate P1).
+    if (room != null && _requestPending(room)) return;
     final actions = [
       if (PlatformInfos.isMobile)
         AdaptiveModalAction(

@@ -9,6 +9,7 @@ import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/client_manager.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/file_selector.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
@@ -234,9 +235,17 @@ class EmotesSettingsController extends State<EmotesSettings> {
               ?.tryGetMap<String, Object?>(stateKey ?? '') !=
           null;
 
-  bool get readonly =>
-      room != null &&
-      room?.canChangeStateEvent('im.ponies.room_emotes') == false;
+  /// Room packs are room state: read-only without the power level, and
+  /// before we accept a contact request in [room] (gate P1).
+  bool get readonly {
+    final room = this.room;
+    return room != null &&
+        !canChangeStateInRoom(
+          room,
+          Matrix.of(context).contactsCache,
+          'im.ponies.room_emotes',
+        );
+  }
 
   void resetAction() {
     setState(() {
@@ -248,6 +257,7 @@ class EmotesSettingsController extends State<EmotesSettings> {
   void createImagePack() async {
     final room = this.room;
     if (room == null) throw Exception('Cannot create image pack without room');
+    if (readonly) return;
 
     final input = await showTextInputDialog(
       context: context,
@@ -295,6 +305,7 @@ class EmotesSettingsController extends State<EmotesSettings> {
   }
 
   void createStickers() async {
+    if (readonly) return;
     final pickedFiles = await selectFiles(
       context,
       type: FileType.image,
@@ -356,6 +367,7 @@ class EmotesSettingsController extends State<EmotesSettings> {
   }
 
   Future<void> importEmojiZip() async {
+    if (readonly) return;
     final result = await selectFiles(context, type: FileType.any);
 
     if (result.isEmpty) return;

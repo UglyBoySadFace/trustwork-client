@@ -29,6 +29,13 @@ class ChatAccessSettingsPageView extends StatelessWidget {
           ),
           builder: (context, snapshot) {
             final canonicalAlias = room.canonicalAlias;
+            final canChangeHistoryVisibility = controller.canChange(
+              EventTypes.HistoryVisibility,
+            );
+            final canChangeCanonicalAlias = controller.canChange(
+              EventTypes.RoomCanonicalAlias,
+            );
+            final requestPending = controller.requestPending;
             final altAliases =
                 room
                     .getState(EventTypes.RoomCanonicalAlias)
@@ -51,7 +58,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                   groupValue: room.historyVisibility,
                   onChanged:
                       controller.historyVisibilityLoading ||
-                          !room.canChangeHistoryVisibility
+                          !canChangeHistoryVisibility
                       ? (_) {}
                       : controller.setHistoryVisibility,
                   child: Column(
@@ -59,6 +66,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                     children: [
                       for (final historyVisibility in HistoryVisibility.values)
                         RadioListTile<HistoryVisibility>.adaptive(
+                          enabled: canChangeHistoryVisibility,
                           title: Text(
                             historyVisibility.getLocalizedString(
                               MatrixLocals(L10n.of(context)),
@@ -90,7 +98,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                           RadioListTile<JoinRules>.adaptive(
                             enabled:
                                 !controller.joinRulesLoading &&
-                                room.canChangeJoinRules,
+                                controller.canChange(EventTypes.RoomJoinRules),
                             title: Text(
                               joinRule.localizedString(
                                 L10n.of(context),
@@ -126,7 +134,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                           RadioListTile<GuestAccess>.adaptive(
                             enabled:
                                 !controller.guestAccessLoading &&
-                                room.canChangeGuestAccess,
+                                controller.canChange(EventTypes.GuestAccess),
                             title: Text(
                               guestAccess.getLocalizedString(
                                 MatrixLocals(L10n.of(context)),
@@ -149,16 +157,13 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                     trailing: IconButton(
                       icon: const Icon(Icons.add_outlined),
                       tooltip: L10n.of(context).createNewAddress,
-                      onPressed: controller.addAlias,
+                      onPressed: requestPending ? null : controller.addAlias,
                     ),
                   ),
                   if (canonicalAlias.isNotEmpty)
                     _AliasListTile(
                       alias: canonicalAlias,
-                      onDelete:
-                          room.canChangeStateEvent(
-                            EventTypes.RoomCanonicalAlias,
-                          )
+                      onDelete: canChangeCanonicalAlias
                           ? () => controller.deleteAlias(canonicalAlias)
                           : null,
                       isCanonicalAlias: true,
@@ -166,10 +171,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                   for (final alias in altAliases)
                     _AliasListTile(
                       alias: alias,
-                      onDelete:
-                          room.canChangeStateEvent(
-                            EventTypes.RoomCanonicalAlias,
-                          )
+                      onDelete: canChangeCanonicalAlias
                           ? () => controller.deleteAlias(alias)
                           : null,
                     ),
@@ -189,7 +191,9 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                               (alias) => _AliasListTile(
                                 alias: alias,
                                 published: false,
-                                onDelete: () => controller.deleteAlias(alias),
+                                onDelete: requestPending
+                                    ? null
+                                    : () => controller.deleteAlias(alias),
                               ),
                             )
                             .toList(),
@@ -206,7 +210,9 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                           room.client.userID!.domain!,
                         ),
                       ),
-                      onChanged: controller.setChatVisibilityOnDirectory,
+                      onChanged: requestPending
+                          ? null
+                          : controller.setChatVisibilityOnDirectory,
                     ),
                   ),
                 ],
@@ -227,7 +233,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                             .tryGet<String>('room_version') ??
                         'Unknown',
                   ),
-                  trailing: room.canSendEvent(EventTypes.RoomTombstone)
+                  trailing: controller.canChange(EventTypes.RoomTombstone)
                       ? IconButton(
                           icon: const Icon(Icons.upgrade_outlined),
                           onPressed: controller.updateRoomAction,

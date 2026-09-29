@@ -5,6 +5,7 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_permissions_settings/chat_permissions_settings.dart';
 import 'package:fluffychat/pages/chat_permissions_settings/permission_list_tile.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 
@@ -38,6 +39,11 @@ class ChatPermissionsSettingsView extends StatelessWidget {
             );
             final powerLevels = Map<String, dynamic>.from(powerLevelsContent)
               ..removeWhere((k, v) => v is! int);
+            final canEdit = canChangeStateInRoom(
+              room,
+              Matrix.of(context).contactsCache,
+              EventTypes.RoomPowerLevels,
+            );
             final eventsPowerLevels = Map<String, int?>.from(
               powerLevelsContent.tryGetMap<String, int?>('events') ?? {},
             )..removeWhere((k, v) => v is! int);
@@ -70,7 +76,7 @@ class ChatPermissionsSettingsView extends StatelessWidget {
                           entry.value,
                           newLevel: level,
                         ),
-                        canEdit: room.canChangePowerLevel,
+                        canEdit: canEdit,
                       ),
                     Divider(color: theme.dividerColor),
                     ListTile(
@@ -98,7 +104,7 @@ class ChatPermissionsSettingsView extends StatelessWidget {
                           permissionKey: key,
                           permission: value,
                           category: 'notifications',
-                          canEdit: room.canChangePowerLevel,
+                          canEdit: canEdit,
                           onChanged: (level) => controller.editPowerLevel(
                             context,
                             key,
@@ -124,7 +130,7 @@ class ChatPermissionsSettingsView extends StatelessWidget {
                         permissionKey: entry.key,
                         category: 'events',
                         permission: entry.value ?? 0,
-                        canEdit: room.canChangePowerLevel,
+                        canEdit: canEdit,
                         onChanged: (level) => controller.editPowerLevel(
                           context,
                           entry.key,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/permission_slider_dialog.dart';
 import 'adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
@@ -17,8 +18,18 @@ void showMemberActionsPopupMenu({
   void Function()? onMention,
 }) async {
   final theme = Theme.of(context);
-  final displayname = Matrix.of(context).contactsCache.label(user.id);
+  final contactsCache = Matrix.of(context).contactsCache;
+  final displayname = contactsCache.label(user.id);
   final isMe = user.room.client.userID == user.id;
+  // Raising the requester's power level would unlock their messaging
+  // without the middleware's accept (gate P1).
+  final canSetRole =
+      canChangeStateInRoom(
+        user.room,
+        contactsCache,
+        EventTypes.RoomPowerLevels,
+      ) &&
+      user.canChangeUserPowerLevel;
 
   final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
 
@@ -103,7 +114,7 @@ void showMemberActionsPopupMenu({
           ),
         ),
       PopupMenuItem(
-        enabled: user.room.canChangePowerLevel && user.canChangeUserPowerLevel,
+        enabled: canSetRole,
         value: _MemberActions.setRole,
         child: Row(
           children: [

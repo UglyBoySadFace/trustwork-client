@@ -1447,6 +1447,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void unpinEvent(String eventId) async {
+    if (pendingIncomingRequest != null) return;
     final response = await showOkCancelAlertDialog(
       context: context,
       title: L10n.of(context).unpin,
