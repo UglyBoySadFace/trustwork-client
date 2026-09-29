@@ -17,7 +17,8 @@ enum BasicButtonVariant {
 
 /// Figma `BASIC_Button`: blue pill (`INFO_CALL`) with a light outside stroke, a
 /// leading icon (question mark by default) and a `Name_contact/chat/phone_list`
-/// label. `onPressed == null` renders the disabled grey (`Neutral_light`).
+/// label. `onPressed == null` renders the design's disabled pill: fill
+/// `Neutral_Dark2` (#636363), stroke and label `Neutral_light` (#ABABAB).
 ///
 /// [BasicButtonVariant.outlinedIcon] draws the outlined, icon-only pill
 /// instead; [label] then becomes its tooltip.
@@ -35,10 +36,17 @@ class BasicButton extends StatelessWidget {
   /// Fill of the enabled [BasicButtonVariant.filled] pill; defaults to
   /// `INFO_CALL`. The pending-request bar passes the `decline/answer` tones
   /// (`tokens.decline`, `tokens.accept`). Disabled pills stay
-  /// `Neutral_light`; the outlined variant ignores it.
+  /// `Neutral_Dark2`; the outlined variant ignores it.
   final Color? color;
 
+  /// Side padding of the [BasicButtonVariant.filled] pill; it sets the
+  /// width of a pill that hugs its content.
+  final double horizontalPadding;
+
   static const double height = 44.5;
+
+  /// Figma `BASIC_Button` component padding.
+  static const double defaultHorizontalPadding = 24;
 
   /// Outlined icon-only pill: padding 24/8 around an 18px icon.
   static const double outlinedHeight = 34;
@@ -60,6 +68,7 @@ class BasicButton extends StatelessWidget {
     this.onPressed,
     this.variant = BasicButtonVariant.filled,
     this.color,
+    this.horizontalPadding = defaultHorizontalPadding,
     super.key,
   });
 
@@ -149,8 +158,10 @@ class BasicButton extends StatelessWidget {
   Widget _buildFilled(BuildContext context) {
     final tokens = TrustworkTokens.of(context);
     final enabled = onPressed != null;
-    final fill = enabled ? color ?? tokens.infoCall : tokens.neutralLight;
-    final foreground = tokens.white;
+    // Disabled (onboarding NEXT / VERIFY, 303:4820): fill Neutral_Dark2,
+    // stroke and label Neutral_light.
+    final fill = enabled ? color ?? tokens.infoCall : tokens.neutralDark2;
+    final foreground = enabled ? tokens.white : tokens.neutralLight;
     const shape = StadiumBorder();
     return Semantics(
       button: true,
@@ -172,7 +183,7 @@ class BasicButton extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: height),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,

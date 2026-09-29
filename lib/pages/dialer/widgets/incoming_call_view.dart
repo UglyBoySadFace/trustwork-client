@@ -52,6 +52,12 @@ class IncomingCallView extends StatelessWidget {
 
   /// Message (decline with message) exists only for incoming calls from
   /// accepted contacts.
+  /// Side padding of the "Request more info" pill. Figma's `PROVIDE`
+  /// (68:974) is 187.5 wide (189 outer with the stroke): 25pt padding
+  /// around a 22.5pt icon, a 14pt gap and the label. With BasicButton's
+  /// 20pt icon and 12pt gap, 29 gives the same outer width.
+  static const double requestInfoPadding = 29;
+
   static bool offersMessage(CallerIdentity identity) =>
       identity.peerMxid != null && identity.isContact && !identity.isOutgoing;
 
@@ -79,6 +85,7 @@ class IncomingCallView extends StatelessWidget {
               key: const Key('IncomingCallRequestInfo'),
               label: l10n.requestMoreInfo,
               onPressed: onRequestInfo,
+              horizontalPadding: requestInfoPadding,
             ),
       secondaryAction: onMessage != null && offersMessage(identity)
           ? Tooltip(

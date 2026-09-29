@@ -29,6 +29,10 @@ void main() {
         tester.element(find.byType(BasicButton)),
       );
       expect(_pill(tester).color, tokens.infoCall);
+      expect(
+        tester.widget<Text>(find.text('Request more info')).style!.color,
+        tokens.white,
+      );
       // Verify 2026-09-29 A3: a 1px OUTSIDE stroke of INFO_CALL under 30%
       // white (#758DCC) in both brightnesses, unclipped, with stadium ink.
       final side = (_pill(tester).shape! as StadiumBorder).side;
@@ -82,10 +86,10 @@ void main() {
             ),
           )
           .toList();
-      // Enabled takes the tone; disabled stays Neutral_light.
+      // Enabled takes the tone; disabled is the design's Neutral_Dark2.
       expect(materials.map((m) => m.color), [
         tokens.accept,
-        tokens.neutralLight,
+        tokens.neutralDark2,
       ]);
       // The tone gets its own lighter outside ring; disabled strokes in
       // Neutral_light, as the design's disabled instances do.
@@ -115,8 +119,24 @@ void main() {
       final tokens = TrustworkTokens.of(
         tester.element(find.byType(BasicButton)),
       );
-      expect(_pill(tester).color, tokens.neutralLight);
+      // Verify 2026-09-29 B5: the design's disabled pill (303:4820) is
+      // filled Neutral_Dark2 (#636363) with a Neutral_light (#ABABAB)
+      // outside stroke and label.
+      expect(_pill(tester).color, tokens.neutralDark2);
+      expect(tokens.neutralDark2, const Color(0xFF636363));
+      final side = (_pill(tester).shape! as StadiumBorder).side;
+      expect(side.color, tokens.neutralLight);
+      expect(side.strokeAlign, BorderSide.strokeAlignOutside);
+      expect(
+        tester.widget<Text>(find.text('NEXT')).style!.color,
+        tokens.neutralLight,
+      );
+      expect(tokens.neutralLight, const Color(0xFFABABAB));
       expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(
+        IconTheme.of(tester.element(find.byIcon(Icons.check))).color,
+        tokens.neutralLight,
+      );
       expect(tester.widget<InkWell>(find.byType(InkWell)).onTap, isNull);
     });
 
