@@ -25,6 +25,11 @@ class TrustworkLogoAndName extends StatelessWidget {
   /// Brand wordmark, intentionally not localised.
   static const String wordmark = 'TRUSTWORK';
 
+  /// Figma keeps 11.25px between the shield outline and the wordmark. The
+  /// shield glyph's 30px box already has 5px of empty space on its right
+  /// (the outline ends at x=20 of 24), so the spacer is the difference.
+  static const double _nameGap = 11.25 - 5;
+
   static Color colorFor(TrustworkTokens tokens, TrustworkLogoTone tone) =>
       switch (tone) {
         TrustworkLogoTone.blue => tokens.motifBlue,
@@ -47,7 +52,7 @@ class TrustworkLogoAndName extends StatelessWidget {
         children: [
           TwIcon(TwIcons.trustworkShield, color: color, size: 30 * scale),
           if (showName) ...[
-            SizedBox(width: 12 * scale),
+            SizedBox(width: _nameGap * scale),
             ExcludeSemantics(child: Text(wordmark, style: style)),
           ],
         ],

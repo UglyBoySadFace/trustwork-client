@@ -15,7 +15,16 @@ import 'golden_harness.dart';
 /// - no iOS status bar, home indicator or system keyboard (the design PNGs
 ///   draw them; the app uses the platform keyboard);
 /// - no `TOP_darkening` band behind the status bar;
-/// - body copy is rendered in sentence case (Figma lower-cases it).
+/// - the header shield is the hand-authored `TwIcons.trustworkShield`: a
+///   little larger and with a heavier outline than the design's;
+/// - Plus Jakarta Sans Regular (400) isn't bundled, so 12px copy renders in
+///   Medium, slightly bolder and wider than the design.
+///
+/// Benefit slides (`onboarding`, `-2`, `-3`, `-6`, `-10`, `-11`) also:
+/// - the body box is 321px wide instead of 317px, so the Medium stand-in
+///   keeps the design's line breaks;
+/// - the `arrows` rings use a uniform 1px stroke; Figma draws them with a
+///   variable-width brush.
 enum OnboardingStep { benefit1, benefit2, benefit3, terms, phone, code }
 
 const onboardingFrame = Size(393, 852);

@@ -21,7 +21,7 @@ class TermsPage extends StatelessWidget {
       showBackButton: false,
       body: Column(
         children: [
-          const SizedBox(height: 38),
+          const SizedBox(height: 59),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 72),
             child: Text(
@@ -61,7 +61,7 @@ class TermsPage extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
           ),
-          const SizedBox(height: 86),
+          const SizedBox(height: 84),
           SizedBox(
             width: OnboardingStyles.buttonWidth,
             child: BasicButton(
@@ -70,7 +70,7 @@ class TermsPage extends StatelessWidget {
               onPressed: () => context.go('/onboarding/phone'),
             ),
           ),
-          const SizedBox(height: 155),
+          const SizedBox(height: 131),
         ],
       ),
     );

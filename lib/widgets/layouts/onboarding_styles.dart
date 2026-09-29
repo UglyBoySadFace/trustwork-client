@@ -6,8 +6,9 @@ import 'package:fluffychat/config/trustwork_tokens.dart';
 /// (`design/figma/screens/tw-on-v0--onboarding*.md`, 393x852 frames).
 ///
 /// The onboarding frames use Plus Jakarta Sans at 12/18/20px, which have no
-/// named Figma style; they are derived here from the closest token so family,
-/// letter spacing and line-height ratio still come from [TrustworkTokens].
+/// named Figma style; they are derived here from the closest token so family
+/// and line-height ratio still come from [TrustworkTokens]. Letter spacing is
+/// the frames' own (px, as in Figma).
 abstract final class OnboardingStyles {
   /// Width of the NEXT / VERIFY / LET'S SIGN UP pill.
   static const double buttonWidth = 187;
@@ -26,9 +27,17 @@ abstract final class OnboardingStyles {
 
   static const double _smallSize = 12;
   static const double _smallLineHeight = 15;
+  static const double _smallLetterSpacing = 0.6;
+  static const double _benefitBodyLineHeight = 15.12;
   static const double _welcomeSize = 18;
+  static const double _welcomeLetterSpacing = 0.9;
   static const double _titleSize = 20;
+  static const double _titleLetterSpacing = 1;
   static const double _flagSize = 28;
+
+  /// Share of white laid over a blue in the frames' "30% white" fills
+  /// (light benefit body, T&C link, dark `arrows`).
+  static const double _whiteOverlay = 0.3;
 
   /// Primary text colour: white on the dark gradient, motif blue on light.
   static Color foreground(BuildContext context) {
@@ -38,13 +47,44 @@ abstract final class OnboardingStyles {
         : tokens.motifBlue;
   }
 
-  static TextStyle welcome(BuildContext context) => TrustworkTokens.of(
-    context,
-  ).heads.copyWith(fontSize: _welcomeSize, color: foreground(context));
+  /// [base] under a 30% white fill, as the frames stack them.
+  static Color _softened(TrustworkTokens tokens, Color base) =>
+      Color.alphaBlend(tokens.white.withValues(alpha: _whiteOverlay), base);
 
-  static TextStyle title(BuildContext context) => TrustworkTokens.of(
+  static TextStyle welcome(BuildContext context) =>
+      TrustworkTokens.of(context).heads.copyWith(
+        fontSize: _welcomeSize,
+        letterSpacing: _welcomeLetterSpacing,
+        color: foreground(context),
+      );
+
+  static TextStyle title(BuildContext context) =>
+      TrustworkTokens.of(context).heads.copyWith(
+        fontSize: _titleSize,
+        letterSpacing: _titleLetterSpacing,
+        color: foreground(context),
+      );
+
+  /// Benefit slide title: `Caller/Calle_name` (24/700), mixed case.
+  static TextStyle benefitTitle(BuildContext context) => TrustworkTokens.of(
     context,
-  ).heads.copyWith(fontSize: _titleSize, color: foreground(context));
+  ).callerName.copyWith(color: foreground(context));
+
+  /// Benefit slide body. Dark: `LIGHT mode/Light:infoBG`; light: `INFO_CALL`
+  /// under 30% white.
+  static TextStyle benefitBody(BuildContext context) {
+    final tokens = TrustworkTokens.of(context);
+    return body(context).copyWith(
+      height: _benefitBodyLineHeight / _smallSize,
+      color: Theme.of(context).brightness == Brightness.dark
+          ? TrustworkPalette.lightInfoBg
+          : _softened(tokens, tokens.infoCall),
+    );
+  }
+
+  /// The bold span inside [benefitBody].
+  static TextStyle benefitBodyStrong(BuildContext context) =>
+      benefitBody(context).copyWith(fontWeight: FontWeight.w700);
 
   static TextStyle bodyStrong(BuildContext context) =>
       _small(context, FontWeight.w700);
@@ -52,11 +92,16 @@ abstract final class OnboardingStyles {
   static TextStyle body(BuildContext context) =>
       _small(context, FontWeight.w400);
 
-  static TextStyle link(BuildContext context) => body(context).copyWith(
-    color: TrustworkTokens.of(context).motifBlue,
-    decoration: TextDecoration.underline,
-    decorationColor: TrustworkTokens.of(context).motifBlue,
-  );
+  /// T&C link: motif blue under 30% white.
+  static TextStyle link(BuildContext context) {
+    final tokens = TrustworkTokens.of(context);
+    final color = _softened(tokens, tokens.motifBlue);
+    return body(context).copyWith(
+      color: color,
+      decoration: TextDecoration.underline,
+      decorationColor: color,
+    );
+  }
 
   static TextStyle textAction(BuildContext context) =>
       body(context).copyWith(color: TrustworkTokens.of(context).motifBlue);
@@ -80,6 +125,7 @@ abstract final class OnboardingStyles {
       TrustworkTokens.of(context).nameList.copyWith(
         fontSize: _smallSize,
         height: _smallLineHeight / _smallSize,
+        letterSpacing: _smallLetterSpacing,
         fontWeight: weight,
         color: foreground(context),
       );

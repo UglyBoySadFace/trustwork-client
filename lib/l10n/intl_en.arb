@@ -3889,23 +3889,35 @@
   "@onboardingWelcomeTo": {
     "description": "Onboarding header line above the Trustwork logo."
   },
-  "onboardingBenefit1Title": "Secure Messaging",
-  "onboardingBenefit1Subtitle": "All messages are end-to-end encrypted",
-  "onboardingBenefit2Title": "Your Identity, Verified",
-  "onboardingBenefit2Subtitle": "We verify who you are so others can trust you",
-  "onboardingBenefit3Title": "Ready to Trust?",
-  "onboardingBenefit3Subtitle": "Join Trustwork and communicate with confidence",
+  "onboardingBenefit1Title": "Real identity. Real protection.",
+  "onboardingBenefit1SubtitlePrefix": "Trustwork is the only communication app where ",
+  "onboardingBenefit1SubtitleStrong": "everyone is verified",
+  "@onboardingBenefit1SubtitleStrong": {
+    "description": "Bold span of the first onboarding benefit body, between onboardingBenefit1SubtitlePrefix and onboardingBenefit1SubtitleSuffix."
+  },
+  "onboardingBenefit1SubtitleSuffix": "—stopping scammers at the door. Anyone who contacts you via Trustwork is real and using their real identity. No exceptions.",
+  "onboardingBenefit2Title": "Your privacy. Your control.",
+  "onboardingBenefit2SubtitlePrefix": "Share ",
+  "onboardingBenefit2SubtitleStrong": "your Trustwork ID anywhere",
+  "@onboardingBenefit2SubtitleStrong": {
+    "description": "Bold span of the second onboarding benefit body, between onboardingBenefit2SubtitlePrefix and onboardingBenefit2SubtitleSuffix."
+  },
+  "onboardingBenefit2SubtitleSuffix": " - on marketplaces, dating sites and more. When people contact you via Trustwork ID you'll see their name, but you control what info you reveal to them.",
+  "onboardingBenefit3Title": "Easy for you. Safe for kids.",
+  "onboardingBenefit3SubtitlePrefix": "Verify once and use Trustwork like any other communication app, with chats, group chats and more. You can also set it up for your child to ",
+  "onboardingBenefit3SubtitleStrong": "protect them from online abuse",
+  "@onboardingBenefit3SubtitleStrong": {
+    "description": "Bold span of the third onboarding benefit body, between onboardingBenefit3SubtitlePrefix and onboardingBenefit3SubtitleSuffix."
+  },
+  "onboardingBenefit3SubtitleSuffix": ".",
   "onboardingNextButton": "NEXT",
   "onboardingSkipButton": "SKIP",
-  "onboardingTermsHeadline": "World of verified communication or blah blah or claim or something ....",
-  "@onboardingTermsHeadline": {
-    "description": "Placeholder claim from the design (tw-on-v0--onboarding-4); replace when final copy exists."
-  },
+  "onboardingTermsHeadline": "Always know who you’re talking to. Join a safer way to connect, where everyone is 100% verified.",
   "onboardingTermsPrefix": "Please read our ",
   "onboardingTermsLink": "Terms and Conditions",
   "onboardingTermsAnd": " and ",
-  "onboardingPrivacyLink": "Privacy Policy",
-  "onboardingTermsSuffix": "\nand tap the button below to accept them and continue.",
+  "onboardingPrivacyLink": "Privacy Policy",
+  "onboardingTermsSuffix": "\nand tap the button below to accept them\nand continue.",
   "onboardingSignUpButton": "LET’S SIGN UP",
   "onboardingPhoneIntro": "To start, let’s verify your phone number first.",
   "onboardingPhoneReassurance": "Don’t worry, we won’t show it to anybody\nand you will get a safe Trustwork number\nto use it instead.",

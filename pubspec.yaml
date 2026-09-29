@@ -124,6 +124,7 @@ flutter:
     - assets/sounds/
     - assets/vodozemac/
     - assets/icons/
+    - assets/illustrations/
   fonts:
     - family: PlusJakartaSans
       fonts:

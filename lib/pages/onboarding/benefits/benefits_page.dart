@@ -1,41 +1,64 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fluffychat/config/setting_keys.dart';
-import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/widgets/layouts/login_scaffold.dart';
 import 'package:fluffychat/widgets/layouts/onboarding_styles.dart';
+import 'package:fluffychat/widgets/trustwork/arrows.dart';
 import 'package:fluffychat/widgets/trustwork/basic_button.dart';
 
 class _Slide {
   final String Function(L10n l10n) title;
-  final String Function(L10n l10n) subtitle;
-  final IconData icon;
+
+  /// Body as prefix / bold span / suffix.
+  final (String, String, String) Function(L10n l10n) subtitle;
+
+  /// SVG in `assets/illustrations/` (opacity 0.8 is baked in).
+  final String illustration;
+
+  /// Horizontal offset of the art from the centre of the frame.
+  final double illustrationOffset;
 
   const _Slide({
     required this.title,
     required this.subtitle,
-    required this.icon,
+    required this.illustration,
+    this.illustrationOffset = 0,
   });
 }
 
 final _slides = [
   _Slide(
     title: (l10n) => l10n.onboardingBenefit1Title,
-    subtitle: (l10n) => l10n.onboardingBenefit1Subtitle,
-    icon: Icons.lock_outline,
+    subtitle: (l10n) => (
+      l10n.onboardingBenefit1SubtitlePrefix,
+      l10n.onboardingBenefit1SubtitleStrong,
+      l10n.onboardingBenefit1SubtitleSuffix,
+    ),
+    illustration: 'assets/illustrations/benefit_1.svg',
   ),
   _Slide(
     title: (l10n) => l10n.onboardingBenefit2Title,
-    subtitle: (l10n) => l10n.onboardingBenefit2Subtitle,
-    icon: Icons.verified_outlined,
+    subtitle: (l10n) => (
+      l10n.onboardingBenefit2SubtitlePrefix,
+      l10n.onboardingBenefit2SubtitleStrong,
+      l10n.onboardingBenefit2SubtitleSuffix,
+    ),
+    illustration: 'assets/illustrations/benefit_2.svg',
   ),
   _Slide(
     title: (l10n) => l10n.onboardingBenefit3Title,
-    subtitle: (l10n) => l10n.onboardingBenefit3Subtitle,
-    icon: Icons.handshake_outlined,
+    subtitle: (l10n) => (
+      l10n.onboardingBenefit3SubtitlePrefix,
+      l10n.onboardingBenefit3SubtitleStrong,
+      l10n.onboardingBenefit3SubtitleSuffix,
+    ),
+    illustration: 'assets/illustrations/benefit_3.svg',
+    // Frame x=165, w=94: 15.5px right of the 393px frame's centre.
+    illustrationOffset: 15.5,
   ),
 ];
 
@@ -91,8 +114,8 @@ class _BenefitsPageState extends State<BenefitsPage> {
               itemBuilder: (context, index) => _SlideView(_slides[index]),
             ),
           ),
-          _PageDots(count: _slides.length, current: _currentPage),
-          const SizedBox(height: 39),
+          Arrows(count: _slides.length, current: _currentPage),
+          const SizedBox(height: 24),
           SizedBox(
             width: OnboardingStyles.buttonWidth,
             child: BasicButton(
@@ -101,7 +124,7 @@ class _BenefitsPageState extends State<BenefitsPage> {
               onPressed: _onContinue,
             ),
           ),
-          const SizedBox(height: 60),
+          const SizedBox(height: 37),
           TextButton(
             onPressed: _markSeen,
             style: OnboardingStyles.textButtonStyle(context),
@@ -125,73 +148,54 @@ class _SlideView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    final tokens = TrustworkTokens.of(context);
+    final (prefix, strong, suffix) = slide.subtitle(l10n);
     return Column(
       children: [
-        const Flexible(flex: 51, child: SizedBox(height: 51)),
+        // Illustration box top at y=251 of the frame.
+        const Flexible(flex: 52, child: SizedBox(height: 52)),
         Flexible(
           flex: 200,
           child: SizedBox(
             height: 200,
             child: Center(
-              // Placeholder for the design's illustration (not exported).
-              child: ShaderMask(
-                shaderCallback: tokens.orangeGrad.createShader,
-                child: Icon(slide.icon, size: 120, color: tokens.white),
+              child: Transform.translate(
+                offset: Offset(slide.illustrationOffset, 0),
+                child: SvgPicture.asset(slide.illustration, height: 200),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 25),
+        const SizedBox(height: 16),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
+          padding: const EdgeInsets.symmetric(horizontal: 56),
           child: Text(
-            slide.title(l10n).toUpperCase(),
-            style: OnboardingStyles.title(context),
+            slide.title(l10n),
+            style: OnboardingStyles.benefitTitle(context),
             textAlign: TextAlign.center,
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 21),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 43),
-          child: Text(
-            slide.subtitle(l10n),
-            style: OnboardingStyles.body(context),
+          // Design box is x=38, w=317. The bundle has no Plus Jakarta Sans
+          // Regular, so the 400 body renders in Medium, which is about 1%
+          // wider; 2px more a side keeps the design's line breaks.
+          padding: const EdgeInsets.symmetric(horizontal: 36),
+          child: Text.rich(
+            TextSpan(
+              style: OnboardingStyles.benefitBody(context),
+              children: [
+                TextSpan(text: prefix),
+                TextSpan(
+                  text: strong,
+                  style: OnboardingStyles.benefitBodyStrong(context),
+                ),
+                TextSpan(text: suffix),
+              ],
+            ),
             textAlign: TextAlign.center,
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Filled dot for the current slide, hollow rings for the others.
-class _PageDots extends StatelessWidget {
-  final int count;
-  final int current;
-
-  const _PageDots({required this.count, required this.current});
-
-  static const double _size = 12;
-  static const double _stroke = 2;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = OnboardingStyles.foreground(context);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(count, (index) {
-        return Container(
-          width: _size,
-          height: _size,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: index == current ? color : null,
-            border: Border.all(color: color, width: _stroke),
-          ),
-        );
-      }),
     );
   }
 }
