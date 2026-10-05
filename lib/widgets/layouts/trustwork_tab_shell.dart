@@ -63,6 +63,17 @@ class TrustworkTabShell extends StatelessWidget {
     );
   }
 
+  /// Branch index of the Chats tab; the home tab that back returns to.
+  static const int chatsBranch = 0;
+
+  /// Whether system back may leave this shell (close the app) instead of
+  /// being turned into a switch to Chats. Only a Calls / My Info tab root
+  /// intercepts it; pushed pages (a deeper path) pop through their own
+  /// navigator, and the Chats branch keeps the default behaviour (its own
+  /// PopScopes, e.g. search mode, run first).
+  static bool canPopShell({required int branchIndex, required String path}) =>
+      branchIndex == chatsBranch || !isTabRoot(path);
+
   void _onSelect(BottomTab tab) {
     final index = branchTabs.indexOf(tab);
     navigationShell.goBranch(
@@ -81,25 +92,35 @@ class TrustworkTabShell extends StatelessWidget {
           final showBar =
               !FluffyThemes.isColumnMode(context) &&
               isTabRoot(routerDelegate.currentConfiguration.uri.path);
-          return Scaffold(
-            backgroundColor: Colors.transparent,
-            // Not extended behind the bar: tab pages lay out (and float
-            // their FABs) above it.
-            body: navigationShell,
-            bottomNavigationBar: showBar
-                ? Padding(
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.paddingOf(context).bottom,
-                    ),
-                    child: _ChatsBadgeBuilder(
-                      builder: (context, unread) => BottomNavNew(
-                        current: branchTabs[navigationShell.currentIndex],
-                        chatsBadge: unread,
-                        onSelect: _onSelect,
+          return PopScope(
+            canPop: canPopShell(
+              branchIndex: navigationShell.currentIndex,
+              path: routerDelegate.currentConfiguration.uri.path,
+            ),
+            onPopInvokedWithResult: (didPop, _) {
+              if (didPop) return;
+              navigationShell.goBranch(chatsBranch);
+            },
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              // Not extended behind the bar: tab pages lay out (and float
+              // their FABs) above it.
+              body: navigationShell,
+              bottomNavigationBar: showBar
+                  ? Padding(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.paddingOf(context).bottom,
                       ),
-                    ),
-                  )
-                : null,
+                      child: _ChatsBadgeBuilder(
+                        builder: (context, unread) => BottomNavNew(
+                          current: branchTabs[navigationShell.currentIndex],
+                          chatsBadge: unread,
+                          onSelect: _onSelect,
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
           );
         },
       ),
