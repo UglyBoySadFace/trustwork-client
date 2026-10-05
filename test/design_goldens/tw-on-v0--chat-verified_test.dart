@@ -20,11 +20,9 @@ import 'chat_verified_goldens.dart';
 ///   bubbles sit lower than in the frame.
 /// - `en` locale: "Thu 23. 10." and 12-hour times ("6:56 PM") instead of
 ///   "Čtv. 23. 10." and "18.56".
-/// - header: initials instead of the photo (plan 18), and the red "not
-///   encrypted" `EncryptionButton` between call and 3dots (the test room is
-///   unencrypted), which puts the call glyph 48pt left of the frame's
-///   x 323–343. The 48pt row, back arrow (x 10), avatar (53), name (89),
-///   divider (y 90) and 3dots (x 368.5) match (verify 2026-09-29 B1/B2).
+/// - header: initials instead of the photo (plan 18). The 48pt row, back
+///   arrow (x 10), avatar (53), name (89), divider (y 90) and 3dots
+///   (x 368.5) match (verify 2026-09-29 B1/B2).
 void main() {
   chatVerifiedGoldenTest(
     slug: 'tw-on-v0--chat-verified',

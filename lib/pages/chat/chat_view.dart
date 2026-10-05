@@ -13,7 +13,6 @@ import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat/chat_app_bar_list_tile.dart';
 import 'package:fluffychat/pages/chat/chat_app_bar_title.dart';
 import 'package:fluffychat/pages/chat/chat_event_list.dart';
-import 'package:fluffychat/pages/chat/encryption_button.dart';
 import 'package:fluffychat/pages/chat/pending_request_action_bar.dart';
 import 'package:fluffychat/pages/chat/pinned_events.dart';
 import 'package:fluffychat/pages/chat/reply_display.dart';
@@ -145,14 +144,9 @@ class ChatView extends StatelessWidget {
             ],
           ),
       ];
-    } else if (!controller.room.isArchived &&
-        controller.pendingIncomingRequest == null) {
-      // Call and menu are UpperNavBar slots (see _canCall). No encryption
-      // toggle before accepting a request: an m.room.encryption from us
-      // would turn the requester's call-to-connect ring into
-      // m.room.encrypted, which their power level can't send.
-      return [EncryptionButton(controller.room)];
     }
+    // Call and menu are UpperNavBar slots (see _canCall). There is no
+    // encryption button: Trustwork offers no encrypt / verify options.
     return [];
   }
 

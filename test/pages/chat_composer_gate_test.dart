@@ -14,7 +14,6 @@ import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat/chat_input_row.dart';
-import 'package:fluffychat/pages/chat/encryption_button.dart';
 import 'package:fluffychat/pages/chat/events/contact_request_bubble.dart';
 import 'package:fluffychat/pages/chat/pending_request_action_bar.dart';
 import 'package:fluffychat/pages/chat_details/chat_details.dart';
@@ -252,11 +251,9 @@ void main() {
     }
     expect(find.text('Accept'), findsOneWidget);
     expect(find.text('Stranger wants to connect'), findsOneWidget);
-    // A1: no encryption toggle in the header, and the request can't be
-    // pinned, though the power levels would allow both.
-    expect(room.canChangeStateEvent(EventTypes.Encryption), isTrue);
+    // A1: the request can't be pinned, though the power levels would
+    // allow it.
     expect(room.canChangeStateEvent(EventTypes.RoomPinnedEvents), isTrue);
-    expect(find.byType(EncryptionButton), findsNothing);
     final requestEvent = controller.timeline!.events.singleWhere(
       (e) => e.eventId == r'$gate-request',
     );
@@ -292,8 +289,7 @@ void main() {
     expect(controller.canSendMessages, isTrue);
     expect(find.byType(ChatInputRow), findsOneWidget);
     expect(find.byType(PendingRequestActionBar), findsNothing);
-    // A1: the header toggle and pinning are back.
-    expect(find.byType(EncryptionButton), findsOneWidget);
+    // A1: pinning is back.
     controller.onSelectMessage(requestEvent);
     await tester.pump();
     expect(controller.canPinSelectedEvents, isTrue);
