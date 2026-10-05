@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/pages/chat/attach_tray.dart';
 import 'package:fluffychat/widgets/trustwork/basic_button.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
@@ -54,6 +55,23 @@ void main() {
         await tester.tap(find.byWidget(pill.widget));
       }
       expect(calls, ['gallery', 'camera', 'voice', 'document']);
+      // Each pill has its label 6px under it, in the pill's colour.
+      for (final label in ['Gallery', 'Camera', 'Voice message', 'Send file']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      final label = tester.widget<Text>(find.text('Gallery'));
+      final firstPill = find.byType(BasicButton).first;
+      expect(
+        tester.getTopLeft(find.text('Gallery')).dy,
+        tester.getBottomLeft(firstPill).dy + AttachTray.labelGap,
+      );
+      expect(
+        label.style?.color,
+        BasicButton.outlinedColorFor(
+          TrustworkTokens.of(tester.element(firstPill)),
+          brightness,
+        ),
+      );
       // The camera menu is anchored on the pill.
       expect(
         cameraAnchor?.findAncestorWidgetOfExactType<AttachTray>(),
