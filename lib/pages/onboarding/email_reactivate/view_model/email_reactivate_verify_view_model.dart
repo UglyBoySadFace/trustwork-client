@@ -9,6 +9,12 @@ import 'package:fluffychat/utils/trustwork_api_service.dart';
 
 class EmailReactivateVerifyViewModel extends OtpViewModel {
   @override
+  Future<void> resendCode() =>
+      OnboardingFlowCoordinator.instance.resendEmailCode(
+        route: OnboardingFlowCoordinator.emailReactivateVerifyRoute,
+      );
+
+  @override
   Future<void> onVerify(BuildContext context, String code) async {
     final coordinator = OnboardingFlowCoordinator.instance;
     final email = coordinator.newEmail ?? '';

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:api_client/api_client.dart';
 
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/trustwork_api_service.dart';
 
 class OnboardingFlowCoordinator {
   static final instance = OnboardingFlowCoordinator._();
@@ -81,6 +82,15 @@ class OnboardingFlowCoordinator {
     }
     clearResume();
     return null;
+  }
+
+  /// Sends a new code to [newEmail] for the verify step at [route], and
+  /// restarts its resume window.
+  Future<void> resendEmailCode({required String route}) async {
+    await TrustworkApiService.instance.emailAuth.emailStartAuthEmailStartPost(
+      emailStartRequest: EmailStartRequest((b) => b..email = newEmail ?? ''),
+    );
+    await saveCodeSent(route: route);
   }
 
   Future<void> clearResume() => AppSettings.store.remove(_resumeKey);

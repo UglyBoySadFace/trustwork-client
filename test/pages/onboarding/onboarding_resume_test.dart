@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/pages/onboarding/email_new/view_model/email_new_view_model.dart';
 import 'package:fluffychat/pages/onboarding/email_new_verify/view_model/email_new_verify_view_model.dart';
+import 'package:fluffychat/pages/onboarding/email_reactivate/view_model/email_reactivate_verify_view_model.dart';
 import 'package:fluffychat/pages/onboarding/email_reactivate/view_model/email_reactivate_view_model.dart';
 import 'package:fluffychat/pages/onboarding/onboarding_flow_coordinator.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
@@ -152,10 +153,7 @@ void main() {
             '/onboarding/email-reactivate/verify',
             '/onboarding/welcome',
           ])
-            GoRoute(
-              path: path,
-              builder: (context, state) => Text('at $path'),
-            ),
+            GoRoute(path: path, builder: (context, state) => Text('at $path')),
         ],
       );
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
@@ -244,6 +242,54 @@ void main() {
 
       await pumpAndRun(tester, vm.onContinue);
 
+      _forgetInMemoryState();
+      expect(coordinator.restore(), isNull);
+    });
+
+    testWidgets('resend asks the server for a new code and restarts the '
+        'cooldown', (tester) async {
+      coordinator.newEmail = 'new@example.com';
+      final vm = EmailNewVerifyViewModel();
+
+      // During the cooldown nothing is sent.
+      await vm.onResend();
+      expect(requests, isEmpty);
+
+      await tester.pump(const Duration(seconds: 31));
+      expect(vm.value.resendCooldown, 0);
+      await pumpAndRun(tester, (_) => vm.onResend());
+
+      final sends = requests.where((r) => r.path.endsWith('/auth/email/start'));
+      expect(sends, hasLength(1));
+      expect(sends.single.data.toString(), contains('new@example.com'));
+      expect(vm.value.resendCooldown, greaterThan(25));
+      expect(vm.value.error, isNull);
+      // Stops the restarted cooldown timer before the test ends.
+      vm.dispose();
+      // The resume window restarts with the new code.
+      _forgetInMemoryState();
+      expect(
+        coordinator.restore(),
+        OnboardingFlowCoordinator.emailNewVerifyRoute,
+      );
+    });
+
+    testWidgets('a failed resend shows the error and allows another try', (
+      tester,
+    ) async {
+      TrustworkApiService.instance.dio.httpClientAdapter = MockAdapter(
+        (options) async => jsonBody(429, <String, Object>{'detail': 'wait'}),
+      );
+      coordinator.newEmail = 'new@example.com';
+      final vm = EmailReactivateVerifyViewModel();
+      addTearDown(vm.dispose);
+
+      await tester.pump(const Duration(seconds: 31));
+      await pumpAndRun(tester, (_) => vm.onResend());
+
+      expect(vm.value.error, isNotNull);
+      expect(vm.value.isLoading, isFalse);
+      expect(vm.value.resendCooldown, 0);
       _forgetInMemoryState();
       expect(coordinator.restore(), isNull);
     });
