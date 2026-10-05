@@ -48,11 +48,16 @@ class ChatPage extends StatelessWidget {
   final List<ShareItem>? shareItems;
   final String? eventId;
 
+  /// Opened from the Calls tab (`?from=calls`): leaving the chat returns
+  /// there instead of to the chat list.
+  final bool backToCalls;
+
   const ChatPage({
     super.key,
     required this.roomId,
     this.eventId,
     this.shareItems,
+    this.backToCalls = false,
   });
 
   @override
@@ -75,6 +80,7 @@ class ChatPage extends StatelessWidget {
       room: room,
       shareItems: shareItems,
       eventId: eventId,
+      backToCalls: backToCalls,
     );
   }
 }
@@ -83,12 +89,14 @@ class ChatPageWithRoom extends StatefulWidget {
   final Room room;
   final List<ShareItem>? shareItems;
   final String? eventId;
+  final bool backToCalls;
 
   const ChatPageWithRoom({
     super.key,
     required this.room,
     this.shareItems,
     this.eventId,
+    this.backToCalls = false,
   });
 
   @override

@@ -530,6 +530,8 @@ abstract class AppRoutes {
                             roomId: state.pathParameters['roomid']!,
                             shareItems: shareItems,
                             eventId: state.uri.queryParameters['event'],
+                            backToCalls:
+                                state.uri.queryParameters['from'] == 'calls',
                           ),
                         );
                       },

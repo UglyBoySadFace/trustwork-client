@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:badges/badges.dart';
 import 'package:desktop_drop/desktop_drop.dart';
+import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/config/themes.dart';
@@ -178,7 +179,18 @@ class ChatView extends StatelessWidget {
           !controller.showAttachTray &&
           controller.activeThreadId == null,
       onPopInvokedWithResult: (pop, _) async {
-        if (pop) return;
+        if (pop) {
+          // The chat lives in the Chats tab, so popping it lands on the
+          // chat list; a chat opened from Calls switches back to Calls once
+          // the router has finished the pop.
+          if (controller.widget.backToCalls) {
+            final router = GoRouter.of(context);
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => router.go('/calls'),
+            );
+          }
+          return;
+        }
         if (controller.selectedEvents.isNotEmpty) {
           controller.clearSelectedEvents();
         } else if (controller.showEmojiPicker) {

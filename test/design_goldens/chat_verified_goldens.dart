@@ -275,9 +275,14 @@ Future<void> settleChatPage(WidgetTester tester) async {
 /// in the 393×852 frame (43pt top and 34pt bottom insets), with the contact
 /// in the contacts cache ([contacts] replaces it; CHAT_unknown passes none).
 /// [frozenTickers] keeps the typing dots on the baseline, as drawn.
+///
+/// With [backToCalls] set, the chat is pushed at `/rooms/chat` over a
+/// "Chat list" page, with a "Calls" page at `/calls`, as opened from the
+/// Calls tab (true) or the chat list (false).
 Future<void> pumpChatVerifiedPage(
   WidgetTester tester,
   Client client, {
+  bool? backToCalls,
   bool frozenTickers = false,
   Brightness brightness = Brightness.dark,
   Map<String, String> contacts = const {_partner: 'Silný Orel'},
@@ -301,14 +306,35 @@ Future<void> pumpChatVerifiedPage(
   );
   addTearDown(tester.view.reset);
 
-  final router = GoRouter(
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, _) => ChatPageWithRoom(room: room),
-      ),
-    ],
-  );
+  final router = backToCalls == null
+      ? GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, _) => ChatPageWithRoom(room: room),
+            ),
+          ],
+        )
+      : GoRouter(
+          initialLocation: '/rooms/chat',
+          routes: [
+            GoRoute(
+              path: '/rooms',
+              builder: (context, _) => const Text('Chat list'),
+              routes: [
+                GoRoute(
+                  path: 'chat',
+                  builder: (context, _) =>
+                      ChatPageWithRoom(room: room, backToCalls: backToCalls),
+                ),
+              ],
+            ),
+            GoRoute(
+              path: '/calls',
+              builder: (context, _) => const Text('Calls'),
+            ),
+          ],
+        );
   addTearDown(router.dispose);
   await tester.pumpWidget(
     TickerMode(

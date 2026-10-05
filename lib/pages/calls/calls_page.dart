@@ -140,7 +140,7 @@ class _CallsRowTile extends StatelessWidget {
       ),
       onTap: () {
         viewModel.openRoom(room.id);
-        context.go('/rooms/${room.id}');
+        context.go('/rooms/${room.id}?from=calls');
       },
     );
   }
