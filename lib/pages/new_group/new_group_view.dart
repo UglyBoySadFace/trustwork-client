@@ -34,23 +34,7 @@ class NewGroupView extends StatelessWidget {
         child: Column(
           mainAxisSize: .min,
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: SegmentedButton<CreateGroupType>(
-                selected: {controller.createGroupType},
-                onSelectionChanged: controller.setCreateGroupType,
-                segments: [
-                  ButtonSegment(
-                    value: CreateGroupType.group,
-                    label: Text(L10n.of(context).group),
-                  ),
-                  ButtonSegment(
-                    value: CreateGroupType.space,
-                    label: Text(L10n.of(context).space),
-                  ),
-                ],
-              ),
-            ),
+            // Spaces are switched off for now: no group / space toggle.
             const SizedBox(height: 16),
             if (isSpace) ...[
               InkWell(

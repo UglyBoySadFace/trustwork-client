@@ -83,16 +83,6 @@ class ClientChooserButton extends StatelessWidget {
               ],
             ),
           ),
-        PopupMenuItem(
-          value: SettingsAction.newSpace,
-          child: Row(
-            children: [
-              const Icon(Icons.add),
-              const SizedBox(width: 18),
-              Text(L10n.of(context).createNewSpace),
-            ],
-          ),
-        ),
       ],
       if (Matrix.of(context).backgroundPush?.firebaseEnabled != true)
         PopupMenuItem(
@@ -211,9 +201,6 @@ class ClientChooserButton extends StatelessWidget {
         case SettingsAction.spaces:
           controller.setActiveFilter(ActiveFilter.spaces);
           break;
-        case SettingsAction.newSpace:
-          context.go('/rooms/newspace');
-          break;
         case SettingsAction.archive:
           context.go('/rooms/archive');
           break;
@@ -232,5 +219,4 @@ enum SettingsAction {
   support,
   archive,
   spaces,
-  newSpace,
 }

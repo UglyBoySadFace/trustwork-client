@@ -44,10 +44,7 @@ class NewGroupController extends State<NewGroup> {
 
   final Set<String> selectedMxids = {};
 
-  CreateGroupType get createGroupType =>
-      _createGroupType ?? widget.createGroupType;
-
-  CreateGroupType? _createGroupType;
+  CreateGroupType get createGroupType => widget.createGroupType;
 
   @override
   void initState() {
@@ -55,9 +52,6 @@ class NewGroupController extends State<NewGroup> {
     contacts = Matrix.of(context).contactsCache.entries.toList()
       ..sort((a, b) => a.value.compareTo(b.value));
   }
-
-  void setCreateGroupType(Set<CreateGroupType> b) =>
-      setState(() => _createGroupType = b.single);
 
   void setPublicGroup(bool b) =>
       setState(() => publicGroup = groupCanBeFound = b);

@@ -56,7 +56,7 @@ class SpacesNavigationRail extends StatelessWidget {
                   Expanded(
                     child: ListView.builder(
                       scrollDirection: Axis.vertical,
-                      itemCount: allSpaces.length + 4,
+                      itemCount: allSpaces.length + 3,
                       itemBuilder: (context, i) {
                         if (i == 0) {
                           return NaviRailItem(
@@ -98,17 +98,6 @@ class SpacesNavigationRail extends StatelessWidget {
                           );
                         }
                         i -= 3;
-                        if (i == allSpaces.length) {
-                          return NaviRailItem(
-                            isSelected: false,
-                            onTap: () => context.go('/rooms/newspace'),
-                            icon: const Padding(
-                              padding: EdgeInsets.all(8.0),
-                              child: Icon(Icons.add),
-                            ),
-                            toolTip: L10n.of(context).createNewSpace,
-                          );
-                        }
                         final space = allSpaces[i];
                         final displayname = allSpaces[i]
                             .getLocalizedDisplayname(
