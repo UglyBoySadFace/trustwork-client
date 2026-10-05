@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/groups/group_room_extension.dart';
 import 'package:fluffychat/utils/groups/leave_group_action.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
@@ -161,16 +162,18 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                 ],
               ),
             ),
-            PopupMenuItem<ChatPopupMenuActions>(
-              value: ChatPopupMenuActions.leave,
-              child: Row(
-                children: [
-                  const Icon(Icons.delete_outlined),
-                  const SizedBox(width: 12),
-                  Text(L10n.of(context).leave),
-                ],
+            // 1:1 chats have no "leave": "Remove contact" in the details covers it.
+            if (widget.room.isGroupRoom)
+              PopupMenuItem<ChatPopupMenuActions>(
+                value: ChatPopupMenuActions.leave,
+                child: Row(
+                  children: [
+                    const Icon(Icons.delete_outlined),
+                    const SizedBox(width: 12),
+                    Text(L10n.of(context).leave),
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ],

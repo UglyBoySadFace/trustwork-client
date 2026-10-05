@@ -24,6 +24,7 @@ import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
 import 'package:fluffychat/utils/full_screen_intent_helper.dart';
+import 'package:fluffychat/utils/groups/group_room_extension.dart';
 import 'package:fluffychat/utils/groups/groups_service.dart';
 import 'package:fluffychat/utils/init_with_restore.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dart';
@@ -646,16 +647,11 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
   /// not calling addToDirectChat at acceptance time).
   ///
   /// A group with only one other member is also a two-person room, so group
-  /// rooms are skipped. They are told apart by their `m.room.name` (the
-  /// middleware names every group room and never a contact room), because
-  /// the groups list may not have loaded yet. Groups that an earlier version
-  /// marked as DMs are unmarked.
+  /// rooms are skipped. Groups that an earlier version marked as DMs are
+  /// unmarked.
   void _markContactRoomsAsDm(Client c) {
     for (final room in c.rooms) {
-      final isGroup =
-          room.name.isNotEmpty ||
-          GroupsService.instance.findByMatrixRoomId(room.id) != null;
-      if (isGroup) {
+      if (room.isGroupRoom) {
         if (room.isDirectChat) unawaited(room.removeFromDirectChat());
         continue;
       }
