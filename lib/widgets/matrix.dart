@@ -644,8 +644,21 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
   /// After refreshing the contacts cache, mark any 1:1 rooms with accepted
   /// contacts as DM rooms on this client too (handles the requester's side
   /// not calling addToDirectChat at acceptance time).
+  ///
+  /// A group with only one other member is also a two-person room, so group
+  /// rooms are skipped. They are told apart by their `m.room.name` (the
+  /// middleware names every group room and never a contact room), because
+  /// the groups list may not have loaded yet. Groups that an earlier version
+  /// marked as DMs are unmarked.
   void _markContactRoomsAsDm(Client c) {
     for (final room in c.rooms) {
+      final isGroup =
+          room.name.isNotEmpty ||
+          GroupsService.instance.findByMatrixRoomId(room.id) != null;
+      if (isGroup) {
+        if (room.isDirectChat) unawaited(room.removeFromDirectChat());
+        continue;
+      }
       if (room.isDirectChat) continue;
       final participants = room.getParticipants();
       if (participants.length != 2) continue;
