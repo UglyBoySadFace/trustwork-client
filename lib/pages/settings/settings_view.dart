@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -24,11 +27,18 @@ class SettingsView extends StatelessWidget {
       context,
     ).routeInformationProvider.value.uri.path;
 
+    // Phones stack the page over the list so back returns to it. Column mode
+    // shows the list next to the page, so the page swaps in place.
+    void openPage(String location) => FluffyThemes.isColumnMode(context)
+        ? context.pushReplacement(location)
+        : unawaited(context.push(location));
+
     return Scaffold(
       appBar: UpperNavBar(
         variant: UpperNavBarVariant.settingsHead,
         title: L10n.of(context).settings,
-        onBack: () => context.go('/me'),
+        // Settings is pushed over the tab it was opened from.
+        onBack: () => context.canPop() ? context.pop() : context.go('/rooms'),
       ),
       body: ListTileTheme(
         iconColor: theme.colorScheme.onSurface,
@@ -69,57 +79,56 @@ class SettingsView extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.format_paint_outlined),
               title: Text(L10n.of(context).changeTheme),
-              tileColor: activeRoute.startsWith('/rooms/settings/style')
+              tileColor: activeRoute.startsWith('/settings/style')
                   ? theme.colorScheme.surfaceContainerHigh
                   : null,
-              onTap: () => context.go('/rooms/settings/style'),
+              onTap: () => openPage('/settings/style'),
             ),
             ListTile(
               leading: const Icon(Icons.notifications_outlined),
               title: Text(L10n.of(context).notifications),
-              tileColor: activeRoute.startsWith('/rooms/settings/notifications')
+              tileColor: activeRoute.startsWith('/settings/notifications')
                   ? theme.colorScheme.surfaceContainerHigh
                   : null,
-              onTap: () => context.go('/rooms/settings/notifications'),
+              onTap: () => openPage('/settings/notifications'),
             ),
             ListTile(
               leading: const Icon(Icons.devices_outlined),
               title: Text(L10n.of(context).devices),
-              onTap: () => context.go('/rooms/settings/devices'),
-              tileColor: activeRoute.startsWith('/rooms/settings/devices')
+              onTap: () => openPage('/settings/devices'),
+              tileColor: activeRoute.startsWith('/settings/devices')
                   ? theme.colorScheme.surfaceContainerHigh
                   : null,
             ),
             ListTile(
               leading: const Icon(Icons.forum_outlined),
               title: Text(L10n.of(context).chat),
-              onTap: () => context.go('/rooms/settings/chat'),
-              tileColor: activeRoute.startsWith('/rooms/settings/chat')
+              onTap: () => openPage('/settings/chat'),
+              tileColor: activeRoute.startsWith('/settings/chat')
                   ? theme.colorScheme.surfaceContainerHigh
                   : null,
             ),
             ListTile(
               leading: const Icon(Icons.shield_outlined),
               title: Text(L10n.of(context).security),
-              onTap: () => context.go('/rooms/settings/security'),
-              tileColor: activeRoute.startsWith('/rooms/settings/security')
+              onTap: () => openPage('/settings/security'),
+              tileColor: activeRoute.startsWith('/settings/security')
                   ? theme.colorScheme.surfaceContainerHigh
                   : null,
             ),
             ListTile(
               leading: const Icon(Icons.share_outlined),
               title: Text(L10n.of(context).dataSharingPreferencesTitle),
-              onTap: () => context.go('/rooms/settings/data-sharing'),
-              tileColor: activeRoute.startsWith('/rooms/settings/data-sharing')
+              onTap: () => openPage('/settings/data-sharing'),
+              tileColor: activeRoute.startsWith('/settings/data-sharing')
                   ? theme.colorScheme.surfaceContainerHigh
                   : null,
             ),
             ListTile(
               leading: const Icon(Icons.block_outlined),
               title: Text(L10n.of(context).blockedUsers),
-              onTap: () => context.go('/rooms/settings/blocked-contacts'),
-              tileColor:
-                  activeRoute.startsWith('/rooms/settings/blocked-contacts')
+              onTap: () => openPage('/settings/blocked-contacts'),
+              tileColor: activeRoute.startsWith('/settings/blocked-contacts')
                   ? theme.colorScheme.surfaceContainerHigh
                   : null,
             ),
@@ -131,8 +140,8 @@ class SettingsView extends StatelessWidget {
                   Matrix.of(context).client.userID?.domain ?? 'homeserver',
                 ),
               ),
-              onTap: () => context.go('/rooms/settings/homeserver'),
-              tileColor: activeRoute.startsWith('/rooms/settings/homeserver')
+              onTap: () => openPage('/settings/homeserver'),
+              tileColor: activeRoute.startsWith('/settings/homeserver')
                   ? theme.colorScheme.surfaceContainerHigh
                   : null,
             ),

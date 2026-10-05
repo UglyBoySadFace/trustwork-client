@@ -41,7 +41,7 @@ const _preview =
 ///   information" (B2); link reads "See what you share" (no contact name);
 /// - no Message (+) / Call buttons beside the avatar (own page, B2);
 /// - no ADDRESS / AGE value rows (B3: no own values from `GET /me`);
-/// - an extra Settings row under RECENTS (the phone entry to Settings);
+/// - no Settings row under RECENTS (Settings moved to the Chats tab's menu);
 /// - initials instead of the photo; recents avatars show initials;
 /// - call rows preview the room name, message rows the message; time labels
 ///   are a fixed past date ("Aug 20"), not "Yesterday";

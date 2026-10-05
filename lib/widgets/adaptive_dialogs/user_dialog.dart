@@ -197,8 +197,8 @@ class UserDialog extends StatelessWidget {
             onPressed: () {
               final router = GoRouter.of(context);
               Navigator.of(context).pop();
-              router.go(
-                '/rooms/settings/security/ignorelist',
+              router.push(
+                '/settings/security/ignorelist',
                 extra: profile.userId,
               );
             },

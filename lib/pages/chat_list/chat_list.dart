@@ -284,7 +284,7 @@ class ChatListController extends State<ChatList>
 
   Stream<Client> get clientStream => _clientStream.stream;
 
-  void addAccountAction() => context.go('/rooms/settings/account');
+  void addAccountAction() => context.push('/settings/addaccount');
 
   void _onScroll() {
     final newScrolledToTop = scrollController.position.pixels <= 0;
@@ -644,8 +644,8 @@ class ChatListController extends State<ChatList>
           EventTypes.RoomMember,
           room.client.userID!,
         );
-        context.go(
-          '/rooms/settings/security/ignorelist',
+        context.push(
+          '/settings/security/ignorelist',
           extra: inviteEvent?.senderId,
         );
       case ChatContextAction.leave:

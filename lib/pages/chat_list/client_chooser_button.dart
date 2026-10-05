@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
@@ -95,6 +97,16 @@ class ClientChooserButton extends StatelessWidget {
             ],
           ),
         ),
+      PopupMenuItem(
+        value: SettingsAction.settings,
+        child: Row(
+          children: [
+            const Icon(Icons.settings_outlined),
+            const SizedBox(width: 18),
+            Text(L10n.of(context).settings),
+          ],
+        ),
+      ),
       const PopupMenuDivider(),
       for (final bundle in bundles) ...[
         if (matrix.accountBundles[bundle]!.length != 1 ||
@@ -207,6 +219,10 @@ class ClientChooserButton extends StatelessWidget {
         case SettingsAction.setStatus:
           controller.setStatus();
           break;
+        case SettingsAction.settings:
+          // Pushed over the Chats tab so back returns to the chat list.
+          unawaited(context.push('/settings'));
+          break;
       }
     }
   }
@@ -219,4 +235,5 @@ enum SettingsAction {
   support,
   archive,
   spaces,
+  settings,
 }

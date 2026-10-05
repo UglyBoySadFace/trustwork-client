@@ -24,8 +24,8 @@ import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import 'package:fluffychat/widgets/view_model_builder.dart';
 
 /// My Info tab (`/me`), Dark-6 built as the user's own profile (decision B2):
-/// profile header, link to the sharing defaults, recents, and the Settings
-/// entry.
+/// profile header, link to the sharing defaults and recents. Settings lives in
+/// the Chats tab's ⋮ menu.
 class MyInfoPage extends StatelessWidget {
   /// Overrides the view model. For tests and goldens.
   final MyInfoViewModel Function()? createViewModel;
@@ -171,7 +171,6 @@ class MyInfoPage extends StatelessWidget {
                           ],
                         ),
                       ),
-                      _SettingsRow(tokens: tokens),
                       const SizedBox(height: 24),
                     ],
                   ),
@@ -203,7 +202,7 @@ class _SeeWhatYouShareLink extends StatelessWidget {
       child: InkWell(
         key: const Key('MyInfoSeeWhatYouShare'),
         borderRadius: radius,
-        onTap: () => context.go('/rooms/settings/data-sharing'),
+        onTap: () => unawaited(context.push('/settings/data-sharing')),
         child: SizedBox(
           width: MyInfoPage.linkWidth,
           height: MyInfoPage.linkHeight,
@@ -319,40 +318,6 @@ class _RecentRow extends StatelessWidget {
       preview: preview,
       timeLabel: recent.time.localizedTimeShort(context),
       onTap: () => context.go('/rooms/${recent.roomId}'),
-    );
-  }
-}
-
-class _SettingsRow extends StatelessWidget {
-  final TrustworkTokens tokens;
-
-  const _SettingsRow({required this.tokens});
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = UpperNavBar.foregroundFor(tokens, Theme.of(context).brightness);
-    return InkWell(
-      key: const Key('MyInfoSettingsTile'),
-      onTap: () => unawaited(Future(() => context.go('/rooms/settings'))),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 62),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(15, 8, 10, 8),
-          child: Row(
-            children: [
-              TwIcon(TwIcons.settings, color: fg),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  L10n.of(context).settings,
-                  style: tokens.nameList.copyWith(color: fg),
-                ),
-              ),
-              TwIcon(TwIcons.chevronRight, color: fg),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

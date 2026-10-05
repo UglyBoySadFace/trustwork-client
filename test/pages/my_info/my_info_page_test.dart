@@ -49,13 +49,15 @@ void main() {
     );
   }
 
-  testWidgets('empty recents, settings entry kept', (tester) async {
+  testWidgets('empty recents, no settings entry (moved to the menu)', (
+    tester,
+  ) async {
     await pump(
       tester,
       const MyInfoState(mxid: '@u1:s', displayName: 'Me', loading: false),
     );
     expect(find.byKey(const Key('MyInfoRecentsEmpty')), findsOneWidget);
-    expect(find.byKey(const Key('MyInfoSettingsTile')), findsOneWidget);
+    expect(find.byKey(const Key('MyInfoSettingsTile')), findsNothing);
     expect(find.byKey(const Key('MyInfoSeeWhatYouShare')), findsOneWidget);
     expect(find.text('Me'), findsOneWidget);
   });

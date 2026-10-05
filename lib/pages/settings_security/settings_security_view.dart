@@ -79,8 +79,7 @@ class SettingsSecurityView extends StatelessWidget {
                         Matrix.of(context).client.ignoredUsers.length,
                       ),
                     ),
-                    onTap: () =>
-                        context.go('/rooms/settings/security/ignorelist'),
+                    onTap: () => context.push('/settings/security/ignorelist'),
                   ),
                   if (Matrix.of(context).client.encryption != null) ...{
                     if (PlatformInfos.isMobile)
@@ -152,8 +151,7 @@ class SettingsSecurityView extends StatelessWidget {
                       leading: const Icon(Icons.password_outlined),
                       trailing: const TwIcon(TwIcons.chevronRight),
                       title: Text(L10n.of(context).changePassword),
-                      onTap: () =>
-                          context.go('/rooms/settings/security/password'),
+                      onTap: () => context.push('/settings/security/password'),
                     ),
                   ListTile(
                     iconColor: Colors.orange,
