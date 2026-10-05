@@ -144,6 +144,29 @@ class RecordingViewModelState extends State<RecordingViewModel> {
     isPaused = false;
   }
 
+  /// Puts the view model into a recording on [recorder] without asking for a
+  /// microphone, a temp directory or a wakelock, so widget tests and goldens
+  /// can show the recording and paused states. [ticking] false leaves the
+  /// duration timer off, keeping [duration] still.
+  @visibleForTesting
+  void debugBeginRecording(
+    AudioRecorder recorder, {
+    Duration duration = Duration.zero,
+    List<double> amplitudes = const [],
+    bool paused = false,
+    bool ticking = true,
+  }) {
+    setState(() {
+      _audioRecorder = recorder;
+      this.duration = duration;
+      amplitudeTimeline
+        ..clear()
+        ..addAll(amplitudes);
+      isPaused = paused;
+    });
+    if (ticking && !paused) _subscribe();
+  }
+
   void cancel() {
     setState(_reset);
   }

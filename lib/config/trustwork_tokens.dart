@@ -23,6 +23,7 @@ abstract final class TrustworkPalette {
   static const Color neutralDark2 = Color(0xFF636363); // Neutral_Dark2
   static const Color neutralLight = Color(0xFFABABAB); // Neutral_light
   static const Color orange = Color(0xFFED5700); // Orange
+  static const Color red = Color(0xFFED0000); // Red
   static const Color lightInfoBg = Color(0xFFBCCEFF); // LIGHT mode/Light:infoBG
 
   /// Navy used for text/icons by the `LIGHTApp_*` components. Not a named
@@ -62,6 +63,9 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
   final Color neutralDark2;
   final Color neutralLight;
   final Color orange;
+
+  /// `Red`: the voice-recording pause and resume controls.
+  final Color red;
 
   /// Primary foreground. Dark: `Dark Motif White`. Light: navy `#0B1121`
   /// (inferred from raw fills, see [TrustworkPalette.navy]).
@@ -132,6 +136,7 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
     required this.neutralDark2,
     required this.neutralLight,
     required this.orange,
+    required this.red,
     required this.onSurfaceStrong,
     required this.switchOffTrack,
     required this.bgGrad,
@@ -287,6 +292,7 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
     neutralDark2: TrustworkPalette.neutralDark2,
     neutralLight: TrustworkPalette.neutralLight,
     orange: TrustworkPalette.orange,
+    red: TrustworkPalette.red,
     onSurfaceStrong: TrustworkPalette.motifWhite,
     switchOffTrack: TrustworkPalette.switchOffTrack,
     bgGrad: _figmaLinearGradient(
@@ -389,6 +395,7 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
     Color? neutralDark2,
     Color? neutralLight,
     Color? orange,
+    Color? red,
     Color? onSurfaceStrong,
     Color? switchOffTrack,
     LinearGradient? bgGrad,
@@ -422,6 +429,7 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
     neutralDark2: neutralDark2 ?? this.neutralDark2,
     neutralLight: neutralLight ?? this.neutralLight,
     orange: orange ?? this.orange,
+    red: red ?? this.red,
     onSurfaceStrong: onSurfaceStrong ?? this.onSurfaceStrong,
     switchOffTrack: switchOffTrack ?? this.switchOffTrack,
     bgGrad: bgGrad ?? this.bgGrad,
@@ -465,6 +473,7 @@ class TrustworkTokens extends ThemeExtension<TrustworkTokens> {
       neutralDark2: c(neutralDark2, other.neutralDark2),
       neutralLight: c(neutralLight, other.neutralLight),
       orange: c(orange, other.orange),
+      red: c(red, other.red),
       onSurfaceStrong: c(onSurfaceStrong, other.onSurfaceStrong),
       switchOffTrack: c(switchOffTrack, other.switchOffTrack),
       bgGrad: g(bgGrad, other.bgGrad),

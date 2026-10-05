@@ -49,7 +49,7 @@ const _outgoingUnread =
     'se asi víc bojí Úřadu vlády než Bruselu a možné trestné lavice '
     'za nadměrný deficit.';
 
-/// CHAT_verified-4: the caption of the outgoing image (405:2936).
+/// CHAT_verified-6: the caption of the outgoing image (405:2936).
 const chatVerifiedImageCaption =
     'Asi by se sem měl dát dopsat i nějaký text jak tak bývá zvykem';
 
@@ -370,6 +370,8 @@ Future<void> disposeChatPage(WidgetTester tester) async {
 /// - [composerText]: typed into the composer, then unfocused so no cursor
 ///   blinks (the frames draw none).
 /// - [openTray]: "+" tapped.
+/// - [arrange]: last, before [verify] and the golden (the voice-recording
+///   frames put the view model into recording or paused here).
 ///
 /// The composer renders its phone layout ([ChatInputRow.debugIsMobile]):
 /// camera and microphone show on the desktop test host too.
@@ -380,6 +382,7 @@ void chatVerifiedGoldenTest({
   String? composerText,
   bool openTray = false,
   bool frozenTickers = false,
+  Future<void> Function(WidgetTester tester)? arrange,
   Future<void> Function(WidgetTester tester)? verify,
 }) {
   late Client client;
@@ -421,6 +424,8 @@ void chatVerifiedGoldenTest({
       // Let the tap's ink ripple fade out.
       await tester.pump(const Duration(seconds: 2));
     }
+
+    await arrange?.call(tester);
 
     await verify?.call(tester);
 

@@ -86,6 +86,13 @@ abstract final class TwIcons {
   /// `arrows` page indicator, current-page arrow (12px), Figma 375:2340.
   static const brushArrow = TwIconData('assets/icons/brush_arrow.svg');
 
+  /// Recording delete (24px), Figma `bin-1 1` 456:2638.
+  static const bin = TwIconData('assets/icons/bin.svg');
+
+  /// Recording pause (28px): ring with two bars, Figma `button-pause 1`
+  /// 456:2634. Its resume counterpart is [microphone].
+  static const pauseCircle = TwIconData('assets/icons/pause_circle.svg');
+
   static const List<TwIconData> values = [
     backArrow,
     settings,
@@ -119,5 +126,7 @@ abstract final class TwIcons {
     checkDouble,
     sendArrow,
     brushArrow,
+    bin,
+    pauseCircle,
   ];
 }

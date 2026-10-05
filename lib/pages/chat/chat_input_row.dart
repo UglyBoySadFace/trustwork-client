@@ -40,6 +40,13 @@ class ChatInputRow extends StatelessWidget {
   static bool get canRecord =>
       debugIsMobile == true || PlatformInfos.platformCanRecord;
 
+  /// The composer pill's radius, shared with the voice-recording preview.
+  static const double fieldRadius = _Composer.fieldRadius;
+
+  /// The composer pill's fill, shared with the voice-recording preview.
+  static Color fieldColorFor(TrustworkTokens tokens, Brightness brightness) =>
+      _Composer.fieldColorFor(tokens, brightness);
+
   const ChatInputRow(this.controller, {super.key});
 
   @override
@@ -248,7 +255,10 @@ class _Composer extends StatelessWidget {
               Expanded(child: _field(context, tokens, brightness, iconColor)),
               const SizedBox(width: _iconGap),
               if (!showMicrophone)
-                _SendButton(onPressed: controller.send, tooltip: l10n.send)
+                ComposerSendButton(
+                  onPressed: controller.send,
+                  tooltip: l10n.send,
+                )
               else ...[
                 if (ChatInputRow.showsCamera)
                   AnimatedContainer(
@@ -464,28 +474,40 @@ class _ComposerIcon extends StatelessWidget {
 }
 
 /// Send (405:2363): a 28px `INFO_CALL` circle with the white arrow, in a
-/// 36 × 48 slot.
-class _SendButton extends StatelessWidget {
-  final VoidCallback onPressed;
+/// [slotWidth] × 48 slot. The voice-recording row reuses it, with [busy]
+/// swapping the arrow for a spinner while the message goes out.
+class ComposerSendButton extends StatelessWidget {
+  /// Null disables the button.
+  final VoidCallback? onPressed;
   final String tooltip;
+  final bool busy;
+  final double slotWidth;
+  final double slotHeight;
 
   static const double diameter = 28;
 
   /// The exported arrow is 23×22; [TwIcon] fits it into a square box.
   static const double arrowSize = 23;
 
-  const _SendButton({required this.onPressed, required this.tooltip});
+  const ComposerSendButton({
+    required this.onPressed,
+    required this.tooltip,
+    this.busy = false,
+    this.slotWidth = diameter + 8,
+    this.slotHeight = _Composer.rowHeight,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
     final tokens = TrustworkTokens.of(context);
     return SizedBox(
-      width: diameter + 8,
-      height: _Composer.rowHeight,
+      width: slotWidth,
+      height: slotHeight,
       child: Center(
         child: IconButton(
           tooltip: tooltip,
-          onPressed: onPressed,
+          onPressed: busy ? null : onPressed,
           style: IconButton.styleFrom(
             padding: EdgeInsets.zero,
             minimumSize: const Size.square(diameter),
@@ -494,14 +516,23 @@ class _SendButton extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             visualDensity: VisualDensity.standard,
             backgroundColor: tokens.infoCall,
+            disabledBackgroundColor: tokens.infoCall.withAlpha(128),
             foregroundColor: tokens.motifWhite,
             shape: const CircleBorder(),
           ),
-          icon: TwIcon(
-            TwIcons.sendArrow,
-            size: arrowSize,
-            color: tokens.motifWhite,
-          ),
+          icon: busy
+              ? SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: tokens.motifWhite,
+                  ),
+                )
+              : TwIcon(
+                  TwIcons.sendArrow,
+                  size: arrowSize,
+                  color: tokens.motifWhite,
+                ),
         ),
       ),
     );

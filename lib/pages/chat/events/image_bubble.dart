@@ -69,7 +69,7 @@ class ImageBubble extends StatelessWidget {
     final textColor = this.textColor;
 
     // With a caption the image sits in a chat bubble, 8px in from its edge
-    // (CHAT_verified-4): square corners, the bubble's inner radius, and no
+    // (CHAT_verified-6): square corners, the bubble's inner radius, and no
     // outline.
     final inBubble = fileDescription != null;
     final borderRadius = inBubble
