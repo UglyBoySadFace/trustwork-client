@@ -29,7 +29,7 @@ enum AppSettings<T> {
     'event_id_only',
   ),
   renderHtml<bool>('chat.fluffy.renderHtml', true),
-  fontSizeFactor<double>('chat.fluffy.font_size_factor', 1.0),
+  fontSizeFactor<double>('chat.fluffy.font_size_factor', 1.3),
   hideRedactedEvents<bool>('chat.fluffy.hideRedactedEvents', false),
   hideUnknownEvents<bool>('chat.fluffy.hideUnknownEvents', true),
   autoplayImages<bool>('chat.fluffy.autoplay_images', true),

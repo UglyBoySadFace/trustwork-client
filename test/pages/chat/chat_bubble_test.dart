@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/pages/chat/events/bubble_meta.dart';
 import 'package:fluffychat/pages/chat/events/bubble_tail.dart';
@@ -20,6 +21,14 @@ const _stranger = '@stranger:server';
 /// Chat bubbles (plan 19, gate L6): tone by sender, colours, 8px corners
 /// with a square tail corner, and the time row under the body.
 void main() {
+  // Sizes below are the design's, at text scale 1.0.
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      AppSettings.fontSizeFactor.key: 1.0,
+    });
+    await AppSettings.init(loadWebConfigFile: false);
+  });
+
   group('bubbleToneFor', () {
     late ContactsCache contacts;
 

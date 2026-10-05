@@ -72,6 +72,8 @@ Future<Client> prepareChatVerifiedClient({
   SharedPreferences.setMockInitialValues(<String, Object>{
     // No typing timers left running when the page is torn down.
     AppSettings.sendTypingNotifications.key: false,
+    // The frames are drawn at the design's text size.
+    AppSettings.fontSizeFactor.key: 1.0,
   });
   await AppSettings.init(loadWebConfigFile: false);
   final client = await prepareTestClient(loggedIn: true);
@@ -198,6 +200,7 @@ const chatUnknownRequester = '@john:server';
 Future<Client> prepareChatUnknownClient() async {
   SharedPreferences.setMockInitialValues(<String, Object>{
     AppSettings.sendTypingNotifications.key: false,
+    AppSettings.fontSizeFactor.key: 1.0,
   });
   await AppSettings.init(loadWebConfigFile: false);
   final client = await prepareTestClient(loggedIn: true);

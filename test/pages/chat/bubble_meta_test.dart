@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/pages/chat/events/bubble_meta.dart';
 import 'package:fluffychat/pages/chat/events/chat_bubble.dart';
@@ -20,6 +22,11 @@ void main() {
   var counter = 0;
 
   setUpAll(() async {
+    // Sizes below are the design's, at text scale 1.0.
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      AppSettings.fontSizeFactor.key: 1.0,
+    });
+    await AppSettings.init(loadWebConfigFile: false);
     client = await prepareTestClient(loggedIn: true);
     for (var i = 0; i < 200 && client.prevBatch == null; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
