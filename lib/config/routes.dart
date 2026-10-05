@@ -35,8 +35,10 @@ import 'package:fluffychat/pages/onboarding/email_new/email_new_page.dart';
 import 'package:fluffychat/pages/onboarding/email_new_verify/email_new_verify_page.dart';
 import 'package:fluffychat/pages/onboarding/email_reactivate/email_reactivate_page.dart';
 import 'package:fluffychat/pages/onboarding/email_reactivate/email_reactivate_verify_page.dart';
+import 'package:fluffychat/pages/onboarding/onboarding_flow_coordinator.dart';
 import 'package:fluffychat/pages/onboarding/phone/phone_page.dart';
 import 'package:fluffychat/pages/onboarding/phone_verify/phone_verify_page.dart';
+import 'package:fluffychat/pages/onboarding/shared/resumable_step.dart';
 import 'package:fluffychat/pages/onboarding/terms/terms_page.dart';
 import 'package:fluffychat/pages/onboarding/welcome/welcome_page.dart';
 import 'package:fluffychat/pages/settings/settings.dart';
@@ -86,6 +88,12 @@ abstract class AppRoutes {
           context,
         ).widget.clients.any((c) => c.isLogged());
         if (isLoggedIn) return '/rooms';
+        // The process may have been killed while the user read the code in
+        // their mail app. Both a cold start and the startup auth check
+        // (Matrix.initState -> go('/')) land here, so resume the code step
+        // instead of starting over.
+        final resumeRoute = OnboardingFlowCoordinator.instance.restore();
+        if (resumeRoute != null) return resumeRoute;
         return AppSettings.hasSeenOnboarding.value
             ? '/onboarding/phone'
             : '/onboarding/benefits';
@@ -160,7 +168,11 @@ abstract class AppRoutes {
       path: '/onboarding/email-reactivate/verify',
       redirect: loggedInRedirect,
       pageBuilder: (context, state) =>
-          defaultPageBuilder(context, state, const EmailReactivateVerifyPage()),
+          defaultPageBuilder(
+            context,
+            state,
+            const ResumableStep(child: EmailReactivateVerifyPage()),
+          ),
     ),
     GoRoute(
       path: '/onboarding/email-new',
@@ -172,7 +184,11 @@ abstract class AppRoutes {
       path: '/onboarding/email-new/verify',
       redirect: loggedInRedirect,
       pageBuilder: (context, state) =>
-          defaultPageBuilder(context, state, const EmailNewVerifyPage()),
+          defaultPageBuilder(
+            context,
+            state,
+            const ResumableStep(child: EmailNewVerifyPage()),
+          ),
     ),
     GoRoute(
       path: '/onboarding/welcome',

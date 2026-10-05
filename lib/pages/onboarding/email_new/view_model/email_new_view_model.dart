@@ -51,7 +51,11 @@ class EmailNewViewModel extends ValueNotifier<EmailNewState> {
       await TrustworkApiService.instance.emailAuth.emailStartAuthEmailStartPost(
         emailStartRequest: EmailStartRequest((b) => b..email = email),
       );
-      OnboardingFlowCoordinator.instance.newEmail = email;
+      final coordinator = OnboardingFlowCoordinator.instance;
+      coordinator.newEmail = email;
+      await coordinator.saveCodeSent(
+        route: OnboardingFlowCoordinator.emailNewVerifyRoute,
+      );
       value = value.copyWith(isLoading: false);
       if (context.mounted) {
         context.push('/onboarding/email-new/verify');

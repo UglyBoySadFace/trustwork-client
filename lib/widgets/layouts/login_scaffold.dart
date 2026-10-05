@@ -32,6 +32,10 @@ class LoginScaffold extends StatelessWidget {
   /// With [onboardingHeader]: show the back button when the route can pop.
   final bool showBackButton;
 
+  /// With [onboardingHeader]: what the back button does instead of popping.
+  /// When set, the button shows even if the route can't pop.
+  final VoidCallback? onBack;
+
   const LoginScaffold({
     super.key,
     required this.body,
@@ -40,6 +44,7 @@ class LoginScaffold extends StatelessWidget {
     this.onboardingHeader = false,
     this.scrollable = false,
     this.showBackButton = true,
+    this.onBack,
   });
 
   Widget _scaffold(BuildContext context) {
@@ -53,7 +58,8 @@ class LoginScaffold extends StatelessWidget {
     }
     final tokens = TrustworkTokens.of(context);
     final canPop =
-        showBackButton && (ModalRoute.of(context)?.canPop ?? false);
+        showBackButton &&
+        (onBack != null || (ModalRoute.of(context)?.canPop ?? false));
     final content = SafeArea(top: false, bottom: false, child: body);
     return DecoratedBox(
       decoration: BoxDecoration(gradient: tokens.bgGrad),
@@ -88,7 +94,7 @@ class LoginScaffold extends StatelessWidget {
                     data: IconThemeData(
                       color: OnboardingStyles.foreground(context),
                     ),
-                    child: const UpperNavBarBackButton(),
+                    child: UpperNavBarBackButton(onPressed: onBack),
                   ),
                 ),
               ),

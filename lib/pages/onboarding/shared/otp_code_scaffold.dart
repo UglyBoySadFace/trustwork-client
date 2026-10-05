@@ -4,6 +4,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/onboarding/shared/onboarding_button.dart';
 import 'package:fluffychat/pages/onboarding/shared/otp_input.dart';
 import 'package:fluffychat/pages/onboarding/shared/otp_view_model.dart';
+import 'package:fluffychat/pages/onboarding/shared/resumable_step.dart';
 import 'package:fluffychat/widgets/layouts/login_scaffold.dart';
 import 'package:fluffychat/widgets/layouts/onboarding_styles.dart';
 
@@ -28,6 +29,7 @@ class OtpCodeScaffold extends StatelessWidget {
     return LoginScaffold(
       onboardingHeader: true,
       scrollable: true,
+      onBack: ResumableStep.restartIfRestored(context),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Column(

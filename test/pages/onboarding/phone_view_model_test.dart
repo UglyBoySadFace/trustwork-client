@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/pages/onboarding/onboarding_flow_coordinator.dart';
 import 'package:fluffychat/pages/onboarding/phone/model/country_prefix.dart';
 import 'package:fluffychat/pages/onboarding/phone/view_model/phone_view_model.dart';
@@ -12,6 +14,12 @@ import 'package:fluffychat/utils/trustwork_api_service.dart';
 import '../../utils/trustwork_test_helpers.dart';
 
 void main() {
+  // reset() also clears the saved onboarding step in the settings store.
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await AppSettings.init(loadWebConfigFile: false);
+  });
+
   group('PhoneViewModel.composeE164', () {
     test('joins the prefix with the grouped national number', () {
       expect(

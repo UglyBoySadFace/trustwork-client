@@ -30,6 +30,7 @@ class EmailReactivateVerifyViewModel extends OtpViewModel {
       if (matrixPassword != null) {
         await TrustworkApiService.instance.saveMatrixPassword(matrixPassword);
       }
+      await coordinator.clearResume();
       value = value.copyWith(isLoading: false);
       if (context.mounted) {
         context.go('/onboarding/welcome');
