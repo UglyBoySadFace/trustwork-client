@@ -4185,5 +4185,34 @@
   "notificationRuleSuggestionCreated": "New member suggestion",
   "@notificationRuleSuggestionCreated": {},
   "notificationRuleSuggestionCreatedDescription": "Notifies the user when someone suggests a new member for a group they manage.",
-  "@notificationRuleSuggestionCreatedDescription": {}
+  "@notificationRuleSuggestionCreatedDescription": {},
+  "reverify": "Reverify",
+  "@reverify": {},
+  "subscription": "Subscription",
+  "@subscription": {},
+  "linkedBusinessAccounts": "Linked business accounts",
+  "@linkedBusinessAccounts": {},
+  "linkedKidsAccounts": "Linked kids accounts",
+  "@linkedKidsAccounts": {},
+  "comingSoon": "Coming soon",
+  "@comingSoon": {},
+  "sharingGeneral": "General",
+  "@sharingGeneral": {"description": "My Info sharing settings row that opens the defaults for everyone"},
+  "sharingGeneralDescription": "Set what your saved contacts can view about you",
+  "@sharingGeneralDescription": {},
+  "sharingIndividual": "Individual",
+  "@sharingIndividual": {"description": "My Info sharing settings row that opens the per-contact picker"},
+  "sharingIndividualDescription": "Set what you share with individual contacts",
+  "@sharingIndividualDescription": {},
+  "chooseContact": "Choose a contact",
+  "@chooseContact": {},
+  "individualSharingNote": "These settings apply only to {name} and override your general settings.",
+  "@individualSharingNote": {
+    "type": "String",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

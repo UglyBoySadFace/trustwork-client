@@ -7,6 +7,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/settings_data_sharing/settings_data_sharing_view.dart';
 import 'package:fluffychat/pages/settings_data_sharing/view_model/settings_data_sharing_view_model.dart';
+import 'package:fluffychat/utils/data_sharing/individual_sharing_store.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
 import 'package:fluffychat/utils/data_sharing/sharing_levels.dart';
 import 'package:fluffychat/utils/data_sharing/sharing_preferences_cache.dart';
@@ -250,6 +251,38 @@ void main() {
       expect(vm.value.saving, isFalse);
       expect(vm.value.saveError, isNotNull);
     });
+
+    test(
+      'individual levels start from the defaults and save locally',
+      () async {
+        final fake = _FakeServer(_wire(_flags(country: true, isAdult: true)))
+          ..install();
+        final prefs = await SharedPreferences.getInstance();
+        final vm = SettingsDataSharingViewModel(prefs, contactId: '@bob:s');
+        addTearDown(vm.dispose);
+        await _until(() => !vm.value.loading);
+        expect(vm.value.age, AgeLevel.isAdult);
+        expect(vm.value.dirty, isFalse);
+
+        vm.setAgeLevel(AgeLevel.fullAge);
+        await vm.save();
+        expect(fake.puts, isEmpty);
+        expect(vm.value.dirty, isFalse);
+        expect(
+          IndividualSharingStore.read(prefs, '@bob:s')?[ShareableField.fullAge],
+          isTrue,
+        );
+        expect(IndividualSharingStore.read(prefs, '@carol:s'), isNull);
+
+        final reopened = SettingsDataSharingViewModel(
+          prefs,
+          contactId: '@bob:s',
+        );
+        addTearDown(reopened.dispose);
+        await _until(() => !reopened.value.loading);
+        expect(reopened.value.age, AgeLevel.fullAge);
+      },
+    );
   });
 
   group('SettingsDataSharingView', () {

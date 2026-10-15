@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fluffychat/pages/settings_data_sharing/view_model/settings_data_sharing_state.dart';
+import 'package:fluffychat/utils/data_sharing/individual_sharing_store.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
 import 'package:fluffychat/utils/data_sharing/sharing_levels.dart';
 import 'package:fluffychat/utils/data_sharing/sharing_preferences_cache.dart';
@@ -14,14 +15,22 @@ import 'package:fluffychat/utils/trustwork_api_service.dart';
 /// Global sharing defaults (Dark-5, decision B1): one ADDRESS and one AGE
 /// level as a draft over `GET /me/sharing-preferences`, sent with one
 /// `PUT /me/sharing-preferences` on [save].
+///
+/// With a [contactId] it edits that contact's individual levels instead,
+/// starting from the global defaults until the first save. Those live in
+/// [IndividualSharingStore].
 class SettingsDataSharingViewModel
     extends ValueNotifier<SettingsDataSharingState> {
-  SettingsDataSharingViewModel(this._store)
+  SettingsDataSharingViewModel(this._store, {this.contactId})
     : super(const SettingsDataSharingState()) {
     _bootstrap();
   }
 
   final SharedPreferences _store;
+
+  /// Matrix ID of the contact whose individual levels are edited, or null
+  /// for the global defaults.
+  final String? contactId;
   bool _disposed = false;
 
   /// The user changed a level since the last load/save, so a background
@@ -29,6 +38,14 @@ class SettingsDataSharingViewModel
   bool _touched = false;
 
   Future<void> _bootstrap() async {
+    final contactId = this.contactId;
+    if (contactId != null) {
+      final individual = IndividualSharingStore.read(_store, contactId);
+      if (individual != null) {
+        _applyLoaded(individual);
+        return;
+      }
+    }
     final cached = SharingPreferencesCache.read(_store);
     if (cached != null) _applyLoaded(cached);
     await _refresh(initial: cached == null);
@@ -87,6 +104,11 @@ class SettingsDataSharingViewModel
     try {
       final next = await SharingPreferencesCache.refresh(_store);
       if (_disposed) return;
+      final contactId = this.contactId;
+      if (contactId != null &&
+          IndividualSharingStore.read(_store, contactId) != null) {
+        return;
+      }
       _applyLoaded(next);
     } on DioException catch (e) {
       if (_disposed) return;
@@ -123,6 +145,13 @@ class SettingsDataSharingViewModel
     final address = value.address;
     final age = value.age;
     value = value.copyWith(saving: true, clearSaveError: true);
+    final contactId = this.contactId;
+    if (contactId != null) {
+      await IndividualSharingStore.write(_store, contactId, snapshot);
+      if (_disposed) return;
+      _applySaved(snapshot, address, age);
+      return;
+    }
     try {
       final response = await TrustworkApiService.instance.authedRequest(
         (token) => TrustworkApiService.instance.sharing
@@ -137,16 +166,7 @@ class SettingsDataSharingViewModel
           : snapshot;
       await SharingPreferencesCache.write(_store, next);
       if (_disposed) return;
-      // Keep edits made while the request was in flight.
-      final editedMeanwhile = value.address != address || value.age != age;
-      _touched = editedMeanwhile;
-      final (savedAddress, savedAge) = SharingLevels.fromFlags(next);
-      value = value.copyWith(
-        saving: false,
-        values: next,
-        address: editedMeanwhile ? null : savedAddress,
-        age: editedMeanwhile ? null : savedAge,
-      );
+      _applySaved(next, address, age);
     } on DioException catch (e) {
       if (_disposed) return;
       value = value.copyWith(
@@ -160,6 +180,23 @@ class SettingsDataSharingViewModel
         saveError: 'Couldn\'t save changes. Please try again.',
       );
     }
+  }
+
+  void _applySaved(
+    Map<ShareableField, bool> next,
+    AddressLevel address,
+    AgeLevel age,
+  ) {
+    // Keep edits made while the save was in flight.
+    final editedMeanwhile = value.address != address || value.age != age;
+    _touched = editedMeanwhile;
+    final (savedAddress, savedAge) = SharingLevels.fromFlags(next);
+    value = value.copyWith(
+      saving: false,
+      values: next,
+      address: editedMeanwhile ? null : savedAddress,
+      age: editedMeanwhile ? null : savedAge,
+    );
   }
 
   @override

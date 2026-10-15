@@ -9,13 +9,8 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/my_info/view_model/my_info_view_model.dart';
 import 'package:fluffychat/pages/settings/change_own_avatar.dart';
 import 'package:fluffychat/utils/call_history/call_history_service.dart';
-import 'package:fluffychat/utils/contact_request_room_title.dart';
-import 'package:fluffychat/utils/date_time_extension.dart';
-import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
-import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/layouts/trustwork_background.dart';
 import 'package:fluffychat/widgets/matrix.dart';
-import 'package:fluffychat/widgets/trustwork/action_type_shortinfo_combo.dart';
 import 'package:fluffychat/widgets/trustwork/contact_settings.dart';
 import 'package:fluffychat/widgets/trustwork/top_fade.dart';
 import 'package:fluffychat/widgets/trustwork/tw_badge.dart';
@@ -24,8 +19,8 @@ import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import 'package:fluffychat/widgets/view_model_builder.dart';
 
 /// My Info tab (`/me`), Dark-6 built as the user's own profile (decision B2):
-/// profile header, link to the sharing defaults and recents. Settings lives in
-/// the Chats tab's ⋮ menu.
+/// profile header, link to the sharing defaults and the sharing settings
+/// (general and individual). Settings lives in the Chats tab's ⋮ menu.
 class MyInfoPage extends StatelessWidget {
   /// Overrides the view model. For tests and goldens.
   final MyInfoViewModel Function()? createViewModel;
@@ -149,27 +144,21 @@ class MyInfoPage extends StatelessWidget {
                   ),
                   sliver: SliverList.list(
                     children: [
-                      _RecentsHeader(tokens: tokens),
-                      if (state.recents.isEmpty)
-                        Padding(
-                          key: const Key('MyInfoRecentsEmpty'),
-                          padding: const EdgeInsets.symmetric(vertical: 24),
-                          child: Text(
-                            l10n.recentsEmpty,
-                            textAlign: TextAlign.center,
-                            style: tokens.nameList.copyWith(
-                              color: tokens.neutralLight,
-                            ),
-                          ),
-                        ),
-                      ValueListenableBuilder(
-                        valueListenable: ContactRequestEventIndex.revision,
-                        builder: (context, _, _) => Column(
-                          children: [
-                            for (final recent in state.recents)
-                              _RecentRow(recent: recent),
-                          ],
-                        ),
+                      _SectionHeader(
+                        text: l10n.sharingSettingsTitle,
+                        tokens: tokens,
+                      ),
+                      _SharingSettingsRow(
+                        key: const Key('MyInfoSharingGeneral'),
+                        title: l10n.sharingGeneral,
+                        subtitle: l10n.sharingGeneralDescription,
+                        onTap: () => context.push('/settings/data-sharing'),
+                      ),
+                      _SharingSettingsRow(
+                        key: const Key('MyInfoSharingIndividual'),
+                        title: l10n.sharingIndividual,
+                        subtitle: l10n.sharingIndividualDescription,
+                        onTap: () => context.push('/me/sharing'),
                       ),
                       const SizedBox(height: 24),
                     ],
@@ -234,10 +223,11 @@ class _SeeWhatYouShareLink extends StatelessWidget {
   }
 }
 
-class _RecentsHeader extends StatelessWidget {
+class _SectionHeader extends StatelessWidget {
+  final String text;
   final TrustworkTokens tokens;
 
-  const _RecentsHeader({required this.tokens});
+  const _SectionHeader({required this.text, required this.tokens});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -248,7 +238,7 @@ class _RecentsHeader extends StatelessWidget {
       ),
     ),
     child: Text(
-      L10n.of(context).recents.toUpperCase(),
+      text.toUpperCase(),
       textAlign: TextAlign.center,
       style: tokens.btnNamesTxt.copyWith(
         color: tokens.onSurfaceStrong,
@@ -259,65 +249,58 @@ class _RecentsHeader extends StatelessWidget {
   );
 }
 
-class _RecentRow extends StatelessWidget {
-  final MyInfoRecent recent;
+/// "General" / "Individual" entry under SHARING SETTINGS.
+class _SharingSettingsRow extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
 
-  const _RecentRow({required this.recent});
-
-  static String labelFor(RecentActionType type, L10n l10n) => switch (type) {
-    RecentActionType.directMessage => l10n.actionDirectMessage,
-    RecentActionType.groupChat => l10n.actionGroupChat,
-    RecentActionType.missedCall => l10n.callMissed,
-    RecentActionType.outgoingCall => l10n.callOutgoing,
-    RecentActionType.incomingCall => l10n.callIncoming,
-  };
+  const _SharingSettingsRow({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
-    final matrix = Matrix.of(context);
-    final room = matrix.client.getRoomById(recent.roomId);
-    if (room != null) ContactRequestEventIndex.ensureScanned(room);
-    // Pending incoming request (C3 (a)): no name, no picture, no message
-    // content.
-    final unknown =
-        room != null &&
-        pendingIncomingContactRequest(room, matrix.contactsCache) != null;
-    final title = room == null || unknown
-        ? null
-        : contactRequestRoomTitle(room, matrix.contactsCache, l10n);
-    final event = recent.event;
-    final String preview;
-    if (unknown) {
-      preview = l10n.contactRequestListPreview;
-    } else if (event != null) {
-      preview = event.calcLocalizedBodyFallback(
-        MatrixLocals(l10n),
-        hideReply: true,
-        hideEdit: true,
-        plaintextBody: true,
-        removeMarkdown: true,
-      );
-    } else {
-      preview = title ?? '';
-    }
-
-    return ActionTypeShortinfoCombo(
-      key: ValueKey(
-        'MyInfoRecent-${recent.roomId}-${recent.time.millisecondsSinceEpoch}',
+    final tokens = TrustworkTokens.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: tokens.nameList.copyWith(
+                      color: tokens.onSurfaceStrong,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: tokens.btnNamesTxt.copyWith(
+                      color: tokens.neutralLight,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            TwIcon(
+              TwIcons.chevronRight,
+              color: tokens.onSurfaceStrong,
+              size: 14,
+            ),
+          ],
+        ),
       ),
-      avatar: Avatar(
-        mxContent: unknown ? null : room?.avatar,
-        name: title,
-        size: AvatarSize.list.dimension,
-        client: matrix.client,
-        identity: unknown ? AvatarIdentity.unknown : AvatarIdentity.known,
-        unknownStyle: AvatarUnknownStyle.ringed,
-      ),
-      actionType: labelFor(recent.actionType, l10n),
-      preview: preview,
-      timeLabel: recent.time.localizedTimeShort(context),
-      onTap: () => context.go('/rooms/${recent.roomId}'),
     );
   }
 }

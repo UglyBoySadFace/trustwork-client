@@ -18,11 +18,15 @@ import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 
 /// Global sharing defaults (Dark-5, decision B1): "What you share with them",
 /// one ADDRESS and one AGE level (the switches are exclusive), a "They see"
-/// summary per group and an explicit save.
+/// summary per group and an explicit save. With a [contactName] the same
+/// screen edits that contact's individual levels.
 class SettingsDataSharingView extends StatefulWidget {
   final SettingsDataSharingViewModel viewModel;
 
-  const SettingsDataSharingView(this.viewModel, {super.key});
+  /// Set when editing one contact's individual levels.
+  final String? contactName;
+
+  const SettingsDataSharingView(this.viewModel, {this.contactName, super.key});
 
   /// Text inset (Dark-5: texts at x 24, cards at x 15).
   static const double textInset = 24;
@@ -90,7 +94,7 @@ class _SettingsDataSharingViewState extends State<SettingsDataSharingView> {
           backgroundColor: Colors.transparent,
           appBar: UpperNavBar(
             variant: UpperNavBarVariant.sectionHead,
-            title: l10n.sharingSettingsTitle,
+            title: widget.contactName ?? l10n.sharingSettingsTitle,
             onBack: FluffyThemes.isColumnMode(context)
                 ? null
                 : () => Navigator.of(context).maybePop(),
@@ -232,7 +236,11 @@ class _SettingsDataSharingViewState extends State<SettingsDataSharingView> {
         const SizedBox(height: 16),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 21),
-          child: _InfoNote(text: l10n.defaultsLiveInMyInfo),
+          child: _InfoNote(
+            text: widget.contactName == null
+                ? l10n.defaultsLiveInMyInfo
+                : l10n.individualSharingNote(widget.contactName!),
+          ),
         ),
         const SizedBox(height: 14),
         Padding(
