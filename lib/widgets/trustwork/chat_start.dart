@@ -5,7 +5,8 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 
 /// Figma `Chat_start` colour variants. [grey] is the disabled state.
-enum ChatStartTone { blue, dark, black, grey, green }
+/// [white] is the contact page's bubble (white with a navy `+`).
+enum ChatStartTone { blue, dark, black, grey, green, white }
 
 /// Speech bubble with a white `+`, optionally captioned "Message".
 /// Carries no navigation of its own: callers own [onPressed] and any gating
@@ -31,7 +32,11 @@ class ChatStart extends StatelessWidget {
         ChatStartTone.black => tokens.black,
         ChatStartTone.grey => tokens.neutralLight,
         ChatStartTone.green => tokens.accept,
+        ChatStartTone.white => tokens.motifWhite,
       };
+
+  static Color plusColorFor(TrustworkTokens tokens, ChatStartTone tone) =>
+      tone == ChatStartTone.white ? TrustworkPalette.navy : tokens.white;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +49,11 @@ class ChatStart extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          TwIcon(TwIcons.chatStartPlus, color: tokens.white, size: size),
+          TwIcon(
+            TwIcons.chatStartPlus,
+            color: plusColorFor(tokens, tone),
+            size: size,
+          ),
           TwIcon(TwIcons.chatStart, color: color, size: size),
         ],
       ),

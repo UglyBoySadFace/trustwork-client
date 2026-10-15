@@ -18,6 +18,7 @@ import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_members/chat_members.dart';
 import 'package:fluffychat/pages/chat_permissions_settings/chat_permissions_settings.dart';
 import 'package:fluffychat/pages/chat_search/chat_search_page.dart';
+import 'package:fluffychat/pages/contact_info/contact_info_page.dart';
 import 'package:fluffychat/pages/contact_requests/contact_requests_page.dart';
 import 'package:fluffychat/pages/device_settings/device_settings.dart';
 import 'package:fluffychat/pages/group_invite/group_invite_page.dart';
@@ -581,6 +582,17 @@ abstract class AppRoutes {
                           redirect: loggedOutRedirect,
                         ),
                         GoRoute(
+                          path: 'contact',
+                          pageBuilder: (context, state) => defaultPageBuilder(
+                            context,
+                            state,
+                            ContactInfoPage(
+                              roomId: state.pathParameters['roomid']!,
+                            ),
+                          ),
+                          redirect: loggedOutRedirect,
+                        ),
+                        GoRoute(
                           path: 'details',
                           pageBuilder: (context, state) => defaultPageBuilder(
                             context,
@@ -674,6 +686,25 @@ abstract class AppRoutes {
                   const CallsPage(),
                 ),
               ),
+              routes: [
+                GoRoute(
+                  path: ':roomid',
+                  redirect: loggedOutRedirect,
+                  pageBuilder: (context, state) => defaultPageBuilder(
+                    context,
+                    state,
+                    TrustworkTabShell.withColumnRail(
+                      context,
+                      BottomTab.calls,
+                      ContactInfoPage(
+                        roomId: state.pathParameters['roomid']!,
+                        mode: ContactInfoMode.lastCall,
+                        callId: state.uri.queryParameters['call'],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
