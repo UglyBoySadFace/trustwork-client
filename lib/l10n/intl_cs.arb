@@ -3084,5 +3084,690 @@
     "removeContact": "Odebrat kontakt",
     "@removeContact": {},
     "removeContactConfirmation": "Odebrat tento kontakt? Pro opětovné propojení budete muset poslat novou žádost o spojení.",
-    "@removeContactConfirmation": {}
+    "@removeContactConfirmation": {},
+    "noBlockedUsers": "Žádní zablokovaní uživatelé",
+    "unblock": "Odblokovat",
+    "clearSearch": "Vymazat hledání",
+    "callingAccount": "Účet pro volání",
+    "addChatOrSubSpace": "Přidat chat nebo podprostor",
+    "userRole": "Role uživatele",
+    "searchIn": "Hledat v chatu „{chat}“…",
+    "@searchIn": {
+        "placeholders": {
+            "chat": {
+                "type": "String"
+            }
+        }
+    },
+    "searchMore": "Hledat další…",
+    "transparent": "Průhledné",
+    "incomingMessages": "Příchozí zprávy",
+    "stickers": "Nálepky",
+    "discover": "Objevit",
+    "commandHint_ignore": "Ignorovat zadané Matrix ID",
+    "commandHint_unignore": "Přestat ignorovat zadané Matrix ID",
+    "unreadChatsInApp": "{appname}: nepřečtené chaty: {unread}",
+    "@unreadChatsInApp": {
+        "placeholders": {
+            "appname": {
+                "type": "String"
+            },
+            "unread": {
+                "type": "String"
+            }
+        }
+    },
+    "noDatabaseEncryption": "Šifrování databáze není na této platformě podporováno",
+    "thereAreCountUsersBlocked": "Počet aktuálně zablokovaných uživatelů: {count}.",
+    "restricted": "Omezený",
+    "knockRestricted": "Omezený s žádostí o vstup",
+    "goToSpace": "Přejít do prostoru: {space}",
+    "markAsUnread": "Označit jako nepřečtené",
+    "userLevel": "{level} – Uživatel",
+    "@userLevel": {
+        "placeholders": {
+            "level": {
+                "type": "int"
+            }
+        }
+    },
+    "moderatorLevel": "{level} – Moderátor",
+    "@moderatorLevel": {
+        "placeholders": {
+            "level": {
+                "type": "int"
+            }
+        }
+    },
+    "adminLevel": "{level} – Správce",
+    "@adminLevel": {
+        "placeholders": {
+            "level": {
+                "type": "int"
+            }
+        }
+    },
+    "changeGeneralChatSettings": "Změnit obecná nastavení chatu",
+    "inviteOtherUsers": "Pozvat do tohoto chatu další uživatele",
+    "changeTheChatPermissions": "Změnit oprávnění chatu",
+    "changeTheVisibilityOfChatHistory": "Změnit viditelnost historie chatu",
+    "changeTheCanonicalRoomAlias": "Změnit hlavní veřejnou adresu chatu",
+    "sendRoomNotifications": "Odesílat oznámení @room",
+    "changeTheDescriptionOfTheGroup": "Změnit popis chatu",
+    "chatPermissionsDescription": "Určete, jaká úroveň oprávnění je v tomto chatu potřeba pro jednotlivé akce. Úrovně 0, 50 a 100 obvykle představují uživatele, moderátory a správce, je ale možné jakékoli odstupňování.",
+    "updateInstalled": "🎉 Aktualizace {version} nainstalována!",
+    "@updateInstalled": {
+        "placeholders": {
+            "version": {
+                "type": "String"
+            }
+        }
+    },
+    "changelog": "Seznam změn",
+    "sendCanceled": "Odesílání zrušeno",
+    "loginWithMatrixId": "Přihlásit se pomocí Matrix ID",
+    "discoverHomeservers": "Najít domácí servery",
+    "whatIsAHomeserver": "Co je domácí server?",
+    "homeserverDescription": "Všechna vaše data jsou uložena na domácím serveru, podobně jako u poskytovatele e-mailu. Můžete si vybrat, který domácí server chcete používat, a přesto můžete komunikovat se všemi. Více se dozvíte na https://matrix.org.",
+    "doesNotSeemToBeAValidHomeserver": "Toto nevypadá jako kompatibilní domácí server. Špatná adresa URL?",
+    "calculatingFileSize": "Počítání velikosti souboru…",
+    "noticeChatBackupDeviceVerification": "Poznámka: Když všechna svá zařízení připojíte k záloze chatu, budou automaticky ověřena.",
+    "blur": "Rozmazání:",
+    "opacity": "Neprůhlednost:",
+    "contactServerSecurity": "Kontaktovat bezpečnostní tým serveru",
+    "notificationRuleRoomServerAcl": "ACL serverů místnosti",
+    "notificationRuleRoomServerAclDescription": "Potlačí oznámení o seznamech řízení přístupu (ACL) serverů místnosti.",
+    "notificationRuleEncrypted": "Šifrované",
+    "notificationRuleEncryptedDescription": "Upozorní uživatele na zprávy v šifrovaných místnostech.",
+    "notificationRuleJitsi": "Jitsi",
+    "notificationRuleJitsiDescription": "Upozorní uživatele na události widgetu Jitsi.",
+    "notificationRuleServerAcl": "Potlačit události ACL serveru",
+    "notificationRuleServerAclDescription": "Potlačí oznámení o událostech ACL serveru.",
+    "takeAPhoto": "Vyfotit",
+    "enterNewChat": "Vstoupit do nového chatu",
+    "moveUp": "Posunout nahoru",
+    "moveDown": "Posunout dolů",
+    "countVotes": "{count, plural, =1{Jeden hlas} few{{count} hlasy} other{{count} hlasů}}",
+    "@countVotes": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "countReplies": "{count, plural, =1{Jedna odpověď} few{{count} odpovědi} other{{count} odpovědí}}",
+    "@countReplies": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "clientWellKnownInformation": "Informace Client-Well-Known:",
+    "identityServer": "Server identit:",
+    "advancedConfigurations": "Pokročilá nastavení",
+    "join": "Připojit se",
+    "shareableFieldCountry": "Země",
+    "shareableFieldState": "Kraj / stát",
+    "shareableFieldStreet": "Ulice",
+    "shareableFieldStreetFull": "Celá adresa",
+    "shareableFieldFullAge": "Věk",
+    "shareableFieldDecadeOfAge": "Věková dekáda",
+    "shareableFieldIsAdult": "Plnoletý",
+    "shareableFieldNationalities": "Státní občanství",
+    "shareableFieldIsAdultYes": "Ano",
+    "shareableFieldIsAdultNo": "Ne",
+    "shareCategoryAddress": "Adresa",
+    "shareCategoryAge": "Věk",
+    "shareSectionMandatory": "(povinné)",
+    "countryPlaceholderCzechRepublic": "Česká republika",
+    "requestDeclinedFields": "Vaše žádost o údaje ({fields}) byla zamítnuta,",
+    "@requestDeclinedFields": {
+        "placeholders": {
+            "fields": {
+                "type": "String"
+            }
+        }
+    },
+    "requestDeclinedFieldsPair": "{first} a {second}",
+    "@requestDeclinedFieldsPair": {
+        "placeholders": {
+            "first": {
+                "type": "String"
+            },
+            "second": {
+                "type": "String"
+            }
+        }
+    },
+    "callNotConnected": "takže hovor nebyl spojen.",
+    "callRejectedIndicator": "HOVOR ODMÍTNUT",
+    "postCallWhatToDo": "CO CHCETE UDĚLAT:",
+    "postCallBlockHint": "Nepovinné – nemusíte nic dělat. Později to můžete změnit v seznamu zablokovaných.",
+    "postCallNoAction": "Nic nedělat",
+    "postCallNoActionSubtitle": "Ponechat vše, jak je",
+    "postCallBlock": "Zablokovat volání od tohoto kontaktu",
+    "done": "Hotovo",
+    "dataSharingNoData": "Nebyly sdíleny žádné údaje.",
+    "dataSharingTokenExpired": "Platnost odkazu ke sdílení vypršela. Požádejte o opětovné sdílení.",
+    "dataSharingFetchFailed": "Sdílené údaje se nepodařilo načíst.",
+    "dataSharingRequestTitle": "{name} chce sdílet ověřovací údaje",
+    "@dataSharingRequestTitle": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "dataSharingApprove": "Schválit",
+    "dataSharingDecline": "Odmítnout",
+    "dataSharingShare": "Sdílet",
+    "dataSharingPreferencesTitle": "Sdílení údajů",
+    "dataSharingPreferencesSubtitle": "Vyberte, které údaje budou předem schváleny, když o ně volající požádá.",
+    "dataSharingShareFailed": "Sdílení se nezdařilo. Zkuste to prosím znovu.",
+    "dataSharingRequestSubtitle": "Vyberte, které údaje chcete odeslat. Výchozí nastavení můžete změnit v Nastavení.",
+    "dataSharingRequestInfo": "Vyžádat údaje",
+    "dataSharingPickerTitle": "Vyžádat ověřovací údaje",
+    "dataSharingPickerSubtitle": "Vyberte, o které údaje chcete požádat. Volající rozhodne, co bude sdílet.",
+    "dataSharingSendRequest": "Odeslat žádost",
+    "dataSharingCancel": "Zrušit",
+    "dataSharingClose": "Zavřít",
+    "dataSharingWaitingTitle": "Čekání na odpověď…",
+    "dataSharingWaitingSubtitle": "Volající je žádán o sdílení těchto údajů.",
+    "dataSharingResultTitle": "Sdílené údaje",
+    "dataSharingTimedOut": "Volající neodpověděl.",
+    "dataSharingErrored": "Při žádosti o údaje se něco pokazilo.",
+    "dataRequestSentWaiting": "Požádali jste o další údaje — čeká se na odpověď…",
+    "declineWithMessage": "Odpovědět zprávou",
+    "declineMessageCantTalk": "Teď nemůžu mluvit. Co potřebuješ?",
+    "declineMessageCallRightBack": "Hned ti zavolám zpátky.",
+    "declineMessageCallLater": "Zavolám ti později.",
+    "declineMessageCantTalkCallLater": "Teď nemůžu mluvit. Zavoláš později?",
+    "declineMessageCustomHint": "Napište vlastní zprávu…",
+    "dataRequestReceived": "Žádost o údaje od uživatele {name}",
+    "@dataRequestReceived": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "addContact": "Přidat kontakt",
+    "contactRequests": "Žádosti o kontakt",
+    "incomingRequests": "Příchozí",
+    "outgoingRequests": "Odchozí",
+    "sendContactRequest": "Odeslat žádost o kontakt",
+    "contactRequestSentTo": "Žádost o kontakt odeslána uživateli {mxid}",
+    "@contactRequestSentTo": {
+        "placeholders": {
+            "mxid": {
+                "type": "String"
+            }
+        }
+    },
+    "alreadyConnected": "S tímto uživatelem už jste ve spojení.",
+    "requestMoreInfo": "Požádat o další údaje",
+    "messageAction": "Zpráva",
+    "noIncomingRequests": "Žádné příchozí žádosti o kontakt",
+    "noOutgoingRequests": "Žádné odchozí žádosti o kontakt",
+    "invalidMxid": "Zadejte platné Matrix ID (např. @uzivatel:server.cz)",
+    "willShareWithYou": "Bude sdílet: {fields}",
+    "@willShareWithYou": {
+        "placeholders": {
+            "fields": {
+                "type": "String"
+            }
+        }
+    },
+    "sharesNothingWithYou": "Nic nesdílí",
+    "contactRequestStatusPending": "Čeká na vyřízení",
+    "contactRequestStatusAccepted": "Přijato",
+    "contactRequestStatusDeclined": "Odmítnuto",
+    "contactRequestStatusBlocked": "Zablokováno",
+    "mustBeContactFirst": "Nejprve se s touto osobou musíte spojit.",
+    "contacts": "Kontakty",
+    "noContactsYet": "Zatím žádné kontakty",
+    "connectionRequestAccepted": "Žádost o spojení přijata",
+    "connectionRequestSent": "Žádost o spojení odeslána",
+    "waitingForContactToRespond": "Čeká se na odpověď uživatele {mxid}.",
+    "@waitingForContactToRespond": {
+        "placeholders": {
+            "mxid": {
+                "type": "String"
+            }
+        }
+    },
+    "contactRequestWantsToConnect": "{name} se s vámi chce spojit",
+    "@contactRequestWantsToConnect": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "contactRequestYouAccepted": "Tuto žádost jste přijali.",
+    "contactRequestYouDeclined": "Tuto žádost jste odmítli.",
+    "contactRequestYouBlocked": "Tohoto žadatele jste zablokovali.",
+    "contactRequestInvalid": "Neplatná událost žádosti o kontakt.",
+    "contactRequestNotFound": "Žádost nenalezena",
+    "addAMessage": "Přidat zprávu (nepovinné)",
+    "initialMessageHint": "Pozdravte ještě před jejich odpovědí…",
+    "initialMessageLabel": "Vaše zpráva",
+    "callToConnect": "Spojit se hovorem",
+    "callToConnectHint": "Zavolejte — přijetím hovoru se spojíte",
+    "groupMembers": "Členové",
+    "groupMembersHint": "Klepnutím vyberte kontakty",
+    "noContactsForGroup": "Zatím nemáte žádné přijaté kontakty. Před vytvořením skupiny nejprve přidejte kontakty.",
+    "selectAtLeastOneContact": "Vyberte alespoň jeden kontakt.",
+    "groupInvitation": "Pozvánka do skupiny",
+    "groupInviteBodySuggested": "{suggestedBy} si myslí, že byste se mohli chtít připojit ke skupinovému chatu {name}. {admin} vás nyní zve ke vstupu. Počet lidí v chatu: {totalMembers}. Vstupem budete sdílet své údaje i s lidmi v chatu, které zatím neznáte (počet: {unknownCount}). {admin} může později přidat i nové členy, se kterými jste se ještě nespojili a se kterými budete své údaje automaticky sdílet. Chcete se k chatu připojit?",
+    "@groupInviteBodySuggested": {
+        "placeholders": {
+            "suggestedBy": {
+                "type": "String"
+            },
+            "name": {
+                "type": "String"
+            },
+            "admin": {
+                "type": "String"
+            },
+            "totalMembers": {
+                "type": "int"
+            },
+            "unknownCount": {
+                "type": "int"
+            }
+        }
+    },
+    "groupInviteBodyAllKnown": "{admin} vás zve do skupinového chatu {name}. Počet pozvaných do chatu: {totalMembers}, všechny znáte. {admin} může později přidat nové členy, se kterými jste se ještě nespojili a se kterými budete své údaje automaticky sdílet. Chcete se k chatu připojit?",
+    "@groupInviteBodyAllKnown": {
+        "placeholders": {
+            "admin": {
+                "type": "String"
+            },
+            "name": {
+                "type": "String"
+            },
+            "totalMembers": {
+                "type": "int"
+            }
+        }
+    },
+    "groupInviteBodyUnknown": "{admin} vás zve do skupinového chatu {name}. Počet pozvaných do chatu: {totalMembers}. Vstupem budete sdílet své údaje i s lidmi v chatu, které zatím neznáte (počet: {unknownCount}). {admin} může později přidat i nové členy, se kterými jste se ještě nespojili a se kterými budete své údaje automaticky sdílet. Chcete se k chatu připojit?",
+    "@groupInviteBodyUnknown": {
+        "placeholders": {
+            "admin": {
+                "type": "String"
+            },
+            "name": {
+                "type": "String"
+            },
+            "totalMembers": {
+                "type": "int"
+            },
+            "unknownCount": {
+                "type": "int"
+            }
+        }
+    },
+    "pendingGroupInviteBanner": "Byli jste pozváni do této skupiny. Než budete moci posílat zprávy, rozhodněte se, zda se připojíte.",
+    "viewInvite": "Zobrazit pozvánku",
+    "groupInviteListPreview": "Pozvánka do skupiny: {name}",
+    "@groupInviteListPreview": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "groupInviteCardInvitedYou": "{admin} vás pozval(a) do skupiny {group}",
+    "@groupInviteCardInvitedYou": {
+        "placeholders": {
+            "admin": {
+                "type": "String"
+            },
+            "group": {
+                "type": "String"
+            }
+        }
+    },
+    "groupInviteCardSentTo": "Pozvali jste uživatele {invitee} do skupiny {group}",
+    "@groupInviteCardSentTo": {
+        "placeholders": {
+            "invitee": {
+                "type": "String"
+            },
+            "group": {
+                "type": "String"
+            }
+        }
+    },
+    "groupInviteCardSuggestedBy": "Navrhl(a) {name}",
+    "@groupInviteCardSuggestedBy": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "groupInviteCardJoined": "Připojili jste se k této skupině.",
+    "groupInviteCardDeclined": "Tuto pozvánku jste odmítli.",
+    "groupInviteCardLeft": "Opustili jste tuto skupinu.",
+    "groupInviteCardJoinedAt": "K této skupině jste se připojili {date}.",
+    "@groupInviteCardJoinedAt": {
+        "placeholders": {
+            "date": {
+                "type": "String"
+            }
+        }
+    },
+    "groupInviteCardDeclinedAt": "Tuto pozvánku jste odmítli {date}.",
+    "@groupInviteCardDeclinedAt": {
+        "placeholders": {
+            "date": {
+                "type": "String"
+            }
+        }
+    },
+    "groupInviteCardInviteeJoinedAt": "{invitee} se připojil(a) {date}.",
+    "@groupInviteCardInviteeJoinedAt": {
+        "placeholders": {
+            "invitee": {
+                "type": "String"
+            },
+            "date": {
+                "type": "String"
+            }
+        }
+    },
+    "groupInviteCardInviteeDeclinedAt": "{invitee} odmítl(a) {date}.",
+    "@groupInviteCardInviteeDeclinedAt": {
+        "placeholders": {
+            "invitee": {
+                "type": "String"
+            },
+            "date": {
+                "type": "String"
+            }
+        }
+    },
+    "manageGroup": "Spravovat skupinu",
+    "leaveGroup": "Opustit skupinu",
+    "leaveGroupConfirmation": "Opravdu chcete tuto skupinu opustit?",
+    "adminMustTransferOrDeleteToLeave": "Jste správcem této skupiny. Než ji budete moci opustit, předejte správu jinému členovi nebo skupinu smažte.",
+    "transferAdminAndLeave": "Předat správu a odejít",
+    "deleteGroupInstead": "Raději smazat skupinu",
+    "transferAdmin": "Předat správu",
+    "noEligibleTransferTargets": "Nejsou zde žádní další připojení členové, kterým by šlo předat správu.",
+    "deleteGroup": "Smazat skupinu",
+    "deleteGroupConfirmation": "Tímto trvale smažete skupinu i její chat pro všechny. Tuto akci nelze vrátit.",
+    "addGroupMember": "Přidat člena",
+    "removeMemberConfirmation": "Odebrat uživatele {name} z této skupiny?",
+    "@removeMemberConfirmation": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "notInYourContacts": "Tato osoba není ve vašich kontaktech.",
+    "noContactsToAdd": "Všechny vaše kontakty už jsou v této skupině.",
+    "suggestAMember": "Navrhnout člena",
+    "suggest": "Navrhnout",
+    "suggestionMessageHint": "Zpráva (nepovinné)",
+    "suggestionSent": "Návrh byl odeslán správci.",
+    "memberSuggestions": "Návrhy členů",
+    "noPendingSuggestions": "Žádné čekající návrhy členů.",
+    "invitationSent": "Pozvánka odeslána.",
+    "suggestionBodyKnown": "{suggester} chce přidat uživatele {suggested} do skupinového chatu {name}.",
+    "@suggestionBodyKnown": {
+        "placeholders": {
+            "suggester": {
+                "type": "String"
+            },
+            "suggested": {
+                "type": "String"
+            },
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "suggestionBodyUnknown": "{suggester} chce přidat tuto osobu do skupinového chatu {name}. Přes Trustwork jste se s ní zatím nespojili.",
+    "@suggestionBodyUnknown": {
+        "placeholders": {
+            "suggester": {
+                "type": "String"
+            },
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "suggestionWrites": "{suggester} píše: „{message}“.",
+    "@suggestionWrites": {
+        "placeholders": {
+            "suggester": {
+                "type": "String"
+            },
+            "message": {
+                "type": "String"
+            }
+        }
+    },
+    "suggestionAdminMustInviteKnown": "Jako správce chatu musíte pozvánku odeslat vy. Chcete pozvat uživatele {suggested}?",
+    "@suggestionAdminMustInviteKnown": {
+        "placeholders": {
+            "suggested": {
+                "type": "String"
+            }
+        }
+    },
+    "suggestionAdminMustInviteUnknown": "Jako správce chatu musíte pozvánku odeslat vy. Chcete tuto osobu pozvat?",
+    "viewSuggestion": "Zobrazit návrh",
+    "suggestionCardSentTo": "Navrhli jste uživatele {suggested} do skupiny {group}.",
+    "@suggestionCardSentTo": {
+        "placeholders": {
+            "suggested": {
+                "type": "String"
+            },
+            "group": {
+                "type": "String"
+            }
+        }
+    },
+    "suggestionCardSentToUnknown": "Navrhli jste někoho do skupiny {group}.",
+    "@suggestionCardSentToUnknown": {
+        "placeholders": {
+            "group": {
+                "type": "String"
+            }
+        }
+    },
+    "suggestionListPreview": "Návrh člena: {group}",
+    "@suggestionListPreview": {
+        "placeholders": {
+            "group": {
+                "type": "String"
+            }
+        }
+    },
+    "unknownContactSuffix": "(NEZNÁMÝ)",
+    "trustworkAccount": "Účet Trustwork",
+    "unknownContactListSuffix": "(neznámý)",
+    "verifiedContactSuffix": "(Ověřený)",
+    "contactRequestListPreview": "Žádost o kontakt",
+    "onboardingWelcomeTo": "Vítejte v",
+    "onboardingBenefit1Title": "Skutečná identita. Skutečná ochrana.",
+    "onboardingBenefit1SubtitlePrefix": "Trustwork je jediná komunikační aplikace, kde ",
+    "onboardingBenefit1SubtitleStrong": "jsou všichni ověření",
+    "onboardingBenefit1SubtitleSuffix": "—podvodníci tak nemají šanci. Kdokoli vás přes Trustwork kontaktuje, je skutečný člověk se skutečnou identitou. Bez výjimek.",
+    "onboardingBenefit2Title": "Vaše soukromí. Vaše kontrola.",
+    "onboardingBenefit2SubtitlePrefix": "Sdílejte ",
+    "onboardingBenefit2SubtitleStrong": "své Trustwork ID kdekoli",
+    "onboardingBenefit2SubtitleSuffix": " - na bazarech, seznamkách a jinde. Když vás někdo kontaktuje přes Trustwork ID, uvidíte jeho jméno, ale sami rozhodujete, jaké údaje mu prozradíte.",
+    "onboardingBenefit3Title": "Snadné pro vás. Bezpečné pro děti.",
+    "onboardingBenefit3SubtitlePrefix": "Stačí se jednou ověřit a Trustwork používat jako kteroukoli jinou komunikační aplikaci – s chaty, skupinovými chaty a dalšími funkcemi. Můžete ho nastavit i svému dítěti a ",
+    "onboardingBenefit3SubtitleStrong": "chránit ho před zneužitím na internetu",
+    "onboardingBenefit3SubtitleSuffix": ".",
+    "onboardingNextButton": "DALŠÍ",
+    "onboardingSkipButton": "PŘESKOČIT",
+    "onboardingTermsHeadline": "Vždy vězte, s kým mluvíte. Přidejte se k bezpečnějšímu způsobu komunikace, kde je každý 100% ověřený.",
+    "onboardingTermsPrefix": "Přečtěte si prosím naše ",
+    "onboardingTermsLink": "Obchodní podmínky",
+    "onboardingTermsAnd": " a ",
+    "onboardingPrivacyLink": "Zásady ochrany osobních údajů",
+    "onboardingTermsSuffix": "\na klepnutím na tlačítko níže je přijměte\na pokračujte.",
+    "onboardingSignUpButton": "ZAREGISTROVAT SE",
+    "onboardingPhoneIntro": "Nejprve ověříme vaše telefonní číslo.",
+    "onboardingPhoneReassurance": "Nebojte se, nikomu ho neukážeme.\nMísto něj dostanete bezpečné číslo Trustwork,\nkteré budete používat.",
+    "onboardingPhoneHint": "Zadejte prosím své telefonní číslo\nvčetně předvolby země.",
+    "onboardingCountryPrefix": "Předvolba země",
+    "onboardingSelectCountryPrefix": "Vyberte předvolbu země",
+    "onboardingEmailCodeInstruction": "Zadejte prosím 6místný kód,\nkterý jsme poslali na {email}.",
+    "@onboardingEmailCodeInstruction": {
+        "placeholders": {
+            "email": {
+                "type": "String"
+            }
+        }
+    },
+    "onboardingResendCodeIn": "Znovu odeslat kód za {seconds} s",
+    "@onboardingResendCodeIn": {
+        "placeholders": {
+            "seconds": {
+                "type": "int"
+            }
+        }
+    },
+    "onboardingResendCode": "Znovu odeslat kód",
+    "onboardingVerifyButton": "OVĚŘIT",
+    "onboardingContinueButton": "POKRAČOVAT",
+    "onboardingEmailTitle": "Zadejte svou e-mailovou adresu",
+    "onboardingNewEmailDescription": "Pošleme vám ověřovací kód pro založení nového účtu Trustwork.",
+    "onboardingReactivateEmailDescription": "Zadejte e-mail propojený s vaším účtem Trustwork. Pošleme vám ověřovací kód.",
+    "onboardingEmailHint": "vas@email.cz",
+    "onboardingAccountExistsTitle": "Účet už existuje",
+    "onboardingAccountExistsDescription": "K číslu {phoneNumber} je přiřazen účet Trustwork. Chcete ho znovu aktivovat?",
+    "@onboardingAccountExistsDescription": {
+        "placeholders": {
+            "phoneNumber": {
+                "type": "String"
+            }
+        }
+    },
+    "onboardingReactivateButton": "ANO, ZNOVU AKTIVOVAT",
+    "onboardingNewAccountButton": "Ne, založit nový účet Trustwork",
+    "onboardingWelcomeTitle": "Vítejte v Trustworku",
+    "onboardingWelcomeDescription": "Trustwork k ověření vaší identity ve vaší zemi využívá řešení třetích stran – včetně CZ Bank iD. To není zadarmo, a proto vás musíme požádat o malý roční poplatek XX měny.",
+    "onboardingWelcomeButton": "ANO, DŮVĚRA ZA TO STOJÍ",
+    "tabCalls": "Hovory",
+    "tabChats": "Chaty",
+    "tabMyInfo": "Moje údaje",
+    "noCallsYet": "Zatím žádné hovory",
+    "callMissed": "Zmeškaný hovor",
+    "callOutgoing": "Odchozí hovor",
+    "callIncoming": "Příchozí hovor",
+    "callHistoryPreview": "{callType} · {time}",
+    "@callHistoryPreview": {
+        "placeholders": {
+            "callType": {
+                "type": "String"
+            },
+            "time": {
+                "type": "String"
+            }
+        }
+    },
+    "myInfoTitle": "Moje údaje",
+    "seeWhatYouShare": "Zobrazit, co sdílíte",
+    "recents": "Nedávné",
+    "recentsEmpty": "Zatím žádná nedávná aktivita",
+    "actionDirectMessage": "Soukromá zpráva",
+    "actionGroupChat": "Skupinový chat",
+    "trustworkIdLabel": "TRUSTWORK ID: {id}",
+    "@trustworkIdLabel": {
+        "placeholders": {
+            "id": {
+                "type": "String"
+            }
+        }
+    },
+    "sharingSettingsTitle": "Nastavení sdílení",
+    "whatYouShareWithThem": "Co s nimi sdílíte",
+    "sharingLevelsExplanation": "Vyberte, kolik podrobností jednotlivé kategorie prozradí. Pro každou kategorii zvolte jednu úroveň.",
+    "ageDontShare": "Nesdílet",
+    "theySee": "Uvidí: {summary}",
+    "@theySee": {
+        "placeholders": {
+            "summary": {
+                "type": "String"
+            }
+        }
+    },
+    "sharingSummaryCountry": "Zemi",
+    "sharingSummaryRegion": "Zemi a kraj",
+    "sharingSummaryStreet": "Zemi, kraj a ulici",
+    "sharingSummaryStreetFull": "Zemi, kraj a celou adresu",
+    "sharingSummaryAgeNone": "Nic o vašem věku",
+    "sharingSummaryIsAdult": "Zda jste plnoletí",
+    "sharingSummaryDecade": "Věkové rozmezí",
+    "sharingSummaryFullAge": "Přesný věk",
+    "defaultsLiveInMyInfo": "Tato výchozí nastavení platí pro všechny. Najdete je také v sekci Moje údaje.",
+    "discardSharingChangesTitle": "Zahodit změny?",
+    "discardSharingChangesMessage": "Změny sdílení nebyly uloženy.",
+    "discardChanges": "Zahodit",
+    "callerNotYourContact": "VOLAJÍCÍ NENÍ VÁŠ KONTAKT",
+    "contactSharesWithYou": "KONTAKT S VÁMI SDÍLÍ",
+    "ringing": "Vyzvání",
+    "callConnecting": "Připojování…",
+    "incomingCallIndicator": "PŘÍCHOZÍ HOVOR",
+    "outgoingCallIndicator": "ODCHOZÍ HOVOR",
+    "minimizeCall": "Minimalizovat hovor",
+    "hangUp": "Zavěsit",
+    "muteMicrophone": "Ztlumit mikrofon",
+    "speakerphone": "Reproduktor",
+    "switchCamera": "Přepnout kameru",
+    "turnOffCamera": "Vypnout kameru",
+    "otherSideWantsToKnowMore": "Druhá strana o vás chce vědět víc,",
+    "toConnectWithYou": "než se s vámi spojí",
+    "provideAndContinue": "Poskytnout a pokračovat",
+    "declineAndEndCall": "Odmítnout a ukončit hovor",
+    "sensitivityHigh": "VYSOKÁ",
+    "sensitivityLow": "NÍZKÁ",
+    "fullAddress": "Celá adresa",
+    "adultOrMinor": "Plnoletý, nebo nezletilý",
+    "consentFieldSensitivity": "{field} • {sensitivity}",
+    "@consentFieldSensitivity": {
+        "placeholders": {
+            "field": {
+                "type": "String"
+            },
+            "sensitivity": {
+                "type": "String"
+            }
+        }
+    },
+    "attach": "Připojit",
+    "camera": "Fotoaparát",
+    "reverify": "Znovu ověřit",
+    "subscription": "Předplatné",
+    "linkedBusinessAccounts": "Propojené firemní účty",
+    "linkedKidsAccounts": "Propojené dětské účty",
+    "comingSoon": "Připravujeme",
+    "sharingGeneral": "Obecné",
+    "sharingGeneralDescription": "Nastavte, co o vás uvidí vaše uložené kontakty",
+    "sharingIndividual": "Individuální",
+    "sharingIndividualDescription": "Nastavte, co sdílíte s jednotlivými kontakty",
+    "chooseContact": "Vyberte kontakt",
+    "individualSharingNote": "Tato nastavení platí jen pro kontakt {name} a mají přednost před vašimi obecnými nastaveními.",
+    "@individualSharingNote": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "useGeneralSharingSettings": "Použít místo toho obecná nastavení"
 }
