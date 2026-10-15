@@ -24,41 +24,37 @@ class RecordingInputRow extends StatelessWidget {
   final RecordingViewModelState state;
   final Future<void> Function(String, int, List<int>, String?) onSend;
 
-  /// The status line starts 7pt below the pill's top: both end at the same
-  /// 34pt gap above the controls (Figma 735 vs 728).
-  static const double _statusTop = 7;
+  /// Sized with the WhatsApp-sized composer, not the frames: the status
+  /// line is as tall as the composer field and the controls are 48dp tap
+  /// slots, the send circle in the same place as the composer's.
+  static const double _statusAreaHeight =
+      ChatInputRow.fieldMinHeight + 2 * ChatInputRow.rowVerticalPadding;
 
-  /// Room above the controls: pill top (728) to the controls row (783).
-  static const double _statusAreaHeight = 55;
-
-  /// The controls: 28pt glyphs in 40pt tall, 48pt wide tap slots.
-  static const double controlsHeight = 40;
+  /// The controls: glyphs in 48dp square tap slots.
+  static const double controlsHeight = 48;
   static const double _slotWidth = 48;
+  static const double centreIconSize = 32;
+  static const double binIconSize = 24;
 
-  /// Figma lays the glyphs out at x 49 (bin, 24 wide), 181 (pause, 28) and
-  /// 317 (send, 28), inside the chat's 8pt side margin and the 48pt slots.
+  /// Delete under the composer's "+", send under its round button.
   static const EdgeInsetsDirectional _controlsPadding =
-      EdgeInsetsDirectional.only(start: 29, end: 30);
+      EdgeInsetsDirectional.only(end: 4);
 
-  /// Timer 32pt from the edge, waveform from x 141 to 361 (the margin
-  /// already takes 8).
-  static const double _statusInset = 24;
-  static const double _timerWidth = 109;
+  /// Timer 24dp from the edge, like the text in the composer field.
+  static const double _statusInset = 16;
+  static const double _timerWidth = 96;
 
-  /// The paused pill: 350 wide at x 22, radius and fill of the composer
-  /// field, 27 tall, content inset 24 (Figma 456:3172).
-  static const double pillHeight = 27;
+  /// The paused pill: the composer field's height, radius and fill.
+  static const double pillHeight = ChatInputRow.fieldMinHeight;
   static const pillKey = ValueKey('recording-pill');
-  static const EdgeInsetsDirectional _pillMargin = EdgeInsetsDirectional.only(
-    start: 14,
-    end: 13,
-  );
-  static const double _pillInset = 24;
+  static const EdgeInsetsDirectional _pillMargin =
+      EdgeInsetsDirectional.symmetric(horizontal: 4);
+  static const double _pillInset = 20;
 
-  /// The recording waveform: 1px bars every 2px, 22 tall at most, over a
-  /// dashed baseline. In the pill it is 9 tall.
-  static const double waveHeight = 22;
-  static const double pillWaveHeight = 9;
+  /// The recording waveform: 1px bars every 2px, 24 tall at most, over a
+  /// dashed baseline. In the pill it is 20 tall.
+  static const double waveHeight = 24;
+  static const double pillWaveHeight = 20;
 
   const RecordingInputRow({
     required this.state,
@@ -86,14 +82,12 @@ class RecordingInputRow extends StatelessWidget {
         SizedBox(
           height: _statusAreaHeight,
           child: Align(
-            alignment: AlignmentDirectional.topStart,
+            alignment: AlignmentDirectional.centerStart,
             child: state.isPaused
                 ? _pill(tokens, brightness, textColor, time)
                 : Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: _statusInset,
-                      end: _statusInset,
-                      top: _statusTop,
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: _statusInset,
                     ),
                     child: SizedBox(
                       height: waveHeight,
@@ -141,7 +135,7 @@ class RecordingInputRow extends StatelessWidget {
                 onPressed: state.cancel,
                 icon: TwIcon(
                   TwIcons.bin,
-                  size: 24,
+                  size: binIconSize,
                   color: tokens.neutralDark2,
                 ),
               ),
@@ -151,7 +145,7 @@ class RecordingInputRow extends StatelessWidget {
                   onPressed: state.resume,
                   icon: TwIcon(
                     TwIcons.microphone,
-                    size: 28,
+                    size: centreIconSize,
                     color: tokens.red,
                   ),
                 )
@@ -161,7 +155,7 @@ class RecordingInputRow extends StatelessWidget {
                   onPressed: state.pause,
                   icon: TwIcon(
                     TwIcons.pauseCircle,
-                    size: 28,
+                    size: centreIconSize,
                     color: tokens.red,
                   ),
                 ),
@@ -204,13 +198,13 @@ class RecordingInputRow extends StatelessWidget {
               fit: true,
             ),
           ),
-          const SizedBox(width: 23),
+          const SizedBox(width: 16),
           Text(
             time,
             maxLines: 1,
             style: TextStyle(
               fontFamily: TrustworkTokens.fontFamily,
-              fontSize: 9,
+              fontSize: 14,
               height: 1,
               fontWeight: FontWeight.w500,
               letterSpacing: 0,
@@ -224,7 +218,7 @@ class RecordingInputRow extends StatelessWidget {
   }
 }
 
-/// A [RecordingInputRow] control: a glyph in a 48 × 40 tap slot.
+/// A [RecordingInputRow] control: a glyph in a 48dp square tap slot.
 class _ControlButton extends StatelessWidget {
   final String tooltip;
   final VoidCallback onPressed;

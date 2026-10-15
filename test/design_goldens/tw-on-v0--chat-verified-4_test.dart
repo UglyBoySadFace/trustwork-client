@@ -18,10 +18,10 @@ import 'chat_verified_goldens.dart';
 /// - the waveform is the recording's real samples (3s, newest at the right
 ///   edge) over a dashed baseline spanning the width; the frame mocks two
 ///   bursts of bars with dashes between them.
-/// - the controls row sits ~6pt higher than drawn: it keeps 40pt tap slots
-///   (glyphs stay 24/28/28) and rests on the 34pt home-indicator inset, where
-///   the frame ends the glyphs 1pt above it. The pause ring is 1pt right of
-///   x 195, between the equal side slots.
+/// - sized with the WhatsApp-sized composer, not the frame: the status line
+///   is as tall as the composer row, the controls are 48dp slots (bin 24,
+///   pause 32, send a 48dp circle), delete sits under the composer's "+"
+///   and send under its round button, and the timer starts at x 24.
 /// - no status bar; header and locale differences as in -2. The reversed
 ///   timeline hugs the recording row, so the bubbles sit lower than in the
 ///   frame.
@@ -51,23 +51,24 @@ void main() {
       expect(icons.map((w) => w.icon), contains(TwIcons.bin));
       final pause = icons.firstWhere((w) => w.icon == TwIcons.pauseCircle);
       expect(pause.color, tokens.red);
-      expect(pause.size, 28);
-      // Figma: bin x 49, pause ring x 181 (centre 195), send x 317, all 28
-      // tall glyph rows at y 789.
-      expect(
-        tester.getCenter(find.byTooltip('Pause')).dx,
-        moreOrLessEquals(196, epsilon: 1.5),
-      );
+      expect(pause.size, RecordingInputRow.centreIconSize);
+      // 48dp slots inside the 8pt margin: delete at the start, send 4pt
+      // from the end (as the composer's round button), pause between.
       expect(
         tester.getCenter(find.byTooltip('Cancel')).dx,
-        moreOrLessEquals(61),
+        moreOrLessEquals(32),
       );
       expect(
         tester.getCenter(find.byTooltip('Send audio')).dx,
-        moreOrLessEquals(331),
+        moreOrLessEquals(357),
       );
-      // Timer at x 32.
-      expect(tester.getTopLeft(find.text('0:03')).dx, 32);
+      expect(
+        tester.getCenter(find.byTooltip('Pause')).dx,
+        moreOrLessEquals((32 + 357) / 2),
+      );
+      expect(tester.getSize(find.byTooltip('Send audio')).width, 48);
+      // Timer at x 24.
+      expect(tester.getTopLeft(find.text('0:03')).dx, 24);
     },
   );
 }

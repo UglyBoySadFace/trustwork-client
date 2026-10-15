@@ -20,7 +20,7 @@ const _text = 'A když se něco vloží tak se objeví odeslat';
 ///   shot. It is drawn at the frame's 205pt, in a 221pt bubble.
 /// - the time and ticks end at the image's edge (x 375 minus the 8pt
 ///   padding); the frame ends them 5pt earlier, at its 200pt text width.
-/// - an 18px emoji toggle inside the pill (kept; the design has none).
+/// - the WhatsApp-sized composer (see -2) and its emoji toggle.
 /// - the composer sits on the 34pt home-indicator inset, 20pt higher than
 ///   drawn (see -2).
 /// - no status bar; header and locale differences as in -2. The

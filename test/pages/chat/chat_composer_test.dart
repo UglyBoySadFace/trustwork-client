@@ -75,6 +75,40 @@ void main() {
     await disposeChatPage(tester);
   });
 
+  testWidgets('WhatsApp-sized: 48dp field, 16sp text, 48dp targets', (
+    tester,
+  ) async {
+    await pumpChatVerifiedPage(tester, client);
+
+    final field = find.ancestor(
+      of: find.byType(TextField),
+      matching: find.byType(DecoratedBox),
+    );
+    expect(tester.getSize(field.first).height, ChatInputRow.fieldMinHeight);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).style?.fontSize,
+      16,
+    );
+    for (final tooltip in ['Attach', 'Camera', 'Emojis', 'Voice message']) {
+      final size = tester.getSize(
+        find
+            .ancestor(
+              of: find.byTooltip(tooltip),
+              matching: find.byType(IconButton),
+            )
+            .first,
+      );
+      expect(size.width, greaterThanOrEqualTo(48), reason: tooltip);
+      expect(size.height, greaterThanOrEqualTo(48), reason: tooltip);
+    }
+    final glyphs = tester
+        .widgetList<TwIcon>(find.byType(TwIcon))
+        .where((w) => [TwIcons.add, TwIcons.camera].contains(w.icon));
+    expect(glyphs.map((w) => w.size).toSet(), {24});
+
+    await disposeChatPage(tester);
+  });
+
   testWidgets('+ toggles the tray, closing the keyboard and emoji picker', (
     tester,
   ) async {

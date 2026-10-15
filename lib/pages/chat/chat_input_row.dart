@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'package:matrix/matrix.dart';
@@ -45,6 +47,11 @@ class ChatInputRow extends StatelessWidget {
 
   /// The composer pill's radius, shared with the voice-recording preview.
   static const double fieldRadius = _Composer.fieldRadius;
+
+  /// The composer pill's minimum height and the row's vertical padding,
+  /// shared with the voice-recording row.
+  static const double fieldMinHeight = _Composer.fieldMinHeight;
+  static const double rowVerticalPadding = _Composer.rowVerticalPadding;
 
   /// The composer pill's fill, shared with the voice-recording preview.
   static Color fieldColorFor(TrustworkTokens tokens, Brightness brightness) =>
@@ -166,36 +173,42 @@ class ChatInputRow extends StatelessWidget {
 /// `msg_field` (405:2533 idle, 405:2357 with content): "+" · pill field ·
 /// camera · microphone, or "+" · pill field · round send once there is
 /// something to send. No container: the row sits on the chat background.
+///
+/// Sized like WhatsApp, not like the frame (27px pill, 18px icons, Inter
+/// 12): a 48dp field with 16sp text, 24dp icons in 48dp tap slots and a 48dp
+/// round microphone / send button.
 class _Composer extends StatelessWidget {
   final ChatController controller;
   final RecordingViewModelState recordingViewModel;
 
   const _Composer({required this.controller, required this.recordingViewModel});
 
-  /// `msg_field` is 48 tall with the 27px field centred in it.
-  static const double rowHeight = 48;
-  static const double fieldHeight = 27;
-  static const double fieldRadius = 16;
+  /// The field's minimum height; it grows with up to 8 lines.
+  static const double fieldMinHeight = 48;
+  static const double fieldRadius = fieldMinHeight / 2;
 
-  /// Figma lays the row out with 8px gaps between 18px icons. Each icon gets
-  /// a [_ComposerIcon.slotWidth] tap slot (4px either side of the glyph), so
-  /// the visible gap to the field is 4 + [_iconGap].
-  static const double _iconGap = 4;
+  /// The row sits 4dp clear of the timeline above and the inset below.
+  static const double rowVerticalPadding = 4;
 
-  /// Row insets inside the composer container's 8px margin: "+" starts at
-  /// x 16, the microphone and send circle end 17px from the right (the
-  /// frames put them at 15–17 and 16–18).
+  /// Gap between the field and the trailing buttons.
+  static const double _trailingGap = 6;
+
+  /// Row insets inside the composer container's 8px margin: "+" glyph 20dp
+  /// from the edge (its slot pads it by 12), the round button 12dp.
   static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.only(
-    start: 4,
-    end: 5,
+    end: 4,
   );
 
-  /// Field text: Inter 400 12/14.52, white (405:2497).
-  static const double fieldFontSize = 12;
-  static const double fieldLineHeight = 14.522727012634277;
+  /// Field text: 16sp at the default chat font size (fontSizeFactor 1.3)
+  /// and below, growing with the chat's font size setting above it.
+  static const double fieldFontSize = 16;
+  static const double fieldLineHeightFactor = 1.25;
+  static const double _defaultFontSizeFactor = 1.3;
+  static double fieldFontSizeFor(double fontSizeFactor) =>
+      fieldFontSize * math.max(1, fontSizeFactor / _defaultFontSizeFactor);
 
-  /// Text starts 11.5px inside the pill (405:2497 at x 52.5 in a pill at 41).
-  static const double fieldTextInset = 11.5;
+  /// Text starts 16dp inside the pill.
+  static const double fieldTextInset = 16;
 
   /// Figma stacks a 40% white layer on `#0B1121` and draws the pill at 50%
   /// opacity over the background (visible ≈ #3D414E). Light mode (no frame)
@@ -235,7 +248,9 @@ class _Composer extends StatelessWidget {
       mainAxisSize: .min,
       children: [
         Padding(
-          padding: _padding,
+          padding: _padding.add(
+            const EdgeInsets.symmetric(vertical: rowVerticalPadding),
+          ),
           child: Row(
             crossAxisAlignment: .end,
             children: [
@@ -245,18 +260,17 @@ class _Composer extends StatelessWidget {
                 tooltip: l10n.attach,
                 onPressed: controller.attachTrayAction,
               ),
-              const SizedBox(width: _iconGap),
               if (matrix.isMultiAccount &&
                   matrix.hasComplexBundles &&
                   matrix.currentBundle!.length > 1)
                 Container(
-                  height: rowHeight,
+                  height: fieldMinHeight,
                   width: 48,
                   alignment: Alignment.center,
                   child: _ChatAccountPicker(controller),
                 ),
               Expanded(child: _field(context, tokens, brightness, iconColor)),
-              const SizedBox(width: _iconGap),
+              const SizedBox(width: _trailingGap),
               if (!showMicrophone)
                 ComposerSendButton(
                   onPressed: controller.send,
@@ -268,7 +282,7 @@ class _Composer extends StatelessWidget {
                     duration: FluffyThemes.animationDuration,
                     curve: FluffyThemes.animationCurve,
                     width: textMessageOnly ? 0 : _ComposerIcon.slotWidth,
-                    height: rowHeight,
+                    height: fieldMinHeight,
                     decoration: const BoxDecoration(),
                     clipBehavior: Clip.hardEdge,
                     child: OverflowBox(
@@ -289,9 +303,8 @@ class _Composer extends StatelessWidget {
                     ),
                   ),
                 HoverBuilder(
-                  builder: (context, hovered) => _ComposerIcon(
+                  builder: (context, hovered) => ComposerSendButton(
                     icon: TwIcons.microphone,
-                    color: hovered ? tokens.onSurfaceStrong : iconColor,
                     tooltip: l10n.voiceMessage,
                     onPressed: hovered
                         ? () =>
@@ -334,8 +347,8 @@ class _Composer extends StatelessWidget {
     );
   }
 
-  /// The pill: [InputBar] (8 lines max, no hint) plus the emoji toggle as an
-  /// 18px suffix. The emoji picker has no place in the design; it is kept.
+  /// The pill: [InputBar] (8 lines max, no hint) plus the emoji toggle as a
+  /// suffix. The emoji picker has no place in the design; it is kept.
   Widget _field(
     BuildContext context,
     TrustworkTokens tokens,
@@ -346,10 +359,19 @@ class _Composer extends StatelessWidget {
     final textColor = brightness == Brightness.dark
         ? tokens.white
         : tokens.onSurfaceStrong;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: (rowHeight - fieldHeight) / 2,
-      ),
+    final fontSize = fieldFontSizeFor(AppSettings.fontSizeFactor.value);
+    // One line sits about centred in the 48dp pill (a hair under the exact
+    // inset, which would render half a pixel taller); with system text
+    // scaling the line grows and the pill with it.
+    final lineHeight = MediaQuery.textScalerOf(
+      context,
+    ).scale(fontSize * fieldLineHeightFactor);
+    final verticalInset = math.max(
+      6.0,
+      ((fieldMinHeight - lineHeight) / 2).floorToDouble() - 1,
+    );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: fieldMinHeight),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: fieldColorFor(tokens, brightness),
@@ -360,10 +382,10 @@ class _Composer extends StatelessWidget {
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(
+                padding: EdgeInsetsDirectional.only(
                   start: fieldTextInset,
-                  top: (fieldHeight - fieldLineHeight) / 2,
-                  bottom: (fieldHeight - fieldLineHeight) / 2,
+                  top: verticalInset,
+                  bottom: verticalInset,
                 ),
                 child: InputBar(
                   room: controller.room,
@@ -382,8 +404,8 @@ class _Composer extends StatelessWidget {
                   controller: controller.sendController,
                   style: TextStyle(
                     fontFamily: TrustworkTokens.uiFontFamily,
-                    fontSize: fieldFontSize,
-                    height: fieldLineHeight / fieldFontSize,
+                    fontSize: fontSize,
+                    height: fieldLineHeightFactor,
                     fontWeight: FontWeight.w400,
                     // Not the theme's bodyLarge 0.5 tracking.
                     letterSpacing: 0,
@@ -405,8 +427,6 @@ class _Composer extends StatelessWidget {
               ),
             ),
             _ComposerIcon(
-              width: _ComposerIcon.emojiSlotWidth,
-              height: fieldHeight,
               iconData: controller.showEmojiPicker
                   ? Icons.keyboard
                   : Icons.add_reaction_outlined,
@@ -421,22 +441,17 @@ class _Composer extends StatelessWidget {
   }
 }
 
-/// An 18px composer icon in a [slotWidth] × 48 tap slot.
+/// A 24dp composer icon in a 48dp square tap slot.
 class _ComposerIcon extends StatelessWidget {
   final TwIconData? icon;
   final IconData? iconData;
   final Color color;
   final String tooltip;
   final VoidCallback onPressed;
-  final VoidCallback? onLongPress;
-  final double width;
-  final double height;
 
-  static const double iconSize = 18;
-  static const double slotWidth = iconSize + 8;
-
-  /// The emoji suffix sits 6px from the pill's end.
-  static const double emojiSlotWidth = iconSize + 12;
+  static const double iconSize = 24;
+  static const double slotWidth = _Composer.fieldMinHeight;
+  static const Size _slot = Size.square(slotWidth);
 
   const _ComposerIcon({
     required this.color,
@@ -444,9 +459,6 @@ class _ComposerIcon extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.iconData,
-    this.onLongPress,
-    this.width = slotWidth,
-    this.height = _Composer.rowHeight,
   }) : assert((icon == null) != (iconData == null));
 
   @override
@@ -455,12 +467,11 @@ class _ComposerIcon extends StatelessWidget {
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
-      onLongPress: onLongPress,
       style: IconButton.styleFrom(
         padding: EdgeInsets.zero,
-        minimumSize: Size(width, height),
-        maximumSize: Size(width, height),
-        fixedSize: Size(width, height),
+        minimumSize: _slot,
+        maximumSize: _slot,
+        fixedSize: _slot,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.standard,
         foregroundColor: color,
@@ -472,28 +483,36 @@ class _ComposerIcon extends StatelessWidget {
   }
 }
 
-/// Send (405:2363): a 28px `INFO_CALL` circle with the white arrow, in a
-/// [slotWidth] × 48 slot. The voice-recording row reuses it, with [busy]
-/// swapping the arrow for a spinner while the message goes out.
+/// Send (405:2363): a 48dp `INFO_CALL` circle with the white arrow, in a
+/// [slotWidth] × [slotHeight] slot (WhatsApp-sized; the frame's is 28px).
+/// The composer's microphone uses it with [icon] and [onLongPress]. The
+/// voice-recording row reuses it, with [busy] swapping the glyph for a
+/// spinner while the message goes out.
 class ComposerSendButton extends StatelessWidget {
   /// Null disables the button.
   final VoidCallback? onPressed;
+  final VoidCallback? onLongPress;
   final String tooltip;
+  final TwIconData icon;
   final bool busy;
   final double slotWidth;
   final double slotHeight;
 
-  static const double diameter = 28;
+  static const double diameter = 48;
 
-  /// The exported arrow is 23×22; [TwIcon] fits it into a square box.
-  static const double arrowSize = 23;
+  /// The exported arrow is 23×22 with its glyph inset; at 32 the glyph is
+  /// about 24dp.
+  static const double arrowSize = 32;
+  static const double iconSize = 24;
 
   const ComposerSendButton({
     required this.onPressed,
     required this.tooltip,
+    this.onLongPress,
+    this.icon = TwIcons.sendArrow,
     this.busy = false,
-    this.slotWidth = diameter + 8,
-    this.slotHeight = _Composer.rowHeight,
+    this.slotWidth = diameter,
+    this.slotHeight = diameter,
     super.key,
   });
 
@@ -507,6 +526,7 @@ class ComposerSendButton extends StatelessWidget {
         child: IconButton(
           tooltip: tooltip,
           onPressed: busy ? null : onPressed,
+          onLongPress: busy ? null : onLongPress,
           style: IconButton.styleFrom(
             padding: EdgeInsets.zero,
             minimumSize: const Size.square(diameter),
@@ -521,15 +541,15 @@ class ComposerSendButton extends StatelessWidget {
           ),
           icon: busy
               ? SizedBox.square(
-                  dimension: 16,
+                  dimension: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     color: tokens.motifWhite,
                   ),
                 )
               : TwIcon(
-                  TwIcons.sendArrow,
-                  size: arrowSize,
+                  icon,
+                  size: icon == TwIcons.sendArrow ? arrowSize : iconSize,
                   color: tokens.motifWhite,
                 ),
         ),

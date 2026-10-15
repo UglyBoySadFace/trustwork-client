@@ -16,11 +16,13 @@ TwIcon _icon(WidgetTester tester, TwIconData icon) => tester
 /// camera · microphone, with no container.
 ///
 /// Expected differences from the design PNG:
-/// - the composer sits on the 34pt home-indicator inset (row at y 770);
+/// - the composer sits on the 34pt home-indicator inset (row at y ~762);
 ///   the frame draws it 20pt lower, over the inset (row at y 790). With the
 ///   tray open (-3) the frame respects the inset, and the positions match.
-/// - an 18px emoji toggle inside the pill (kept; the design has none).
-/// - "+" at x 16 and the microphone ending at x 376 (frame: 17 and 375).
+/// - WhatsApp-sized, not the frame's sizes: a 48dp field with 16sp text,
+///   24dp icons in 48dp slots and a 48dp round blue microphone (frame: 27px
+///   pill, 18px icons, plain microphone), plus a 24dp emoji toggle inside
+///   the pill (kept; the design has none).
 /// - no status bar; header differences as in the plain golden (initials,
 ///   the red "not encrypted" button pushing the call icon 48pt left);
 ///   `en` locale ("Thu 23. 10.", "6:56 PM"). The reversed timeline hugs the
@@ -34,7 +36,7 @@ void main() {
       );
       expect(_icon(tester, TwIcons.add).color, tokens.neutralLight);
       expect(_icon(tester, TwIcons.camera).color, tokens.neutralLight);
-      expect(_icon(tester, TwIcons.microphone).color, tokens.neutralLight);
+      expect(_icon(tester, TwIcons.microphone).color, tokens.motifWhite);
       expect(find.byTooltip('Send'), findsNothing);
       expect(find.byType(BasicButton), findsNothing);
       expect(tester.getSize(find.byType(AttachTray)).height, 0);
