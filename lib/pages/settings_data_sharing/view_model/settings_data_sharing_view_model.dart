@@ -16,9 +16,9 @@ import 'package:fluffychat/utils/trustwork_api_service.dart';
 /// level as a draft over `GET /me/sharing-preferences`, sent with one
 /// `PUT /me/sharing-preferences` on [save].
 ///
-/// With a [contactId] it edits that contact's individual levels instead,
-/// starting from the global defaults until the first save. Those live in
-/// [IndividualSharingStore].
+/// With a [contactId] it edits that contact's individual levels instead
+/// (`/me/sharing-preferences/contacts/{id}` via [IndividualSharingStore]),
+/// starting from the global defaults until the first save.
 class SettingsDataSharingViewModel
     extends ValueNotifier<SettingsDataSharingState> {
   SettingsDataSharingViewModel(this._store, {this.contactId})
@@ -39,14 +39,9 @@ class SettingsDataSharingViewModel
 
   Future<void> _bootstrap() async {
     final contactId = this.contactId;
-    if (contactId != null) {
-      final individual = IndividualSharingStore.read(_store, contactId);
-      if (individual != null) {
-        _applyLoaded(individual);
-        return;
-      }
-    }
-    final cached = SharingPreferencesCache.read(_store);
+    final cached = contactId == null
+        ? SharingPreferencesCache.read(_store)
+        : IndividualSharingStore.effective(_store, contactId);
     if (cached != null) _applyLoaded(cached);
     await _refresh(initial: cached == null);
   }
@@ -102,13 +97,11 @@ class SettingsDataSharingViewModel
 
   Future<void> _refresh({required bool initial}) async {
     try {
-      final next = await SharingPreferencesCache.refresh(_store);
-      if (_disposed) return;
       final contactId = this.contactId;
-      if (contactId != null &&
-          IndividualSharingStore.read(_store, contactId) != null) {
-        return;
-      }
+      final next = contactId == null
+          ? await SharingPreferencesCache.refresh(_store)
+          : (await IndividualSharingStore.refresh(_store, contactId)).$1;
+      if (_disposed) return;
       _applyLoaded(next);
     } on DioException catch (e) {
       if (_disposed) return;
@@ -137,8 +130,9 @@ class SettingsDataSharingViewModel
     ...SharingLevels.toFlags(value.address, value.age),
   };
 
-  /// Sends one `PUT /me/sharing-preferences`. On failure the draft stays and
-  /// [SettingsDataSharingState.saveError] is set.
+  /// Sends one `PUT /me/sharing-preferences` (or the contact's override).
+  /// On failure the draft stays and [SettingsDataSharingState.saveError] is
+  /// set.
   Future<void> save() async {
     if (_disposed || value.saving) return;
     final snapshot = payload;
@@ -146,13 +140,17 @@ class SettingsDataSharingViewModel
     final age = value.age;
     value = value.copyWith(saving: true, clearSaveError: true);
     final contactId = this.contactId;
-    if (contactId != null) {
-      await IndividualSharingStore.write(_store, contactId, snapshot);
-      if (_disposed) return;
-      _applySaved(snapshot, address, age);
-      return;
-    }
     try {
+      if (contactId != null) {
+        final next = await IndividualSharingStore.save(
+          _store,
+          contactId,
+          snapshot,
+        );
+        if (_disposed) return;
+        _applySaved(next, address, age);
+        return;
+      }
       final response = await TrustworkApiService.instance.authedRequest(
         (token) => TrustworkApiService.instance.sharing
             .updateSharingPreferencesMeSharingPreferencesPut(

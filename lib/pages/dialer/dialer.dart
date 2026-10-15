@@ -45,6 +45,7 @@ import 'package:fluffychat/pages/dialer/widgets/caller_shares_card.dart';
 import 'package:fluffychat/pages/dialer/widgets/incoming_call_view.dart';
 import 'package:fluffychat/pages/dialer/widgets/post_call_summary.dart';
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
+import 'package:fluffychat/utils/data_sharing/individual_sharing_store.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
 import 'package:fluffychat/utils/data_sharing/sharing_preferences_cache.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -357,13 +358,25 @@ class MyCallingPage extends State<Calling> {
     if (service == null) return;
     _dataSharingService = service;
 
+    // What the peer gets: their individual override, else the global
+    // defaults.
+    final peerId = call.room.directChatMatrixID;
     _cachedSharingPrefs =
-        SharingPreferencesCache.read(matrix.store) ?? const {};
+        (peerId == null
+            ? SharingPreferencesCache.read(matrix.store)
+            : IndividualSharingStore.effective(matrix.store, peerId)) ??
+        const {};
     // Refresh in the background so the next prompt reflects any settings
     // changes the user made on a different device. Best-effort — failures
     // just leave the cache as-is.
     unawaited(
-      SharingPreferencesCache.refresh(matrix.store).then(
+      (peerId == null
+              ? SharingPreferencesCache.refresh(matrix.store)
+              : IndividualSharingStore.refresh(
+                  matrix.store,
+                  peerId,
+                ).then((result) => result.$1))
+          .then(
         (next) {
           if (!mounted) return;
           _cachedSharingPrefs = next;

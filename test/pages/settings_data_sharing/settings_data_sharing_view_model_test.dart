@@ -252,37 +252,60 @@ void main() {
       expect(vm.value.saveError, isNotNull);
     });
 
-    test(
-      'individual levels start from the defaults and save locally',
-      () async {
-        final fake = _FakeServer(_wire(_flags(country: true, isAdult: true)))
-          ..install();
-        final prefs = await SharedPreferences.getInstance();
-        final vm = SettingsDataSharingViewModel(prefs, contactId: '@bob:s');
-        addTearDown(vm.dispose);
-        await _until(() => !vm.value.loading);
-        expect(vm.value.age, AgeLevel.isAdult);
-        expect(vm.value.dirty, isFalse);
+    test('individual levels use the contact override endpoint', () async {
+      final global = _wire(_flags(country: true, isAdult: true));
+      Map<String, dynamic>? override;
+      final contactPuts = <Map<String, dynamic>>[];
+      var globalPuts = 0;
+      Map<String, dynamic> contactBody() => {
+        'contact_matrix_id': '@bob:s',
+        'is_override': override != null,
+        'preferences': override ?? global,
+      };
+      TrustworkApiService.instance.dio.httpClientAdapter = MockAdapter((
+        options,
+      ) async {
+        if (!options.path.contains('/contacts/')) {
+          if (options.method == 'PUT') globalPuts++;
+          return jsonBody(200, global);
+        }
+        if (options.method == 'PUT') {
+          final body = decodeRequestBody(options.data);
+          contactPuts.add(body);
+          override = body;
+        }
+        return jsonBody(200, contactBody());
+      });
+      final prefs = await SharedPreferences.getInstance();
 
-        vm.setAgeLevel(AgeLevel.fullAge);
-        await vm.save();
-        expect(fake.puts, isEmpty);
-        expect(vm.value.dirty, isFalse);
-        expect(
-          IndividualSharingStore.read(prefs, '@bob:s')?[ShareableField.fullAge],
-          isTrue,
-        );
-        expect(IndividualSharingStore.read(prefs, '@carol:s'), isNull);
+      final vm = SettingsDataSharingViewModel(prefs, contactId: '@bob:s');
+      addTearDown(vm.dispose);
+      await _until(() => !vm.value.loading);
+      expect(vm.value.age, AgeLevel.isAdult);
+      expect(vm.value.dirty, isFalse);
 
-        final reopened = SettingsDataSharingViewModel(
-          prefs,
-          contactId: '@bob:s',
-        );
-        addTearDown(reopened.dispose);
-        await _until(() => !reopened.value.loading);
-        expect(reopened.value.age, AgeLevel.fullAge);
-      },
-    );
+      vm.setAgeLevel(AgeLevel.fullAge);
+      await vm.save();
+      expect(vm.value.saveError, isNull);
+      expect(globalPuts, 0);
+      expect(contactPuts, hasLength(1));
+      expect(contactPuts.single['share_full_age'], isTrue);
+      expect(vm.value.dirty, isFalse);
+      expect(
+        IndividualSharingStore.read(prefs, '@bob:s')?[ShareableField.fullAge],
+        isTrue,
+      );
+      expect(IndividualSharingStore.read(prefs, '@carol:s'), isNull);
+
+      // Reset on the server (e.g. from another device): the cached override
+      // shows first, then the refresh drops it back to the defaults.
+      override = null;
+      final reopened = SettingsDataSharingViewModel(prefs, contactId: '@bob:s');
+      addTearDown(reopened.dispose);
+      expect(reopened.value.age, AgeLevel.fullAge);
+      await _until(() => reopened.value.age == AgeLevel.isAdult);
+      expect(IndividualSharingStore.read(prefs, '@bob:s'), isNull);
+    });
   });
 
   group('SettingsDataSharingView', () {

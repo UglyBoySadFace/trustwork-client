@@ -8,9 +8,9 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/data_sharing/data_sharing_approval_card.dart';
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
+import 'package:fluffychat/utils/data_sharing/individual_sharing_store.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
 import 'package:fluffychat/utils/data_sharing/sharing_levels.dart';
-import 'package:fluffychat/utils/data_sharing/sharing_preferences_cache.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 
 class DataRequestBubble extends StatefulWidget {
@@ -100,7 +100,20 @@ class _DataRequestBubbleState extends State<DataRequestBubble> {
     if (service == null) return;
     service.clearLastIncomingRequest();
     setState(() => _pendingRequest = null);
-    final prefs = SharingPreferencesCache.read(Matrix.of(context).store);
+    final store = Matrix.of(context).store;
+    // What this requester gets: their override, else the global defaults.
+    // Ask the server briefly so an override set on another device counts.
+    Map<ShareableField, bool>? prefs;
+    try {
+      prefs = (await IndividualSharingStore.refresh(
+        store,
+        req.fromMatrixId,
+      ).timeout(const Duration(seconds: 3))).$1;
+    } catch (e, s) {
+      Logs().d('[DATA-SHARING] contact prefs refresh failed', e, s);
+      prefs = IndividualSharingStore.effective(store, req.fromMatrixId);
+    }
+    if (!mounted) return;
     final defaults = SharingLevels.consentDefaults(req.fields, prefs ?? {});
     await showModalBottomSheet<void>(
       context: context,
