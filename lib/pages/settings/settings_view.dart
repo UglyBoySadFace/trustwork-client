@@ -67,6 +67,14 @@ class SettingsView extends StatelessWidget {
             ),
             Divider(color: theme.dividerColor),
             ListTile(
+              leading: const Icon(Icons.account_circle_outlined),
+              title: Text(L10n.of(context).account),
+              tileColor: activeRoute.startsWith('/settings/account')
+                  ? theme.colorScheme.surfaceContainerHigh
+                  : null,
+              onTap: () => openPage('/settings/account'),
+            ),
+            ListTile(
               leading: const Icon(Icons.format_paint_outlined),
               title: Text(L10n.of(context).changeTheme),
               tileColor: activeRoute.startsWith('/settings/style')

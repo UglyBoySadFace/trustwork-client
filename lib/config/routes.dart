@@ -42,6 +42,7 @@ import 'package:fluffychat/pages/onboarding/shared/resumable_step.dart';
 import 'package:fluffychat/pages/onboarding/terms/terms_page.dart';
 import 'package:fluffychat/pages/onboarding/welcome/welcome_page.dart';
 import 'package:fluffychat/pages/settings/settings.dart';
+import 'package:fluffychat/pages/settings_account/settings_account.dart';
 import 'package:fluffychat/pages/settings_3pid/settings_3pid.dart';
 import 'package:fluffychat/pages/settings_blocked_contacts/settings_blocked_contacts.dart';
 import 'package:fluffychat/pages/settings_chat/settings_chat.dart';
@@ -248,6 +249,12 @@ abstract class AppRoutes {
                 state,
                 const SettingsNotifications(),
               ),
+              redirect: loggedOutRedirect,
+            ),
+            GoRoute(
+              path: 'account',
+              pageBuilder: (context, state) =>
+                  defaultPageBuilder(context, state, const SettingsAccount()),
               redirect: loggedOutRedirect,
             ),
             GoRoute(
