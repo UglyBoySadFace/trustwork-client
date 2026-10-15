@@ -112,6 +112,18 @@ class DataSharingService {
 
   void clearLastRequestApproval() => _lastRequestApproval = null;
 
+  // Latest data each user shared with us this session (proactive share or an
+  // approved request). Memory only: shared values are never persisted.
+  final Map<String, SharedData> _receivedByUser = {};
+
+  /// The latest data [matrixId] shared with us in this session, or null.
+  /// Read by the contact page (ADDRESS / AGE rows).
+  SharedData? receivedFrom(String matrixId) => _receivedByUser[matrixId];
+
+  @visibleForTesting
+  void debugSetReceived(String matrixId, SharedData data) =>
+      _receivedByUser[matrixId] = data;
+
   /// The most recent proactive share received in this session, or null if none.
   /// Use this to replay the share to a subscriber that registered late.
   ProactiveShareData? get lastProactiveShare => _lastProactiveShare;
@@ -396,6 +408,7 @@ class DataSharingService {
           final approval =
               ProactiveShareData(fromMatrixId: event.sender, data: data);
           _lastRequestApproval = approval;
+          _receivedByUser[event.sender] = data;
           _requestApprovals.add(approval);
           _completeIfNeeded(pending.completer, DataSharingApproved(data));
         } catch (e, s) {
@@ -449,6 +462,7 @@ class DataSharingService {
       }
       final share = ProactiveShareData(fromMatrixId: senderMatrixId, data: data);
       _lastProactiveShare = share;
+      _receivedByUser[senderMatrixId] = data;
       _proactiveShares.add(share);
       _lastRequestApproval = share;
       _requestApprovals.add(share);
@@ -482,6 +496,7 @@ class DataSharingService {
     _lastProactiveShare = null;
     _lastIncomingRequest = null;
     _lastRequestApproval = null;
+    _receivedByUser.clear();
     _incoming.close();
     _proactiveShares.close();
     _requestApprovals.close();

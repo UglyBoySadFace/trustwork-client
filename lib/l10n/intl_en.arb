@@ -4222,5 +4222,59 @@
         "type": "String"
       }
     }
+  },
+  "contactInfoTitle": "Contact information",
+  "@contactInfoTitle": {
+    "description": "Header of the contact page (Dark-7)"
+  },
+  "lastCallInfoTitle": "Last call information",
+  "@lastCallInfoTitle": {
+    "description": "Header of the page opened from a Calls row (Dark-6)"
+  },
+  "seeWhatYouShareWith": "See what you share with {name}",
+  "@seeWhatYouShareWith": {
+    "description": "Contact page link to the sharing defaults",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contactInfoMore": "more",
+  "@contactInfoMore": {
+    "description": "Chip on the Trustwork ID line that shows the contact's shared address and age"
+  },
+  "contactInfoLess": "less",
+  "@contactInfoLess": {
+    "description": "Chip on the Trustwork ID line that hides the contact's shared address and age"
+  },
+  "recentsViewAll": "View All ({count})",
+  "@recentsViewAll": {
+    "description": "Expands the contact's RECENTS; count is capped at 99+",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "recentsShowLess": "Show less",
+  "@recentsShowLess": {
+    "description": "Collapses the contact's RECENTS back to 5 rows"
+  },
+  "noRecentsYet": "No recent activity yet",
+  "@noRecentsYet": {
+    "description": "Empty contact RECENTS"
+  },
+  "callDurationMinSec": "{minutes} min, {seconds} sec",
+  "@callDurationMinSec": {
+    "description": "Length of an answered call, e.g. 15 min, 12 sec",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
   }
 }

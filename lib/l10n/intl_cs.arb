@@ -3038,5 +3038,51 @@
                 "type": "String"
             }
         }
-    }
+    },
+    "contactInfoTitle": "Informace o kontaktu",
+    "@contactInfoTitle": {},
+    "lastCallInfoTitle": "Informace o posledním hovoru",
+    "@lastCallInfoTitle": {},
+    "seeWhatYouShareWith": "Podívejte se, co sdílíte s {name}",
+    "@seeWhatYouShareWith": {
+        "type": "String",
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "contactInfoMore": "více",
+    "@contactInfoMore": {},
+    "contactInfoLess": "méně",
+    "@contactInfoLess": {},
+    "recentsViewAll": "Zobrazit vše ({count})",
+    "@recentsViewAll": {
+        "type": "String",
+        "placeholders": {
+            "count": {
+                "type": "String"
+            }
+        }
+    },
+    "recentsShowLess": "Zobrazit méně",
+    "@recentsShowLess": {},
+    "noRecentsYet": "Zatím žádná nedávná aktivita",
+    "@noRecentsYet": {},
+    "callDurationMinSec": "{minutes} min, {seconds} s",
+    "@callDurationMinSec": {
+        "type": "String",
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            },
+            "seconds": {
+                "type": "int"
+            }
+        }
+    },
+    "removeContact": "Odebrat kontakt",
+    "@removeContact": {},
+    "removeContactConfirmation": "Odebrat tento kontakt? Pro opětovné propojení budete muset poslat novou žádost o spojení.",
+    "@removeContactConfirmation": {}
 }

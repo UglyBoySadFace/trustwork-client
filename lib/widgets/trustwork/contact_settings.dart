@@ -26,6 +26,15 @@ class ContactSettings extends StatelessWidget {
   /// Defaults to [isTrustworkUser] of [mxid].
   final bool? trustworkBadge;
 
+  /// Full variant only: actions left and right of the avatar (contact page:
+  /// Message bubble and Call button).
+  final Widget? leadingAction;
+  final Widget? trailingAction;
+
+  /// Full variant only: centred on the ID underline (the contact page's
+  /// more / less chip).
+  final Widget? underlineChip;
+
   const ContactSettings({
     required this.mxid,
     required this.name,
@@ -35,6 +44,9 @@ class ContactSettings extends StatelessWidget {
     this.client,
     this.onAvatarTap,
     this.trustworkBadge,
+    this.leadingAction,
+    this.trailingAction,
+    this.underlineChip,
     super.key,
   });
 
@@ -44,6 +56,9 @@ class ContactSettings extends StatelessWidget {
   /// Width of the ID + country block and its underline (Dark-6).
   static const double idBlockWidth = 281;
   static const double collapsedHeight = 62;
+
+  /// Height of [underlineChip]; it is centred on the ID underline.
+  static const double underlineChipHeight = 16;
 
   // TODO(design-B3): the country is a Czech placeholder until `GET /me`
   // returns it.
@@ -114,49 +129,74 @@ class ContactSettings extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 18),
-        Avatar(
-          key: const Key('ContactSettingsAvatar'),
-          mxContent: avatarUrl,
-          name: name,
-          client: client,
-          size: fullAvatarSize,
-          trustworkBadge: _badge,
-          onTap: onAvatarTap,
+        Row(
+          children: [
+            Expanded(child: Center(child: leadingAction)),
+            Avatar(
+              key: const Key('ContactSettingsAvatar'),
+              mxContent: avatarUrl,
+              name: name,
+              client: client,
+              size: fullAvatarSize,
+              trustworkBadge: _badge,
+              onTap: onAvatarTap,
+            ),
+            Expanded(child: Center(child: trailingAction)),
+          ],
         ),
         const SizedBox(height: 44),
-        Container(
-          width: idBlockWidth,
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: underlineColorFor(tokens)),
+        _withUnderlineChip(
+          Container(
+            width: idBlockWidth,
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: underlineColorFor(tokens)),
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  key: const Key('ContactSettingsCopyId'),
-                  onTap: () => copyId(context, mxid),
-                  child: Text(
-                    l10n.trustworkIdLabel(formatTrustworkId(mxid)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: tokens.nameList.copyWith(
-                      color: idColorFor(tokens),
-                      letterSpacing: 1.1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: const Key('ContactSettingsCopyId'),
+                    onTap: () => copyId(context, mxid),
+                    child: Text(
+                      l10n.trustworkIdLabel(formatTrustworkId(mxid)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tokens.nameList.copyWith(
+                        color: idColorFor(tokens),
+                        letterSpacing: 1.1,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              _country(tokens, l10n),
-            ],
+                const SizedBox(height: 2),
+                _country(tokens, l10n),
+              ],
+            ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _withUnderlineChip(Widget block) {
+    final chip = underlineChip;
+    if (chip == null) return block;
+    // The chip straddles the underline; the bottom padding keeps its lower
+    // half inside the hit-testable bounds.
+    return Stack(
+      alignment: Alignment.bottomCenter,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: underlineChipHeight / 2),
+          child: block,
+        ),
+        SizedBox(height: underlineChipHeight, child: chip),
       ],
     );
   }

@@ -138,9 +138,21 @@ class _CallsRowTile extends StatelessWidget {
         missedCount: row.missedCount,
         onCall: canCall ? () => startVoipCall(context, room) : null,
       ),
+      // Accepted contacts open Last call information (Dark-6); pending and
+      // other rooms keep opening the chat.
       onTap: () {
         viewModel.openRoom(room.id);
-        context.go('/rooms/${room.id}?from=calls');
+        if (chatContactStatus(room, contactsCache) ==
+            ChatContactStatus.verified) {
+          context.go(
+            Uri(
+              path: '/calls/${room.id}',
+              queryParameters: {'call': latest.callId},
+            ).toString(),
+          );
+        } else {
+          context.go('/rooms/${room.id}?from=calls');
+        }
       },
     );
   }

@@ -42,8 +42,12 @@ class ChatAppBarTitle extends StatelessWidget {
       hoverColor: Colors.transparent,
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
+      // Accepted contacts open their contact page; groups, pending requests
+      // and other DMs keep chat details.
       onTap: controller.isArchived
           ? null
+          : contactStatus == ChatContactStatus.verified
+          ? () => context.go('/rooms/${room.id}/contact')
           : () => FluffyThemes.isThreeColumnMode(context)
                 ? controller.toggleDisplayChatDetailsColumn()
                 : context.go('/rooms/${room.id}/details'),
