@@ -34,24 +34,11 @@ class SettingsChatView extends StatelessWidget {
                 subtitle: L10n.of(context).formattedMessagesDescription,
                 setting: AppSettings.renderHtml,
               ),
-              SettingsSwitchListTile.adaptive(
-                title: L10n.of(context).hideRedactedMessages,
-                subtitle: L10n.of(context).hideRedactedMessagesBody,
-                setting: AppSettings.hideRedactedEvents,
-              ),
-              SettingsSwitchListTile.adaptive(
-                title: L10n.of(context).hideInvalidOrUnknownMessageFormats,
-                setting: AppSettings.hideUnknownEvents,
-              ),
               if (PlatformInfos.isMobile)
                 SettingsSwitchListTile.adaptive(
                   title: L10n.of(context).autoplayImages,
                   setting: AppSettings.autoplayImages,
                 ),
-              SettingsSwitchListTile.adaptive(
-                title: L10n.of(context).sendOnEnter,
-                setting: AppSettings.sendOnEnter,
-              ),
               SettingsSwitchListTile.adaptive(
                 title: L10n.of(context).swipeRightToLeftToReply,
                 setting: AppSettings.swipeRightToLeftToReply,

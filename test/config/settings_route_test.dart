@@ -164,7 +164,7 @@ void main() {
     await tester.tap(find.text('calls-tab'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.dns_outlined));
+    await tester.tap(find.byIcon(Icons.forum_outlined));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(Settings), findsNothing);
