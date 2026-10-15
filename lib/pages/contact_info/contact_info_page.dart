@@ -69,6 +69,7 @@ class ContactInfoPage extends StatefulWidget {
 
   static const double headerTopPadding = 25;
   static const double horizontalInset = 24;
+
   /// Call button diameter (Dark-7: 55pt).
   static const double actionSize = 55;
 
@@ -301,7 +302,7 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
             ),
           ),
         ...switch (widget.mode) {
-          ContactInfoMode.contact => _recents(context, name, state),
+          ContactInfoMode.contact => _recents(context, mxid, name, state),
           ContactInfoMode.lastCall => _lastCall(context, room, name, state),
         },
       ],
@@ -310,6 +311,7 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
 
   List<Widget> _recents(
     BuildContext context,
+    String mxid,
     String name,
     ContactInfoState state,
   ) {
@@ -322,7 +324,14 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
         : recents.take(ContactInfoPage.collapsedRecents);
     return [
       const SizedBox(height: 32),
-      Center(child: _SeeWhatYouShareLink(name: name)),
+      Center(
+        child: _SeeWhatYouShareLink(
+          name: name,
+          location:
+              '/rooms/${widget.roomId}/contact/sharing/'
+              '${Uri.encodeComponent(mxid)}',
+        ),
+      ),
       const SizedBox(height: 51),
       Padding(
         padding: const EdgeInsets.symmetric(
@@ -519,12 +528,14 @@ class _SharedValueRow extends StatelessWidget {
   }
 }
 
-/// "See what you share with `name` >": per-contact sharing was dropped (B1),
-/// so it opens the global sharing defaults.
+/// "See what you share with `name` >": opens what you share with this
+/// contact (the individual sharing screen, `/me/sharing/:contactId`), nested
+/// under the contact page so back returns here.
 class _SeeWhatYouShareLink extends StatelessWidget {
   final String name;
+  final String location;
 
-  const _SeeWhatYouShareLink({required this.name});
+  const _SeeWhatYouShareLink({required this.name, required this.location});
 
   static const double minWidth = 284;
   static const double maxWidth = 345;
@@ -544,7 +555,7 @@ class _SeeWhatYouShareLink extends StatelessWidget {
       child: InkWell(
         key: const Key('ContactInfoSeeWhatYouShare'),
         borderRadius: radius,
-        onTap: () => unawaited(context.push('/settings/data-sharing')),
+        onTap: () => unawaited(context.push(location)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minWidth: minWidth,

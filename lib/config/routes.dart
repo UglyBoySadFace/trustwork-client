@@ -170,12 +170,11 @@ abstract class AppRoutes {
     GoRoute(
       path: '/onboarding/email-reactivate/verify',
       redirect: loggedInRedirect,
-      pageBuilder: (context, state) =>
-          defaultPageBuilder(
-            context,
-            state,
-            const ResumableStep(child: EmailReactivateVerifyPage()),
-          ),
+      pageBuilder: (context, state) => defaultPageBuilder(
+        context,
+        state,
+        const ResumableStep(child: EmailReactivateVerifyPage()),
+      ),
     ),
     GoRoute(
       path: '/onboarding/email-new',
@@ -186,12 +185,11 @@ abstract class AppRoutes {
     GoRoute(
       path: '/onboarding/email-new/verify',
       redirect: loggedInRedirect,
-      pageBuilder: (context, state) =>
-          defaultPageBuilder(
-            context,
-            state,
-            const ResumableStep(child: EmailNewVerifyPage()),
-          ),
+      pageBuilder: (context, state) => defaultPageBuilder(
+        context,
+        state,
+        const ResumableStep(child: EmailNewVerifyPage()),
+      ),
     ),
     GoRoute(
       path: '/onboarding/welcome',
@@ -591,6 +589,24 @@ abstract class AppRoutes {
                             ),
                           ),
                           redirect: loggedOutRedirect,
+                          routes: [
+                            // What you share with this contact; nested so
+                            // back returns to the contact page in the Chats
+                            // tab (same screen as /me/sharing/:contactId).
+                            GoRoute(
+                              path: 'sharing/:contactId',
+                              pageBuilder: (context, state) =>
+                                  defaultPageBuilder(
+                                    context,
+                                    state,
+                                    SettingsDataSharing(
+                                      contactId:
+                                          state.pathParameters['contactId'],
+                                    ),
+                                  ),
+                              redirect: loggedOutRedirect,
+                            ),
+                          ],
                         ),
                         GoRoute(
                           path: 'details',

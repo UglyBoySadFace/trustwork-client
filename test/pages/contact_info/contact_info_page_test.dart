@@ -130,7 +130,9 @@ void main() {
     await tearDownContactInfo(tester);
   });
 
-  testWidgets('See what you share opens the sharing defaults', (tester) async {
+  testWidgets('See what you share opens sharing for this contact', (
+    tester,
+  ) async {
     seedContactRooms(client);
     await pumpContactInfo(tester, client, mode: ContactInfoMode.contact);
     expect(
@@ -139,7 +141,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('ContactInfoSeeWhatYouShare')));
     await tester.pumpAndSettle();
-    expect(find.text('SharingDefaults'), findsOneWidget);
+    expect(find.text('Sharing $contactInfoPartner'), findsOneWidget);
     await tearDownContactInfo(tester);
   });
 

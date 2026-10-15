@@ -229,6 +229,14 @@ Future<void> pumpContactInfo(
                       GoRoute(
                         path: 'contact',
                         builder: (_, state) => page(state),
+                        routes: [
+                          GoRoute(
+                            path: 'sharing/:contactId',
+                            builder: (_, state) => Text(
+                              'Sharing ${state.pathParameters['contactId']}',
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -251,10 +259,6 @@ Future<void> pumpContactInfo(
             routes: [GoRoute(path: '/me', builder: (_, _) => const SizedBox())],
           ),
         ],
-      ),
-      GoRoute(
-        path: '/settings/data-sharing',
-        builder: (_, _) => const Text('SharingDefaults'),
       ),
     ],
   );
