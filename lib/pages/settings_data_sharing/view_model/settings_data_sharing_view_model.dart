@@ -42,17 +42,28 @@ class SettingsDataSharingViewModel
     final cached = contactId == null
         ? SharingPreferencesCache.read(_store)
         : IndividualSharingStore.effective(_store, contactId);
-    if (cached != null) _applyLoaded(cached);
+    if (cached != null) {
+      _applyLoaded(
+        cached,
+        isOverride:
+            contactId != null &&
+            IndividualSharingStore.read(_store, contactId) != null,
+      );
+    }
     await _refresh(initial: cached == null);
   }
 
   Future<void> retry() => _refresh(initial: true);
 
-  void _applyLoaded(Map<ShareableField, bool> flags) {
+  void _applyLoaded(
+    Map<ShareableField, bool> flags, {
+    bool isOverride = false,
+  }) {
     final (address, age) = SharingLevels.fromFlags(flags);
     value = value.copyWith(
       loading: false,
       values: flags,
+      isOverride: isOverride,
       address: _touched ? null : address,
       age: _touched ? null : age,
       clearLoadError: true,
@@ -98,11 +109,11 @@ class SettingsDataSharingViewModel
   Future<void> _refresh({required bool initial}) async {
     try {
       final contactId = this.contactId;
-      final next = contactId == null
-          ? await SharingPreferencesCache.refresh(_store)
-          : (await IndividualSharingStore.refresh(_store, contactId)).$1;
+      final (next, isOverride) = contactId == null
+          ? (await SharingPreferencesCache.refresh(_store), false)
+          : await IndividualSharingStore.refresh(_store, contactId);
       if (_disposed) return;
-      _applyLoaded(next);
+      _applyLoaded(next, isOverride: isOverride);
     } on DioException catch (e) {
       if (_disposed) return;
       if (initial) {
@@ -149,6 +160,7 @@ class SettingsDataSharingViewModel
         );
         if (_disposed) return;
         _applySaved(next, address, age);
+        value = value.copyWith(isOverride: true);
         return;
       }
       final response = await TrustworkApiService.instance.authedRequest(
@@ -176,6 +188,36 @@ class SettingsDataSharingViewModel
       value = value.copyWith(
         saving: false,
         saveError: 'Couldn\'t save changes. Please try again.',
+      );
+    }
+  }
+
+  /// Individual mode: drops the contact's own levels so they get the global
+  /// defaults again. Errors land in [SettingsDataSharingState.saveError].
+  Future<void> resetToGeneral() async {
+    final contactId = this.contactId;
+    if (_disposed || contactId == null || value.saving) return;
+    value = value.copyWith(saving: true, clearSaveError: true);
+    try {
+      await IndividualSharingStore.reset(_store, contactId);
+      final defaults =
+          SharingPreferencesCache.read(_store) ??
+          await SharingPreferencesCache.refresh(_store);
+      if (_disposed) return;
+      _touched = false;
+      _applyLoaded(defaults);
+      value = value.copyWith(saving: false);
+    } on DioException catch (e) {
+      if (_disposed) return;
+      value = value.copyWith(
+        saving: false,
+        saveError: TrustworkApiService.friendlyError(e),
+      );
+    } catch (_) {
+      if (_disposed) return;
+      value = value.copyWith(
+        saving: false,
+        saveError: 'Couldn\'t reset. Please try again.',
       );
     }
   }

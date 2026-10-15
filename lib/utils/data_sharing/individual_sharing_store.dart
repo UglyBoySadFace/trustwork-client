@@ -103,4 +103,16 @@ class IndividualSharingStore {
     await write(store, contactId, map);
     return map;
   }
+
+  /// Drops [contactId]'s override so they get the global defaults again.
+  static Future<void> reset(SharedPreferences store, String contactId) async {
+    await TrustworkApiService.instance.authedRequest(
+      (token) => TrustworkApiService.instance.sharing
+          .deleteContactSharingPreferencesMeSharingPreferencesContactsMatrixUserIdDelete(
+            matrixUserId: contactId,
+            headers: <String, String>{'Authorization': 'Bearer $token'},
+          ),
+    );
+    await remove(store, contactId);
+  }
 }

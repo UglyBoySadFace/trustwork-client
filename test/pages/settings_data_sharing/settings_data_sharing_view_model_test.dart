@@ -257,6 +257,7 @@ void main() {
       Map<String, dynamic>? override;
       final contactPuts = <Map<String, dynamic>>[];
       var globalPuts = 0;
+      var deletes = 0;
       Map<String, dynamic> contactBody() => {
         'contact_matrix_id': '@bob:s',
         'is_override': override != null,
@@ -268,6 +269,11 @@ void main() {
         if (!options.path.contains('/contacts/')) {
           if (options.method == 'PUT') globalPuts++;
           return jsonBody(200, global);
+        }
+        if (options.method == 'DELETE') {
+          deletes++;
+          override = null;
+          return jsonBody(204, <String, dynamic>{});
         }
         if (options.method == 'PUT') {
           final body = decodeRequestBody(options.data);
@@ -283,6 +289,7 @@ void main() {
       await _until(() => !vm.value.loading);
       expect(vm.value.age, AgeLevel.isAdult);
       expect(vm.value.dirty, isFalse);
+      expect(vm.value.isOverride, isFalse);
 
       vm.setAgeLevel(AgeLevel.fullAge);
       await vm.save();
@@ -296,6 +303,20 @@ void main() {
         isTrue,
       );
       expect(IndividualSharingStore.read(prefs, '@carol:s'), isNull);
+      expect(vm.value.isOverride, isTrue);
+
+      await vm.resetToGeneral();
+      expect(deletes, 1);
+      expect(vm.value.saveError, isNull);
+      expect(vm.value.isOverride, isFalse);
+      expect(vm.value.age, AgeLevel.isAdult);
+      expect(vm.value.dirty, isFalse);
+      expect(IndividualSharingStore.read(prefs, '@bob:s'), isNull);
+
+      // Override again, then reset on the server (e.g. from another device).
+      vm.setAgeLevel(AgeLevel.fullAge);
+      await vm.save();
+      expect(vm.value.isOverride, isTrue);
 
       // Reset on the server (e.g. from another device): the cached override
       // shows first, then the refresh drops it back to the defaults.

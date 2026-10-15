@@ -264,6 +264,19 @@ class _SettingsDataSharingViewState extends State<SettingsDataSharingView> {
             ),
           ),
         ),
+        if (widget.contactName != null && state.isOverride) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton(
+              key: const Key('SharingIndividualReset'),
+              onPressed: busy ? null : vm.resetToGeneral,
+              child: Text(
+                l10n.useGeneralSharingSettings,
+                style: tokens.nameList.copyWith(color: tokens.infoIconBlue),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 32),
       ],
     );

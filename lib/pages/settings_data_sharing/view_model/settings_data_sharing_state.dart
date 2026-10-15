@@ -14,6 +14,10 @@ class SettingsDataSharingState {
   final AddressLevel address;
   final AgeLevel age;
 
+  /// Individual mode: the contact has their own levels rather than the
+  /// global defaults.
+  final bool isOverride;
+
   const SettingsDataSharingState({
     this.loading = true,
     this.saving = false,
@@ -22,6 +26,7 @@ class SettingsDataSharingState {
     this.values = const {},
     this.address = AddressLevel.country,
     this.age = AgeLevel.none,
+    this.isOverride = false,
   });
 
   /// The draft differs from [values], or [values] hold legacy flags that a
@@ -41,6 +46,7 @@ class SettingsDataSharingState {
     Map<ShareableField, bool>? values,
     AddressLevel? address,
     AgeLevel? age,
+    bool? isOverride,
     bool clearLoadError = false,
     bool clearSaveError = false,
   }) => SettingsDataSharingState(
@@ -51,5 +57,6 @@ class SettingsDataSharingState {
     values: values ?? this.values,
     address: address ?? this.address,
     age: age ?? this.age,
+    isOverride: isOverride ?? this.isOverride,
   );
 }

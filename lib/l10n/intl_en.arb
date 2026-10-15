@@ -4276,5 +4276,9 @@
         "type": "int"
       }
     }
+  },
+  "useGeneralSharingSettings": "Use general settings instead",
+  "@useGeneralSharingSettings": {
+    "description": "Individual sharing screen: drops the contact's own levels so they get the general defaults"
   }
 }
