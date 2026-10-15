@@ -507,12 +507,7 @@ class TrustworkApiService {
     final accessToken = await getAccessToken();
     if (accessToken != null) {
       try {
-        await _dio.post<void>(
-          '/auth/logout',
-          options: Options(
-            headers: <String, String>{'Authorization': 'Bearer $accessToken'},
-          ),
-        );
+        await token.logoutAuthLogoutPost(headers: _authHeader(accessToken));
       } catch (e) {
         debugPrint('[TW-API] Logout request failed: $e');
       }

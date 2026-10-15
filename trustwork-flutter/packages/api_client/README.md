@@ -113,6 +113,7 @@ Class | Method | HTTP request | Description
 [*SharingApi*](doc/SharingApi.md) | [**updateSharingPreferencesMeSharingPreferencesPut**](doc/SharingApi.md#updatesharingpreferencesmesharingpreferencesput) | **PUT** /me/sharing-preferences | Update Sharing Preferences
 [*TokenApi*](doc/TokenApi.md) | [**getMatrixPasswordMeMatrixPasswordGet**](doc/TokenApi.md#getmatrixpasswordmematrixpasswordget) | **GET** /me/matrix-password | Get Matrix Password
 [*TokenApi*](doc/TokenApi.md) | [**getMeMeGet**](doc/TokenApi.md#getmemeget) | **GET** /me | Get Me
+[*TokenApi*](doc/TokenApi.md) | [**logoutAuthLogoutPost**](doc/TokenApi.md#logoutauthlogoutpost) | **POST** /auth/logout | Logout
 [*TokenApi*](doc/TokenApi.md) | [**refreshTokenAuthRefreshPost**](doc/TokenApi.md#refreshtokenauthrefreshpost) | **POST** /auth/refresh | Refresh Token
 
 
