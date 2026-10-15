@@ -104,8 +104,12 @@ Class | Method | HTTP request | Description
 [*HealthApi*](doc/HealthApi.md) | [**healthCheckHealthGet**](doc/HealthApi.md#healthcheckhealthget) | **GET** /health | Health Check
 [*PhoneAuthApi*](doc/PhoneAuthApi.md) | [**phoneCheckAuthPhoneCheckGet**](doc/PhoneAuthApi.md#phonecheckauthphonecheckget) | **GET** /auth/phone/check | Phone Check
 [*SharingApi*](doc/SharingApi.md) | [**approveDataRequestDataSharingApprovePost**](doc/SharingApi.md#approvedatarequestdatasharingapprovepost) | **POST** /data-sharing/approve | Approve Data Request
+[*SharingApi*](doc/SharingApi.md) | [**deleteContactSharingPreferencesMeSharingPreferencesContactsMatrixUserIdDelete**](doc/SharingApi.md#deletecontactsharingpreferencesmesharingpreferencescontactsmatrixuseriddelete) | **DELETE** /me/sharing-preferences/contacts/{matrix_user_id} | Delete Contact Sharing Preferences
 [*SharingApi*](doc/SharingApi.md) | [**fetchSharedDataDataSharingFetchGet**](doc/SharingApi.md#fetchshareddatadatasharingfetchget) | **GET** /data-sharing/fetch | Fetch Shared Data
+[*SharingApi*](doc/SharingApi.md) | [**getContactSharingPreferencesMeSharingPreferencesContactsMatrixUserIdGet**](doc/SharingApi.md#getcontactsharingpreferencesmesharingpreferencescontactsmatrixuseridget) | **GET** /me/sharing-preferences/contacts/{matrix_user_id} | Get Contact Sharing Preferences
 [*SharingApi*](doc/SharingApi.md) | [**getSharingPreferencesMeSharingPreferencesGet**](doc/SharingApi.md#getsharingpreferencesmesharingpreferencesget) | **GET** /me/sharing-preferences | Get Sharing Preferences
+[*SharingApi*](doc/SharingApi.md) | [**listContactSharingPreferencesMeSharingPreferencesContactsGet**](doc/SharingApi.md#listcontactsharingpreferencesmesharingpreferencescontactsget) | **GET** /me/sharing-preferences/contacts | List Contact Sharing Preferences
+[*SharingApi*](doc/SharingApi.md) | [**updateContactSharingPreferencesMeSharingPreferencesContactsMatrixUserIdPut**](doc/SharingApi.md#updatecontactsharingpreferencesmesharingpreferencescontactsmatrixuseridput) | **PUT** /me/sharing-preferences/contacts/{matrix_user_id} | Update Contact Sharing Preferences
 [*SharingApi*](doc/SharingApi.md) | [**updateSharingPreferencesMeSharingPreferencesPut**](doc/SharingApi.md#updatesharingpreferencesmesharingpreferencesput) | **PUT** /me/sharing-preferences | Update Sharing Preferences
 [*TokenApi*](doc/TokenApi.md) | [**getMatrixPasswordMeMatrixPasswordGet**](doc/TokenApi.md#getmatrixpasswordmematrixpasswordget) | **GET** /me/matrix-password | Get Matrix Password
 [*TokenApi*](doc/TokenApi.md) | [**getMeMeGet**](doc/TokenApi.md#getmemeget) | **GET** /me | Get Me
@@ -118,6 +122,7 @@ Class | Method | HTTP request | Description
  - [BlockedContactRequest](doc/BlockedContactRequest.md)
  - [ContactProfile](doc/ContactProfile.md)
  - [ContactRequestCreate](doc/ContactRequestCreate.md)
+ - [ContactSharingPreferences](doc/ContactSharingPreferences.md)
  - [ContactSummary](doc/ContactSummary.md)
  - [ContactsScanRequest](doc/ContactsScanRequest.md)
  - [ContactsScanResponse](doc/ContactsScanResponse.md)

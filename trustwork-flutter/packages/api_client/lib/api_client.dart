@@ -23,6 +23,7 @@ export 'package:api_client/src/model/auth_response.dart';
 export 'package:api_client/src/model/blocked_contact_request.dart';
 export 'package:api_client/src/model/contact_profile.dart';
 export 'package:api_client/src/model/contact_request_create.dart';
+export 'package:api_client/src/model/contact_sharing_preferences.dart';
 export 'package:api_client/src/model/contact_summary.dart';
 export 'package:api_client/src/model/contacts_scan_request.dart';
 export 'package:api_client/src/model/contacts_scan_response.dart';

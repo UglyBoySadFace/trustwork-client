@@ -18,6 +18,7 @@ import 'package:api_client/src/model/auth_response.dart';
 import 'package:api_client/src/model/blocked_contact_request.dart';
 import 'package:api_client/src/model/contact_profile.dart';
 import 'package:api_client/src/model/contact_request_create.dart';
+import 'package:api_client/src/model/contact_sharing_preferences.dart';
 import 'package:api_client/src/model/contact_summary.dart';
 import 'package:api_client/src/model/contacts_scan_request.dart';
 import 'package:api_client/src/model/contacts_scan_response.dart';
@@ -58,6 +59,7 @@ part 'serializers.g.dart';
   BlockedContactRequest,
   ContactProfile,
   ContactRequestCreate,
+  ContactSharingPreferences,
   ContactSummary,
   ContactsScanRequest,
   ContactsScanResponse,
@@ -92,6 +94,10 @@ part 'serializers.g.dart';
   ValidationError,
 ])
 Serializers serializers = (_$serializers.toBuilder()
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(ContactSharingPreferences)]),
+        () => ListBuilder<ContactSharingPreferences>(),
+      )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(IncomingContactRequest)]),
         () => ListBuilder<IncomingContactRequest>(),

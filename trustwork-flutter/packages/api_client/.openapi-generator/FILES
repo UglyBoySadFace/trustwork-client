@@ -6,6 +6,7 @@ doc/AuthResponse.md
 doc/BlockedContactRequest.md
 doc/ContactProfile.md
 doc/ContactRequestCreate.md
+doc/ContactSharingPreferences.md
 doc/ContactSummary.md
 doc/ContactsApi.md
 doc/ContactsScanRequest.md
@@ -66,6 +67,7 @@ lib/src/model/auth_response.dart
 lib/src/model/blocked_contact_request.dart
 lib/src/model/contact_profile.dart
 lib/src/model/contact_request_create.dart
+lib/src/model/contact_sharing_preferences.dart
 lib/src/model/contact_summary.dart
 lib/src/model/contacts_scan_request.dart
 lib/src/model/contacts_scan_response.dart
@@ -101,5 +103,4 @@ lib/src/model/user_profile.dart
 lib/src/model/validation_error.dart
 lib/src/serializers.dart
 pubspec.yaml
-test/group_admin_transfer_test.dart
-test/group_update_test.dart
+test/contact_sharing_preferences_test.dart
