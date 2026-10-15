@@ -4280,5 +4280,9 @@
   "useGeneralSharingSettings": "Use general settings instead",
   "@useGeneralSharingSettings": {
     "description": "Individual sharing screen: drops the contact's own levels so they get the general defaults"
-  }
+  },
+  "signedInOnAnotherDeviceTitle": "Signed in on another phone",
+  "signedInOnAnotherDeviceMessage": "Your Trustwork account was signed in on another phone, so this one was signed out and its local data was removed. Trustwork works on one phone at a time.",
+  "@signedInOnAnotherDeviceTitle": {},
+  "@signedInOnAnotherDeviceMessage": {}
 }

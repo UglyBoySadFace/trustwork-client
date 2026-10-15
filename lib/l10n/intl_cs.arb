@@ -3769,5 +3769,7 @@
             }
         }
     },
-    "useGeneralSharingSettings": "Použít místo toho obecná nastavení"
+    "useGeneralSharingSettings": "Použít místo toho obecná nastavení",
+    "signedInOnAnotherDeviceTitle": "Přihlášeno na jiném telefonu",
+    "signedInOnAnotherDeviceMessage": "Váš účet Trustwork byl přihlášen na jiném telefonu, proto jsme vás na tomto odhlásili a smazali jeho místní data. Trustwork funguje vždy jen na jednom telefonu."
 }

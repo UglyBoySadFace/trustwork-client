@@ -206,6 +206,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
   /// be absent when the homeserver rejects profile writes.
   String? trustworkDisplayName;
   StreamSubscription<void>? _twAuthExpiredSub;
+  StreamSubscription<void>? _twSessionReplacedSub;
   StreamSubscription<Uri>? _verifyLinkSub;
   DataSharingService? get dataSharingService =>
       dataSharingServices[client.clientName];
@@ -293,12 +294,36 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
       }
       // Navigation is handled by onLoginStateChanged → '/'.
     });
+    _twSessionReplacedSub = TrustworkApiService.instance.onSessionReplaced
+        .listen((_) => _showSessionReplacedDialog());
     unawaited(
       TrustworkApiService.instance.checkAuthOnStartup(
         requireAuth: AppSettings.hasSeenOnboarding.value,
       ),
     );
     _wireVerifyDeepLinks();
+  }
+
+  bool _sessionReplacedDialogShown = false;
+
+  Future<void> _showSessionReplacedDialog() async {
+    if (_sessionReplacedDialogShown) return;
+    _sessionReplacedDialogShown = true;
+    // Let the logout redirect to '/' settle first so the dialog sits on top.
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final ctx =
+        FluffyChatApp.router.routerDelegate.navigatorKey.currentContext;
+    if (ctx == null || !ctx.mounted) {
+      _sessionReplacedDialogShown = false;
+      return;
+    }
+    await showOkAlertDialog(
+      context: ctx,
+      title: L10n.of(ctx).signedInOnAnotherDeviceTitle,
+      message: L10n.of(ctx).signedInOnAnotherDeviceMessage,
+      okLabel: L10n.of(ctx).ok,
+    );
+    _sessionReplacedDialogShown = false;
   }
 
   void _registerSubs(String name) {
@@ -354,6 +379,10 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
         widget.clients.remove(c);
         ClientManager.removeClientNameFromStore(c.clientName, store);
         InitWithRestoreExtension.deleteSessionBackup(name);
+        // One device per user: if another phone signed in, the middleware
+        // deleted this Matrix device and the SDK already wiped local data.
+        // Find out whether that's why, and drop the Trustwork tokens too.
+        unawaited(TrustworkApiService.instance.handleMatrixLoggedOut());
       }
       if (loggedInWithMultipleClients && state != LoginState.loggedIn) {
         ScaffoldMessenger.of(
@@ -735,6 +764,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _twAuthExpiredSub?.cancel();
+    _twSessionReplacedSub?.cancel();
     _verifyLinkSub?.cancel();
 
     onRoomKeyRequestSub.values.map((s) => s.cancel());

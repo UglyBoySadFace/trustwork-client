@@ -26,6 +26,16 @@ class TrustworkApiService {
   /// Tokens are cleared before the event is emitted.
   Stream<void> get onAuthExpired => _authExpiredController.stream;
 
+  /// 401 detail the middleware sends once this phone's session was ended by a
+  /// login on another phone (Trustwork allows one device per user).
+  static const sessionReplacedDetail = 'session_replaced';
+
+  final _sessionReplacedController = StreamController<void>.broadcast();
+
+  /// Fires when the user signed in on another phone. Always followed by (or
+  /// alongside) [onAuthExpired]; listeners use it to explain *why*.
+  Stream<void> get onSessionReplaced => _sessionReplacedController.stream;
+
   final _dio = Dio(
     BaseOptions(
       baseUrl: AppConfig.trustworkApiBaseUrl,
@@ -474,6 +484,9 @@ class TrustworkApiService {
       );
       if (e.response?.statusCode == 401) {
         await clearTokens();
+        if (_errorDetail(e) == sessionReplacedDetail) {
+          _sessionReplacedController.add(null);
+        }
         _authExpiredController.add(null);
       }
       return null;
@@ -481,6 +494,41 @@ class TrustworkApiService {
       debugPrint('[TW-API] Refresh failed: $e');
       return null;
     }
+  }
+
+  static String? _errorDetail(DioException e) {
+    final data = e.response?.data;
+    return data is Map ? data['detail'] as String? : null;
+  }
+
+  /// Ends this phone's Trustwork session on the server (best-effort) and
+  /// clears the stored tokens. Call before logging out of Matrix.
+  Future<void> logout() async {
+    final accessToken = await getAccessToken();
+    if (accessToken != null) {
+      try {
+        await _dio.post<void>(
+          '/auth/logout',
+          options: Options(
+            headers: <String, String>{'Authorization': 'Bearer $accessToken'},
+          ),
+        );
+      } catch (e) {
+        debugPrint('[TW-API] Logout request failed: $e');
+      }
+    }
+    await clearTokens();
+  }
+
+  /// Called when the Matrix client logged out without the user asking — most
+  /// likely because the user signed in on another phone and the middleware
+  /// deleted this device. Asks the middleware why: a `session_replaced`
+  /// refresh fires [onSessionReplaced]. Either way the Trustwork tokens are
+  /// gone afterwards, since they are useless without the Matrix session.
+  Future<void> handleMatrixLoggedOut() async {
+    if (await getRefreshToken() == null) return;
+    final refreshed = await _refreshAccessToken();
+    if (refreshed != null) await logout();
   }
 
   AuthApi get auth => _apiClient.getAuthApi();

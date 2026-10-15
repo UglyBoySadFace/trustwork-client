@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
@@ -57,7 +58,10 @@ class SettingsAccountController extends State<SettingsAccount> {
     if (!resp.isError) {
       await showFutureLoadingDialog(
         context: context,
-        future: () => Matrix.of(context).client.logout(),
+        future: () async {
+          await TrustworkApiService.instance.logout();
+          await Matrix.of(context).client.logout();
+        },
       );
     }
   }
