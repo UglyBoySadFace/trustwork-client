@@ -45,6 +45,14 @@ extension PushRuleExtension on PushRule {
         return l10n.notificationRuleServerAcl;
       case '.im.vector.jitsi':
         return l10n.notificationRuleJitsi;
+      case 'com.trustwork.contact_request':
+        return l10n.notificationRuleContactRequest;
+      case 'com.trustwork.data_request':
+        return l10n.notificationRuleDataRequest;
+      case 'com.trustwork.group_invite':
+        return l10n.notificationRuleGroupInvite;
+      case 'com.trustwork.suggestion_created':
+        return l10n.notificationRuleSuggestionCreated;
       default:
         return ruleId.split('.').last.replaceAll('_', ' ').capitalize();
     }
@@ -92,6 +100,14 @@ extension PushRuleExtension on PushRule {
         return l10n.notificationRuleServerAclDescription;
       case '.im.vector.jitsi':
         return l10n.notificationRuleJitsiDescription;
+      case 'com.trustwork.contact_request':
+        return l10n.notificationRuleContactRequestDescription;
+      case 'com.trustwork.data_request':
+        return l10n.notificationRuleDataRequestDescription;
+      case 'com.trustwork.group_invite':
+        return l10n.notificationRuleGroupInviteDescription;
+      case 'com.trustwork.suggestion_created':
+        return l10n.notificationRuleSuggestionCreatedDescription;
       default:
         return l10n.unknownPushRule(ruleId);
     }

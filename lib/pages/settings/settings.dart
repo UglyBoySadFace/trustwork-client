@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'package:go_router/go_router.dart';
 import 'package:matrix/encryption.dart';
 import 'package:matrix/matrix.dart';
 
@@ -98,20 +97,6 @@ class SettingsController extends State<Settings> {
   }
 
   bool? cryptoIdentityConnected;
-
-  void firstRunBootstrapAction([_]) async {
-    if (cryptoIdentityConnected == true) {
-      showOkAlertDialog(
-        context: context,
-        title: L10n.of(context).chatBackup,
-        message: L10n.of(context).onlineKeyBackupEnabled,
-        okLabel: L10n.of(context).close,
-      );
-      return;
-    }
-    await context.push('/backup');
-    checkBootstrap();
-  }
 
   @override
   Widget build(BuildContext context) {

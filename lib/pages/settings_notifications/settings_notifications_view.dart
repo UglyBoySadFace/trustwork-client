@@ -10,6 +10,39 @@ import '../../utils/localized_exception_extension.dart';
 import '../../widgets/matrix.dart';
 import 'settings_notifications.dart';
 
+/// "Mute all" plus the rules for calls and messages: shown first, under
+/// their own heading, wherever the server lists them.
+const _mainRuleIds = [
+  '.m.rule.master',
+  '.m.rule.call',
+  '.m.rule.encrypted_room_one_to_one',
+  '.m.rule.room_one_to_one',
+  '.m.rule.message',
+];
+
+/// Server default rules that mean nothing to a Trustwork user. They stay
+/// active on the server, they're just not offered as a toggle.
+const _hiddenRuleIds = {
+  '.m.rule.suppress_notices',
+  '.m.rule.invite_for_me',
+  '.m.rule.member_event',
+  '.m.rule.is_room_mention',
+  '.m.rule.roomnotif',
+  '.m.rule.tombstone',
+  '.m.rule.room_server_acl',
+  '.m.rule.room.server_acl',
+  '.m.rule.suppress_edits',
+  '.m.rule.encrypted',
+  '.im.vector.jitsi',
+};
+
+PushRuleKind _kindOf(PushRuleSet pushRules, PushRule rule) => [
+  (PushRuleKind.override, pushRules.override),
+  (PushRuleKind.content, pushRules.content),
+  (PushRuleKind.sender, pushRules.sender),
+  (PushRuleKind.underride, pushRules.underride),
+].firstWhere((entry) => entry.$2?.contains(rule) ?? false).$1;
+
 class SettingsNotificationsView extends StatelessWidget {
   final SettingsNotificationsController controller;
 
@@ -18,15 +51,30 @@ class SettingsNotificationsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pushRules = Matrix.of(context).client.globalPushRules;
+    final mainRules = [
+      for (final ruleId in _mainRuleIds)
+        ?[
+          ...?pushRules?.override,
+          ...?pushRules?.underride,
+        ].where((rule) => rule.ruleId == ruleId).firstOrNull,
+    ];
+    bool isListed(PushRule rule) =>
+        !_hiddenRuleIds.contains(rule.ruleId) &&
+        !_mainRuleIds.contains(rule.ruleId);
     final pushCategories = [
-      if (pushRules?.override?.isNotEmpty ?? false)
-        (rules: pushRules?.override ?? [], kind: PushRuleKind.override),
-      if (pushRules?.content?.isNotEmpty ?? false)
-        (rules: pushRules?.content ?? [], kind: PushRuleKind.content),
-      if (pushRules?.sender?.isNotEmpty ?? false)
-        (rules: pushRules?.sender ?? [], kind: PushRuleKind.sender),
-      if (pushRules?.underride?.isNotEmpty ?? false)
-        (rules: pushRules?.underride ?? [], kind: PushRuleKind.underride),
+      if (mainRules.isNotEmpty)
+        (title: L10n.of(context).mainNotificationSettings, rules: mainRules),
+      for (final (kind, rules) in [
+        (PushRuleKind.override, pushRules?.override),
+        (PushRuleKind.content, pushRules?.content),
+        (PushRuleKind.sender, pushRules?.sender),
+        (PushRuleKind.underride, pushRules?.underride),
+      ])
+        if (rules?.any(isListed) ?? false)
+          (
+            title: kind.localized(L10n.of(context)),
+            rules: rules!.where(isListed).toList(),
+          ),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -52,7 +100,7 @@ class SettingsNotificationsView extends StatelessWidget {
                     for (final category in pushCategories) ...[
                       ListTile(
                         title: Text(
-                          category.kind.localized(L10n.of(context)),
+                          category.title,
                           style: TextStyle(
                             color: theme.colorScheme.secondary,
                             fontWeight: FontWeight.bold,
@@ -62,34 +110,8 @@ class SettingsNotificationsView extends StatelessWidget {
                       for (final rule in category.rules)
                         ListTile(
                           title: Text(rule.getPushRuleName(L10n.of(context))),
-                          subtitle: Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: rule.getPushRuleDescription(
-                                    L10n.of(context),
-                                  ),
-                                ),
-                                const TextSpan(text: ' '),
-                                WidgetSpan(
-                                  child: InkWell(
-                                    onTap: () => controller.editPushRule(
-                                      rule,
-                                      category.kind,
-                                    ),
-                                    child: Text(
-                                      L10n.of(context).more,
-                                      style: TextStyle(
-                                        color: theme.colorScheme.primary,
-                                        decoration: TextDecoration.underline,
-                                        decorationColor:
-                                            theme.colorScheme.primary,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                          subtitle: Text(
+                            rule.getPushRuleDescription(L10n.of(context)),
                           ),
                           trailing: Switch.adaptive(
                             value: rule.enabled,
@@ -101,7 +123,7 @@ class SettingsNotificationsView extends StatelessWidget {
                                       ).client.allPushNotificationsMuted
                                 ? null
                                 : (_) => controller.togglePushRule(
-                                    category.kind,
+                                    _kindOf(pushRules, rule),
                                     rule,
                                   ),
                           ),

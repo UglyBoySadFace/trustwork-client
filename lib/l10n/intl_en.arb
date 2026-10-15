@@ -4167,5 +4167,23 @@
   "camera": "Camera",
   "@camera": {
     "description": "Attach tray pill that opens the take-photo / record-video choice"
-  }
+  },
+  "mainNotificationSettings": "Main notifications",
+  "@mainNotificationSettings": {},
+  "notificationRuleContactRequest": "Contact request",
+  "@notificationRuleContactRequest": {},
+  "notificationRuleContactRequestDescription": "Notifies the user when someone sends them a contact request.",
+  "@notificationRuleContactRequestDescription": {},
+  "notificationRuleDataRequest": "Data request",
+  "@notificationRuleDataRequest": {},
+  "notificationRuleDataRequestDescription": "Notifies the user when someone asks them to share their data.",
+  "@notificationRuleDataRequestDescription": {},
+  "notificationRuleGroupInvite": "Group invite",
+  "@notificationRuleGroupInvite": {},
+  "notificationRuleGroupInviteDescription": "Notifies the user when someone invites them to a group.",
+  "@notificationRuleGroupInviteDescription": {},
+  "notificationRuleSuggestionCreated": "New member suggestion",
+  "@notificationRuleSuggestionCreated": {},
+  "notificationRuleSuggestionCreatedDescription": "Notifies the user when someone suggests a new member for a group they manage.",
+  "@notificationRuleSuggestionCreatedDescription": {}
 }

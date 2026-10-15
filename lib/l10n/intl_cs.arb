@@ -2993,5 +2993,46 @@
         }
     },
     "commandHint_roomupgrade": "Aktualizovat místnost na danou verzi",
-    "subspace": "Podprostor"
+    "subspace": "Podprostor",
+    "contentNotificationSettings": "Oznámení podle obsahu",
+    "@contentNotificationSettings": {},
+    "notificationRuleEncryptedRoomOneToOne": "Šifrované soukromé chaty",
+    "@notificationRuleEncryptedRoomOneToOne": {},
+    "notificationRuleEncryptedRoomOneToOneDescription": "Pošle uživateli oznámení o zprávách v šifrovaných soukromých chatech.",
+    "@notificationRuleEncryptedRoomOneToOneDescription": {},
+    "notificationRuleRoomOneToOne": "Soukromé chaty",
+    "@notificationRuleRoomOneToOne": {},
+    "notificationRuleRoomOneToOneDescription": "Pošle uživateli oznámení o zprávách v soukromých chatech.",
+    "@notificationRuleRoomOneToOneDescription": {},
+    "notificationRuleMessage": "Zprávy",
+    "@notificationRuleMessage": {},
+    "notificationRuleMessageDescription": "Pošle uživateli oznámení o ostatních zprávách, například ve skupinách.",
+    "@notificationRuleMessageDescription": {},
+    "mainNotificationSettings": "Hlavní oznámení",
+    "@mainNotificationSettings": {},
+    "notificationRuleContactRequest": "Žádost o kontakt",
+    "@notificationRuleContactRequest": {},
+    "notificationRuleContactRequestDescription": "Pošle uživateli oznámení, když mu někdo pošle žádost o kontakt.",
+    "@notificationRuleContactRequestDescription": {},
+    "notificationRuleDataRequest": "Žádost o údaje",
+    "@notificationRuleDataRequest": {},
+    "notificationRuleDataRequestDescription": "Pošle uživateli oznámení, když ho někdo požádá o sdílení údajů.",
+    "@notificationRuleDataRequestDescription": {},
+    "notificationRuleGroupInvite": "Pozvánka do skupiny",
+    "@notificationRuleGroupInvite": {},
+    "notificationRuleGroupInviteDescription": "Pošle uživateli oznámení, když ho někdo pozve do skupiny.",
+    "@notificationRuleGroupInviteDescription": {},
+    "notificationRuleSuggestionCreated": "Návrh nového člena",
+    "@notificationRuleSuggestionCreated": {},
+    "notificationRuleSuggestionCreatedDescription": "Pošle uživateli oznámení, když někdo navrhne nového člena do skupiny, kterou spravuje.",
+    "@notificationRuleSuggestionCreatedDescription": {},
+    "unknownPushRule": "Neznámé pravidlo oznámení '{rule}'",
+    "@unknownPushRule": {
+        "type": "String",
+        "placeholders": {
+            "rule": {
+                "type": "String"
+            }
+        }
+    }
 }
