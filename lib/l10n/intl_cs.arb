@@ -1589,6 +1589,10 @@
         "type": "String",
         "placeholders": {}
     },
+    "sendAPicture": "Odeslat obrázek",
+    "startAPoll": "Spustit hlasování",
+    "sendAVideo": "Odeslat video",
+    "sendAFile": "Odeslat soubor",
     "sendImage": "Odeslat obrázek",
     "@sendImage": {
         "type": "String",

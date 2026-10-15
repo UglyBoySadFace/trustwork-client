@@ -8,27 +8,24 @@ import 'package:fluffychat/widgets/trustwork/basic_button.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import '../../widgets/trustwork/trustwork_test_app.dart';
 
+AttachTray _tray(List<String> calls, {bool showLocation = true}) => AttachTray(
+  open: true,
+  showLocation: showLocation,
+  onPicture: () => calls.add('picture'),
+  onLocation: () => calls.add('location'),
+  onPoll: () => calls.add('poll'),
+  onVideo: () => calls.add('video'),
+  onFile: () => calls.add('file'),
+);
+
 void main() {
   for (final brightness in componentBrightnesses) {
-    testWidgets('AttachTray: four outlined pills, each with its action '
+    testWidgets('AttachTray: five outlined pills, each with its action '
         '($brightness)', (tester) async {
       final calls = <String>[];
-      BuildContext? cameraAnchor;
       await pumpComponent(
         tester,
-        SizedBox(
-          width: 393,
-          child: AttachTray(
-            open: true,
-            onGallery: () => calls.add('gallery'),
-            onCamera: (anchor) {
-              cameraAnchor = anchor;
-              calls.add('camera');
-            },
-            onVoice: () => calls.add('voice'),
-            onDocument: () => calls.add('document'),
-          ),
-        ),
+        SizedBox(width: 393, child: _tray(calls)),
         brightness: brightness,
       );
 
@@ -39,30 +36,41 @@ void main() {
       });
       expect(pills.map((b) => (b.icon! as TwIcon).icon).toList(), [
         TwIcons.pictureDoubleLandscape,
-        TwIcons.camera,
-        TwIcons.microphone,
-        TwIcons.commonFileText,
+        TwIcons.locationPin,
+        TwIcons.pollBars,
+        TwIcons.videoCamera,
+        TwIcons.paperclip,
       ]);
-      // 66px pills 16px apart, centred, 16px under the composer.
-      final first = tester.getTopLeft(find.byType(BasicButton).first);
-      final last = tester.getTopRight(find.byType(BasicButton).last);
+      // Pills centred in equal slots, 16px under the composer.
+      const slot = AttachTray.maxSlotWidth;
+      final first = tester.getCenter(find.byType(BasicButton).first);
+      final last = tester.getCenter(find.byType(BasicButton).last);
       final tray = tester.getTopLeft(find.byType(AttachTray));
-      expect(first.dy - tray.dy, AttachTray.topPadding);
-      expect(last.dx - first.dx, 4 * BasicButton.outlinedWidth + 3 * 16);
-      expect(first.dx - tray.dx, (393 - (last.dx - first.dx)) / 2);
+      expect(
+        tester.getTopLeft(find.byType(BasicButton).first).dy - tray.dy,
+        AttachTray.topPadding,
+      );
+      expect(last.dx - first.dx, 4 * slot);
+      expect(first.dx - tray.dx, (393 - 5 * slot) / 2 + slot / 2);
 
       for (final pill in find.byType(BasicButton).evaluate().toList()) {
         await tester.tap(find.byWidget(pill.widget));
       }
-      expect(calls, ['gallery', 'camera', 'voice', 'document']);
+      expect(calls, ['picture', 'location', 'poll', 'video', 'file']);
       // Each pill has its label 6px under it, in the pill's colour.
-      for (final label in ['Gallery', 'Camera', 'Voice message', 'Send file']) {
+      for (final label in [
+        'Send a picture',
+        'Share location',
+        'Start a poll',
+        'Send a video',
+        'Send a file',
+      ]) {
         expect(find.text(label), findsOneWidget);
       }
-      final label = tester.widget<Text>(find.text('Gallery'));
+      final label = tester.widget<Text>(find.text('Send a picture'));
       final firstPill = find.byType(BasicButton).first;
       expect(
-        tester.getTopLeft(find.text('Gallery')).dy,
+        tester.getTopLeft(find.text('Send a picture')).dy,
         tester.getBottomLeft(firstPill).dy + AttachTray.labelGap,
       );
       expect(
@@ -72,32 +80,33 @@ void main() {
           brightness,
         ),
       );
-      // The camera menu is anchored on the pill.
-      expect(
-        cameraAnchor?.findAncestorWidgetOfExactType<AttachTray>(),
-        isNotNull,
-      );
+      expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('AttachTray without camera or voice', (tester) async {
-    await pumpComponent(
-      tester,
-      AttachTray(
-        open: true,
-        showCamera: false,
-        showVoice: false,
-        onGallery: () {},
-        onCamera: (_) {},
-        onVoice: () {},
-        onDocument: () {},
-      ),
+  testWidgets('AttachTray fits five pills on a 360dp phone', (tester) async {
+    await pumpComponent(tester, SizedBox(width: 344, child: _tray([])));
+    expect(find.byType(BasicButton), findsNWidgets(5));
+    expect(
+      tester.getTopRight(find.byType(BasicButton).last).dx -
+          tester.getTopLeft(find.byType(BasicButton).first).dx,
+      lessThanOrEqualTo(344),
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AttachTray without location', (tester) async {
+    await pumpComponent(tester, _tray([], showLocation: false));
     expect(
       tester
           .widgetList<BasicButton>(find.byType(BasicButton))
           .map((b) => (b.icon! as TwIcon).icon),
-      [TwIcons.pictureDoubleLandscape, TwIcons.commonFileText],
+      [
+        TwIcons.pictureDoubleLandscape,
+        TwIcons.pollBars,
+        TwIcons.videoCamera,
+        TwIcons.paperclip,
+      ],
     );
   });
 
@@ -106,10 +115,11 @@ void main() {
       tester,
       AttachTray(
         open: false,
-        onGallery: () {},
-        onCamera: (_) {},
-        onVoice: () {},
-        onDocument: () {},
+        onPicture: () {},
+        onLocation: () {},
+        onPoll: () {},
+        onVideo: () {},
+        onFile: () {},
       ),
     );
     expect(find.byType(BasicButton), findsNothing);

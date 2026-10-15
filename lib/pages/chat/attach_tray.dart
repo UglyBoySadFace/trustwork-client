@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'package:fluffychat/config/themes.dart';
@@ -8,42 +10,39 @@ import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'chat.dart';
 
 /// The inline attach tray under the composer (CHAT_verified-3, `insert_types`
-/// 405:2720): four outlined icon pills, gallery · camera · voice · document,
-/// 16px apart and centred, each with a two-line label under it. It replaces
-/// FluffyChat's "+" popup (gate L7).
+/// 405:2720): five outlined icon pills, picture · location · poll · video ·
+/// file, each with a two-line label under it. It replaces FluffyChat's "+"
+/// popup (gate L7). The camera and microphone stay in the composer row.
 ///
-/// The 2026-10-04 frame (456:2375) relabels the tray and adds location, poll
-/// and video. Only its labels are taken: the four pills stay.
+/// The pills sit centred in equal slots of at most [maxSlotWidth] (the
+/// frame's 70pt pitch, a little more on wide screens), so five fit a 360dp
+/// phone. Pills and labels are larger than the frame's, to match the
+/// WhatsApp-sized composer.
 ///
 /// Like `ChatEmojiPicker`, it animates its height between 0 and [height] and
 /// only builds its pills while [open].
 class AttachTray extends StatelessWidget {
   final bool open;
 
-  /// Camera and voice follow the composer's platform rules: no camera pill
-  /// where the composer has no camera icon, no voice pill where it can't
-  /// record.
-  final bool showCamera;
-  final bool showVoice;
+  /// The location pill shows where FluffyChat offered location sharing: on
+  /// mobile.
+  final bool showLocation;
 
-  final VoidCallback onGallery;
+  final VoidCallback onPicture;
+  final VoidCallback onLocation;
+  final VoidCallback onPoll;
+  final VoidCallback onVideo;
+  final VoidCallback onFile;
 
-  /// Gets the pill's context, to anchor the take-photo / record-video menu.
-  final ValueChanged<BuildContext> onCamera;
-  final VoidCallback onVoice;
-  final VoidCallback onDocument;
-
-  /// 405:2498: the pills sit 16px under the composer (`msg_field` ends at
-  /// y 751, `insert_types` starts at 767) and 17px above the home-indicator
-  /// inset (they end at y 801; 852 − 34 = 818).
   static const double topPadding = 16;
-  static const double bottomPadding = 17;
-  static const double spacing = 16;
+  static const double bottomPadding = 16;
+  static const double maxSlotWidth = 76;
 
-  /// 456:2375: the label sits 6px under its pill, two lines of
-  /// `Btn_names_TXT` (11.34px line height).
+  /// The label sits 6px under its pill, two lines of the tray label style.
   static const double labelGap = 6;
-  static const double labelHeight = 2 * 11.34;
+  static const double labelFontSize = 12;
+  static const double labelLineHeight = 15;
+  static const double labelHeight = 2 * labelLineHeight;
   static const double height =
       topPadding +
       BasicButton.outlinedHeight +
@@ -53,18 +52,25 @@ class AttachTray extends StatelessWidget {
 
   const AttachTray({
     required this.open,
-    required this.onGallery,
-    required this.onCamera,
-    required this.onVoice,
-    required this.onDocument,
-    this.showCamera = true,
-    this.showVoice = true,
+    required this.onPicture,
+    required this.onLocation,
+    required this.onPoll,
+    required this.onVideo,
+    required this.onFile,
+    this.showLocation = true,
     super.key,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    final pills = [
+      (l10n.sendAPicture, TwIcons.pictureDoubleLandscape, onPicture),
+      if (showLocation) (l10n.shareLocation, TwIcons.locationPin, onLocation),
+      (l10n.startAPoll, TwIcons.pollBars, onPoll),
+      (l10n.sendAVideo, TwIcons.videoCamera, onVideo),
+      (l10n.sendAFile, TwIcons.paperclip, onFile),
+    ];
     return AnimatedContainer(
       duration: FluffyThemes.animationDuration,
       curve: FluffyThemes.animationCurve,
@@ -81,52 +87,30 @@ class AttachTray extends StatelessWidget {
                   top: topPadding,
                   bottom: bottomPadding,
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: spacing,
-                  children: [
-                    _LabelledPill(
-                      label: l10n.gallery,
-                      pill: BasicButton(
-                        label: l10n.gallery,
-                        variant: BasicButtonVariant.outlinedIcon,
-                        icon: const TwIcon(TwIcons.pictureDoubleLandscape),
-                        onPressed: onGallery,
-                      ),
-                    ),
-                    if (showCamera)
-                      _LabelledPill(
-                        label: l10n.camera,
-                        pill: Builder(
-                          builder: (pillContext) => BasicButton(
-                            label: l10n.camera,
-                            variant: BasicButtonVariant.outlinedIcon,
-                            icon: const TwIcon(TwIcons.camera),
-                            onPressed: () => onCamera(pillContext),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final slotWidth = math.min(
+                      maxSlotWidth,
+                      constraints.maxWidth / pills.length,
+                    );
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final (label, icon, onPressed) in pills)
+                          _LabelledPill(
+                            width: slotWidth,
+                            label: label,
+                            pill: BasicButton(
+                              label: label,
+                              variant: BasicButtonVariant.outlinedIcon,
+                              icon: TwIcon(icon),
+                              onPressed: onPressed,
+                            ),
                           ),
-                        ),
-                      ),
-                    if (showVoice)
-                      _LabelledPill(
-                        label: l10n.voiceMessage,
-                        pill: BasicButton(
-                          label: l10n.voiceMessage,
-                          variant: BasicButtonVariant.outlinedIcon,
-                          icon: const TwIcon(TwIcons.microphone),
-                          onPressed: onVoice,
-                        ),
-                      ),
-                    _LabelledPill(
-                      label: l10n.sendFile,
-                      pill: BasicButton(
-                        label: l10n.sendFile,
-                        variant: BasicButtonVariant.outlinedIcon,
-                        icon: const TwIcon(TwIcons.commonFileText),
-                        onPressed: onDocument,
-                      ),
-                    ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
               ),
             )
@@ -138,16 +122,21 @@ class AttachTray extends StatelessWidget {
 /// A tray pill with its label under it, in the pill's own colour. The
 /// label is visual only: the pill already carries it for semantics.
 class _LabelledPill extends StatelessWidget {
+  final double width;
   final String label;
   final Widget pill;
 
-  const _LabelledPill({required this.label, required this.pill});
+  const _LabelledPill({
+    required this.width,
+    required this.label,
+    required this.pill,
+  });
 
   @override
   Widget build(BuildContext context) {
     final tokens = TrustworkTokens.of(context);
     return SizedBox(
-      width: BasicButton.outlinedWidth,
+      width: width,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         spacing: AttachTray.labelGap,
@@ -161,7 +150,11 @@ class _LabelledPill extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
+                // Fixed height: large system text would clip the second line.
+                textScaler: TextScaler.noScaling,
                 style: tokens.btnNamesTxt.copyWith(
+                  fontSize: AttachTray.labelFontSize,
+                  height: AttachTray.labelLineHeight / AttachTray.labelFontSize,
                   color: BasicButton.outlinedColorFor(
                     tokens,
                     Theme.of(context).brightness,

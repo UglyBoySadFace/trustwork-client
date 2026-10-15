@@ -9,9 +9,9 @@ enum BasicButtonVariant {
   /// 30% white, a leading icon and a label.
   filled,
 
-  /// Outlined, icon-only pill (the attach tray, 405:2690): 66×34, a 1px
-  /// outside `INFO_CALL` stroke under a 30% white layer, and an 18px icon in the
-  /// same colour. The label is only the tooltip and semantics label.
+  /// Outlined, icon-only pill (the attach tray, 405:2690): a 1px outside
+  /// `INFO_CALL` stroke under a 30% white layer and the icon in the same
+  /// colour, at [BasicButton.outlinedWidth] × [BasicButton.outlinedHeight]. The label is only the tooltip and semantics label.
   outlinedIcon,
 }
 
@@ -27,7 +27,7 @@ class BasicButton extends StatelessWidget {
 
   /// Leading icon; defaults to [TwIcons.questionCircle]. Pass
   /// [showIcon] false for a label-only pill. An icon without its own colour
-  /// or size takes the variant's (white 20px filled, blue 18px outlined).
+  /// or size takes the variant's (white 20px filled, blue 22px outlined).
   final Widget? icon;
   final bool showIcon;
   final VoidCallback? onPressed;
@@ -48,13 +48,15 @@ class BasicButton extends StatelessWidget {
   /// Figma `BASIC_Button` component padding.
   static const double defaultHorizontalPadding = 24;
 
-  /// Outlined icon-only pill: padding 24/8 around an 18px icon.
-  static const double outlinedHeight = 34;
-  static const double outlinedWidth = 66;
-  static const double outlinedIconSize = 18;
+  /// Outlined icon-only pill: a 22px icon in a 56×36 pill. Not the Figma
+  /// size (66×34 in the four-pill tray, ≈48×27 in the five-pill frame): the
+  /// tray is scaled up with the WhatsApp-sized composer above it.
+  static const double outlinedHeight = 36;
+  static const double outlinedWidth = 56;
+  static const double outlinedIconSize = 22;
   static const EdgeInsets outlinedPadding = EdgeInsets.symmetric(
-    horizontal: 24,
-    vertical: 8,
+    horizontal: (outlinedWidth - outlinedIconSize) / 2,
+    vertical: (outlinedHeight - outlinedIconSize) / 2,
   );
 
   /// Opacity of the white layer Figma stacks on the `INFO_CALL` stroke and
@@ -120,7 +122,7 @@ class BasicButton extends StatelessWidget {
         excludeFromSemantics: true,
         child: Material(
           type: MaterialType.transparency,
-          // Figma strokes this pill OUTSIDE its 66×34 box.
+          // Figma strokes this pill OUTSIDE its box.
           shape: shape.copyWith(
             side: BorderSide(
               color: color,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
@@ -7,6 +8,8 @@ import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/pages/chat/attach_tray.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat/chat_input_row.dart';
+import 'package:fluffychat/pages/chat/send_location_dialog.dart';
+import 'package:fluffychat/pages/chat/start_poll_bottom_sheet.dart';
 import 'package:fluffychat/widgets/trustwork/basic_button.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import '../../design_goldens/chat_verified_goldens.dart';
@@ -87,7 +90,13 @@ void main() {
     expect(controller.showEmojiPicker, isFalse);
     expect(controller.inputFocus.hasFocus, isFalse);
     expect(_plus(tester).color, tokens.accept);
-    expect(_pills(tester), ['Gallery', 'Camera', 'Voice message', 'Send file']);
+    expect(_pills(tester), [
+      'Send a picture',
+      'Share location',
+      'Start a poll',
+      'Send a video',
+      'Send a file',
+    ]);
     expect(tester.getSize(find.byType(AttachTray)).height, AttachTray.height);
 
     await _tapAndSettle(tester, find.byTooltip('Attach'));
@@ -132,9 +141,7 @@ void main() {
     await disposeChatPage(tester);
   });
 
-  testWidgets('camera icon and camera pill open the photo / video choice', (
-    tester,
-  ) async {
+  testWidgets('camera icon opens the photo / video choice', (tester) async {
     await pumpChatVerifiedPage(tester, client);
 
     await _tapAndSettle(tester, find.byTooltip('Camera'));
@@ -144,19 +151,49 @@ void main() {
     await settleChatPage(tester);
     expect(find.text('Take a photo'), findsNothing);
 
+    await disposeChatPage(tester);
+  });
+
+  testWidgets('poll pill closes the tray and opens the poll sheet', (
+    tester,
+  ) async {
+    await pumpChatVerifiedPage(tester, client);
+    final controller = _controller(tester);
+
     await _tapAndSettle(tester, find.byTooltip('Attach'));
-    await _tapAndSettle(
-      tester,
-      find.descendant(
-        of: find.byType(AttachTray),
-        matching: find.byTooltip('Camera'),
+    await _tapAndSettle(tester, find.byTooltip('Start a poll'));
+    expect(controller.showAttachTray, isFalse);
+    expect(find.byType(StartPollBottomSheet), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settleChatPage(tester);
+
+    await disposeChatPage(tester);
+  });
+
+  testWidgets('location pill closes the tray and opens the location dialog', (
+    tester,
+  ) async {
+    // No location services on the test host: the dialog says so.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('flutter.baseflow.com/geolocator'),
+      (call) async => false,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('flutter.baseflow.com/geolocator'),
+        null,
       ),
     );
-    expect(find.text('Take a photo'), findsOneWidget);
-    // Dismissing the menu leaves the tray open.
-    await tester.tapAt(const Offset(200, 400));
+    await pumpChatVerifiedPage(tester, client);
+    final controller = _controller(tester);
+
+    await _tapAndSettle(tester, find.byTooltip('Attach'));
+    await tester.tap(find.byTooltip('Share location'));
+    await tester.pump();
+    expect(controller.showAttachTray, isFalse);
+    expect(find.byType(SendLocationDialog), findsOneWidget);
+    await tester.binding.handlePopRoute();
     await settleChatPage(tester);
-    expect(_controller(tester).showAttachTray, isTrue);
 
     await disposeChatPage(tester);
   });
@@ -195,7 +232,7 @@ void main() {
     await disposeChatPage(tester);
   });
 
-  testWidgets('desktop: no camera or microphone; the tray has two pills', (
+  testWidgets('desktop: no camera, microphone or location pill', (
     tester,
   ) async {
     ChatInputRow.debugIsMobile = false;
@@ -206,7 +243,12 @@ void main() {
     expect(icons, isNot(contains(TwIcons.camera)));
     expect(icons, isNot(contains(TwIcons.microphone)));
     await _tapAndSettle(tester, find.byTooltip('Attach'));
-    expect(_pills(tester), ['Gallery', 'Send file']);
+    expect(_pills(tester), [
+      'Send a picture',
+      'Start a poll',
+      'Send a video',
+      'Send a file',
+    ]);
 
     await disposeChatPage(tester);
   });

@@ -20,7 +20,9 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat_view.dart';
 import 'package:fluffychat/pages/chat/event_info_dialog.dart';
+import 'package:fluffychat/pages/chat/start_poll_bottom_sheet.dart';
 import 'package:fluffychat/pages/chat_details/chat_details.dart';
+import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
@@ -142,10 +144,9 @@ class ChatController extends State<ChatPageWithRoom>
       return _cachedSuggestionEmojis!;
     }
     _cachedSuggestionLocale = locale;
-    final result = getDefaultEmojiLocale(locale).fold(
-      <Emoji>[],
-      (emojis, category) => emojis..addAll(category.emoji),
-    );
+    final result = getDefaultEmojiLocale(
+      locale,
+    ).fold(<Emoji>[], (emojis, category) => emojis..addAll(category.emoji));
     _cachedSuggestionEmojis = result;
     return result;
   }
@@ -992,8 +993,7 @@ class ChatController extends State<ChatPageWithRoom>
     }
   }
 
-  /// Location left the composer with the attach tray (gate L7); kept, gated,
-  /// for any future entry point. Received locations still render.
+  /// The attach tray's location pill (mobile only).
   void sendLocationAction() async {
     if (!canSendMessages) return;
     await showAdaptiveDialog(
@@ -1433,9 +1433,6 @@ class ChatController extends State<ChatPageWithRoom>
     room.client.getConfig();
 
     switch (choice) {
-      case AddPopupMenuActions.media:
-        sendFileAction(type: FileType.media);
-        return;
       case AddPopupMenuActions.image:
         sendFileAction(type: FileType.image);
         return;
@@ -1450,6 +1447,15 @@ class ChatController extends State<ChatPageWithRoom>
         return;
       case AddPopupMenuActions.videoCamera:
         openVideoCameraAction();
+        return;
+      case AddPopupMenuActions.poll:
+        showAdaptiveBottomSheet(
+          context: context,
+          builder: (context) => StartPollBottomSheet(room: room),
+        );
+        return;
+      case AddPopupMenuActions.location:
+        sendLocationAction();
         return;
     }
   }
@@ -1605,11 +1611,11 @@ class ChatController extends State<ChatPageWithRoom>
 }
 
 enum AddPopupMenuActions {
-  /// One photo + video picker (the attach tray's gallery pill).
-  media,
   image,
   video,
   file,
+  poll,
   photoCamera,
   videoCamera,
+  location,
 }

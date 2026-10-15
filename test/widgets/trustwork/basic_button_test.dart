@@ -173,7 +173,7 @@ void main() {
         (pill.shape! as StadiumBorder).side.strokeAlign,
         BorderSide.strokeAlignOutside,
       );
-      // 66×34 with an 18px icon in the same colour, and no visible label.
+      // The outlined size, the icon in the same colour, no visible label.
       expect(
         tester.getSize(find.byType(BasicButton)),
         const Size(BasicButton.outlinedWidth, BasicButton.outlinedHeight),

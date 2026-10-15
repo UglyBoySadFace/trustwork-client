@@ -1883,6 +1883,14 @@
     "type": "String",
     "placeholders": {}
   },
+  "sendAPicture": "Send a picture",
+  "@sendAPicture": {},
+  "startAPoll": "Start a poll",
+  "@startAPoll": {},
+  "sendAVideo": "Send a video",
+  "@sendAVideo": {},
+  "sendAFile": "Send a file",
+  "@sendAFile": {},
   "sendImage": "Send image",
   "@sendImage": {
     "type": "String",

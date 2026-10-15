@@ -9,17 +9,18 @@ import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'chat_verified_goldens.dart';
 
 /// CHAT_verified-3 (405:2498): "+" tapped. The keyboard is closed, "+" turns
-/// green and the tray of four outlined pills (gallery, camera, voice,
-/// document) opens under the composer, each with its label under it.
+/// green and the tray of five outlined pills (picture, location, poll,
+/// video, file) opens under the composer, each with its label under it.
 ///
 /// Expected differences from the design PNG:
 /// - "+" is `tokens.accept` (#009C0A), the design's raw #00B40C (plan 02
 ///   precedent).
-/// - an 18px emoji toggle inside the pill (kept; the design has none).
-/// - the pills start at x 40.5 (frame: 41); "+" at x 16 (frame: 17).
-/// - four pills, not the frame's five (no location or poll; video stays in
-///   the camera menu), labelled Gallery / Camera / Voice message / Send
-///   file. The pills keep their 66×34 size (frame: 46×26).
+/// - the composer is WhatsApp-sized (48dp field, 24dp icons, 48dp send /
+///   mic circle), not the frame's 27px pill and 18px icons, and has an emoji
+///   toggle inside the pill (kept; the design has none).
+/// - the pills are 56×36 with 22px icons and 12px labels (frame: ≈48×27,
+///   9px), centred in 76px slots (frame: 70). The hand-drawn location, poll,
+///   video and paperclip icons approximate the frame's.
 /// - no status bar; header and locale differences as in -2. The
 ///   reversed timeline hugs the composer, so the bubbles sit lower than in
 ///   the frame.
@@ -35,20 +36,23 @@ void main() {
           .widgetList<TwIcon>(find.byType(TwIcon))
           .firstWhere((w) => w.icon == TwIcons.add);
       expect(plus.color, tokens.accept);
-      expect(find.byType(BasicButton), findsNWidgets(4));
+      expect(find.byType(BasicButton), findsNWidgets(5));
       expect(tester.getSize(find.byType(AttachTray)).height, AttachTray.height);
-      // The labels push the composer up. The 2026-10-04 frame draws
-      // msg_field at y 680; ours sits ~6px higher because the pills keep
-      // their 34px height (the frame's are 26px).
-      const labels = AttachTray.labelGap + AttachTray.labelHeight;
-      expect(
-        tester.getTopLeft(find.byType(AttachTray)).dy,
-        moreOrLessEquals(751 - labels),
-      );
+      // The tray ends on the home-indicator inset (852 − 34) and pushes the
+      // composer up by its height.
+      final tray = tester.getTopLeft(find.byType(AttachTray));
+      expect(tray.dy, moreOrLessEquals(818 - AttachTray.height));
       final pill = tester.getTopLeft(find.byType(BasicButton).first);
-      expect(pill.dx, 40.5);
-      expect(pill.dy, moreOrLessEquals(767 - labels));
-      expect(find.text('Gallery'), findsOneWidget);
+      expect(pill.dy, moreOrLessEquals(tray.dy + AttachTray.topPadding));
+      for (final label in [
+        'Send a picture',
+        'Share location',
+        'Start a poll',
+        'Send a video',
+        'Send a file',
+      ]) {
+        expect(find.text(label), findsOneWidget);
+      }
     },
   );
 }

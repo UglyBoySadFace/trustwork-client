@@ -32,11 +32,14 @@ class ChatInputRow extends StatelessWidget {
   @visibleForTesting
   static bool? debugIsMobile;
 
-  /// The camera icon and camera pill show where the camera popup always
-  /// showed: on mobile.
+  /// The camera icon shows where the camera popup always showed: on mobile.
   static bool get showsCamera => debugIsMobile ?? PlatformInfos.isMobile;
 
-  /// The microphone and voice pill show where FluffyChat could record.
+  /// The tray's location pill shows where FluffyChat offered location
+  /// sharing: on mobile.
+  static bool get canShareLocation => debugIsMobile ?? PlatformInfos.isMobile;
+
+  /// The microphone shows where FluffyChat could record.
   static bool get canRecord =>
       debugIsMobile == true || PlatformInfos.platformCanRecord;
 
@@ -315,20 +318,16 @@ class _Composer extends StatelessWidget {
         ),
         AttachTray(
           open: controller.showAttachTray,
-          showCamera: ChatInputRow.showsCamera,
-          showVoice: ChatInputRow.canRecord,
-          onGallery: () =>
-              controller.onAttachTraySelected(AddPopupMenuActions.media),
-          onCamera: (pillContext) => showCameraChoiceMenu(
-            pillContext,
-            onSelected: controller.onAttachTraySelected,
-          ),
-          onVoice: () {
-            if (!controller.canSendMessages) return;
-            controller.hideAttachTray();
-            recordingViewModel.startRecording(controller.room);
-          },
-          onDocument: () =>
+          showLocation: ChatInputRow.canShareLocation,
+          onPicture: () =>
+              controller.onAttachTraySelected(AddPopupMenuActions.image),
+          onLocation: () =>
+              controller.onAttachTraySelected(AddPopupMenuActions.location),
+          onPoll: () =>
+              controller.onAttachTraySelected(AddPopupMenuActions.poll),
+          onVideo: () =>
+              controller.onAttachTraySelected(AddPopupMenuActions.video),
+          onFile: () =>
               controller.onAttachTraySelected(AddPopupMenuActions.file),
         ),
       ],

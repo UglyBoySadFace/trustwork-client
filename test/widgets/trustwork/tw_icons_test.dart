@@ -10,7 +10,8 @@ import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'trustwork_test_app.dart';
 
 /// Vectors exported from Figma keep their design size; the hand-authored
-/// icons are 24×24, except the 3dots, drawn 1:1 from Figma's `3dots`.
+/// icons are 24×24, except the 3dots, drawn 1:1 from Figma's `3dots`, and
+/// the hand-drawn tray icons, drawn at 18 to match the exported tray icons.
 const _exportedSizes = <TwIconData, Size>{
   TwIcons.dotsVertical: Size(5, 23),
   TwIcons.add: Size(18, 18),
@@ -18,6 +19,10 @@ const _exportedSizes = <TwIconData, Size>{
   TwIcons.microphone: Size(18, 18),
   TwIcons.pictureDoubleLandscape: Size(18, 18),
   TwIcons.commonFileText: Size(18, 18),
+  TwIcons.locationPin: Size(18, 18),
+  TwIcons.pollBars: Size(18, 18),
+  TwIcons.videoCamera: Size(18, 18),
+  TwIcons.paperclip: Size(18, 18),
   TwIcons.checkDouble: Size(6, 6),
   TwIcons.sendArrow: Size(23, 22),
   TwIcons.brushArrow: Size(12, 12),
@@ -27,7 +32,7 @@ const _exportedSizes = <TwIconData, Size>{
 void main() {
   test('every TwIcons asset exists and parses as SVG', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    expect(TwIcons.values, hasLength(34));
+    expect(TwIcons.values, hasLength(38));
     for (final icon in TwIcons.values) {
       final svg = await rootBundle.loadString(icon.assetPath);
       expect(svg, contains('<svg'), reason: icon.assetPath);

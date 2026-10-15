@@ -75,6 +75,14 @@ abstract final class TwIcons {
   /// Attach-tray document (18px), Figma 405:2737.
   static const commonFileText = TwIconData('assets/icons/common_file_text.svg');
 
+  /// Attach-tray location, poll, video and file pills (CHAT_verified-3,
+  /// 405:2498). Hand-authored 18px line icons in the style of the exported
+  /// tray icons: the snapshot has no vector export for them.
+  static const locationPin = TwIconData('assets/icons/location_pin.svg');
+  static const pollBars = TwIconData('assets/icons/poll_bars.svg');
+  static const videoCamera = TwIconData('assets/icons/video_camera.svg');
+  static const paperclip = TwIconData('assets/icons/paperclip.svg');
+
   /// Read ticks in outgoing bubbles, Figma 405:2514. 6×6 in the design and
   /// only drawn at 6–8px.
   static const checkDouble = TwIconData('assets/icons/check_double.svg');
@@ -123,6 +131,10 @@ abstract final class TwIcons {
     microphone,
     pictureDoubleLandscape,
     commonFileText,
+    locationPin,
+    pollBars,
+    videoCamera,
+    paperclip,
     checkDouble,
     sendArrow,
     brushArrow,
