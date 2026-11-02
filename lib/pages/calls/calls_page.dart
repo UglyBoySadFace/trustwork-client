@@ -16,6 +16,7 @@ import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/trustwork/contact_list_row.dart';
 import 'package:fluffychat/widgets/trustwork/contact_list_switch_call.dart';
 import 'package:fluffychat/widgets/trustwork/top_fade.dart';
+import 'package:fluffychat/widgets/trustwork/trustwork_fab.dart';
 import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import 'package:fluffychat/widgets/view_model_builder.dart';
 
@@ -37,6 +38,11 @@ class CallsPage extends StatelessWidget {
         appBar: UpperNavBar(
           variant: UpperNavBarVariant.logo,
           backgroundColor: TopFade.colorFor(tokens),
+        ),
+        floatingActionButton: TrustworkFab(
+          icon: Icons.add_call,
+          tooltip: L10n.of(context).newCall,
+          onPressed: () => context.go('/calls/new'),
         ),
         body: ViewModelBuilder<CallsViewModel>(
           create: () => CallsViewModel(

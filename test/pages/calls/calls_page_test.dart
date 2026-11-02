@@ -69,6 +69,14 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('a New call button, even with no calls yet', (tester) async {
+    final service = CallHistoryService(client)
+      ..debugSeed(Room(id: '!empty:server', client: client), const []);
+    await pump(tester, service);
+    expect(find.byTooltip('New call'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('rows latest first; strangers show no name or content', (
     tester,
   ) async {
