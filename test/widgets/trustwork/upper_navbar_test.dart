@@ -21,7 +21,7 @@ void main() {
     addTearDown(tester.view.reset);
     tester.view.physicalSize = const Size(393, 852);
     expect(bar.preferredSize.height, UpperNavBar.height);
-    expect(UpperNavBar.height, 48);
+    expect(UpperNavBar.height, 60);
     tester.view.physicalSize = const Size(1200, 800);
     expect(bar.preferredSize.height, UpperNavBar.columnModeHeight);
     // The bottom adds to it.
@@ -164,18 +164,18 @@ void main() {
       Rect iconRect(TwIconData icon) => tester.getRect(
         find.byWidgetPredicate((w) => w is TwIcon && w.icon == icon),
       );
-      // Every Figma `Upper NavBar` is 393×48.
-      expect(tester.getSize(find.byType(AppBar)), const Size(393, 48));
-      // The 24px arrow box centred in the 38pt slot: the glyph (x 2.75 in
-      // its box) starts at 9.75, Figma 10.
-      expect(iconRect(TwIcons.backArrow), const Rect.fromLTWH(7, 12, 24, 24));
-      expect(tester.getTopLeft(find.text('Section Head')).dx, 38);
-      // CALL 20×20 at x 323–343, y 14–34 of the row (57–77 in the frames).
-      expect(iconRect(TwIcons.call), const Rect.fromLTWH(323, 14, 20, 20));
-      // 3dots 5×23 at x 368.5, y 12.5 (Figma 368, 12).
+      // Figma draws 393×48; the bar is 60 high since Debugging 02
+      // (WhatsApp/Signal sized).
+      expect(tester.getSize(find.byType(AppBar)), const Size(393, 60));
+      // The 24px arrow box centred in the 48pt slot.
+      expect(iconRect(TwIcons.backArrow), const Rect.fromLTWH(12, 18, 24, 24));
+      expect(tester.getTopLeft(find.text('Section Head')).dx, 48);
+      // CALL 24×24 centred in its 48pt slot (slots end 3pt from the edge).
+      expect(iconRect(TwIcons.call), const Rect.fromLTWH(306, 18, 24, 24));
+      // 3dots 5×23 centred in the last 48pt slot.
       expect(
         iconRect(TwIcons.dotsVertical),
-        const Rect.fromLTWH(368.5, 12.5, 5, 23),
+        const Rect.fromLTWH(363.5, 18.5, 5, 23),
       );
     });
 

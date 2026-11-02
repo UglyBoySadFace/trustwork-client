@@ -87,8 +87,9 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
   });
 
-  /// Figma row height: every `Upper NavBar` instance and variant is 393×48.
-  static const double height = 48;
+  /// Row height. Figma draws 48; Debugging 02 asked for a WhatsApp/Signal
+  /// sized bar, so phones get 60.
+  static const double height = 60;
 
   /// Kept from the legacy column-mode app bar rule (`themes.dart`).
   static const double columnModeHeight = 72;
@@ -99,19 +100,25 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
   /// Back-arrow slot width; the title follows it directly. The 24px arrow
   /// box centred in it puts the glyph at x 10 and a title at x 38, as in
   /// Figma (`BackArrow` at 10, `Section Head` at 38.2).
-  static const double leadingWidth = 38;
+  static const double leadingWidth = 48;
 
   /// Width of each trailing slot: the primary action (search/call) and the
   /// menu.
-  static const double actionSlotWidth = 38;
+  static const double actionSlotWidth = 48;
 
   /// Space after the menu slot. With [actionSlotWidth] slots on a 393pt row
   /// the primary glyph lands at x 323–343 and the 3dots at 368.5–373.5
   /// (Figma 323–343 and 368–373).
   static const double actionsEndPadding = 3;
 
-  /// Figma `CALL` / `Search` glyph box.
-  static const double actionIconSize = 20;
+  /// `CALL` / `Search` glyph box (Figma 20, enlarged with the bar).
+  static const double actionIconSize = 24;
+
+  /// Bar title size (Figma `Heads` is 16, enlarged with the bar).
+  static const double titleFontSize = 20;
+
+  /// Logo scale in the logo variants.
+  static const double logoScale = 1.2;
 
   /// Figma `3dots`: three 5px dots at a 9px pitch, 5×23 overall. Render
   /// [TwIcons.dotsVertical] at this size to get it 1:1.
@@ -151,7 +158,10 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
     final theme = Theme.of(context);
     final tokens = TrustworkTokens.of(context);
     final fg = foregroundColor ?? foregroundFor(tokens, theme.brightness);
-    final titleStyle = tokens.heads.copyWith(color: fg);
+    final titleStyle = tokens.heads.copyWith(
+      color: fg,
+      fontSize: titleFontSize,
+    );
     final l10n = L10n.of(context);
 
     Widget? back() =>
@@ -190,12 +200,12 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
     switch (variant) {
       case UpperNavBarVariant.logo:
         leadingSlot = null;
-        titleSlot = const TrustworkLogoAndName();
+        titleSlot = const TrustworkLogoAndName(scale: logoScale);
         center = true;
         actions = extraActions;
       case UpperNavBarVariant.logoSearch:
         leadingSlot = null;
-        titleSlot = const TrustworkLogoAndName();
+        titleSlot = const TrustworkLogoAndName(scale: logoScale);
         actions = [
           if (onSearch != null)
             _ActionSlot(

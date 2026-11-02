@@ -75,12 +75,16 @@ class ContactListRow extends StatelessWidget {
     super.key,
   });
 
-  /// Figma row metrics (dark-1 / CONTACT_list at 1x).
-  static const double minHeight = 62;
-  static const EdgeInsets padding = EdgeInsets.fromLTRB(15, 8, 10, 8);
-  static const double avatarGap = 8;
+  /// Row metrics. Figma's CONTACT_list is smaller (11/9px text); Debugging
+  /// 02 asked for WhatsApp/Signal sized rows.
+  static const double minHeight = 76;
+  static const EdgeInsets padding = EdgeInsets.fromLTRB(16, 10, 12, 10);
+  static const double avatarGap = 14;
+  static const double nameFontSize = 16.5;
+  static const double previewFontSize = 14;
+  static const double dateFontSize = 12;
   static const double trailingGap = 12;
-  static const double callIconSize = 20;
+  static const double callIconSize = 24;
   static const double dividerAlpha = 0.3;
   static const double unknownDividerAlpha = 0.5;
 
@@ -102,9 +106,15 @@ class ContactListRow extends StatelessWidget {
     final tokens = TrustworkTokens.of(context);
     final nameStyle = tokens.nameList.copyWith(
       color: nameColorFor(tokens, unknown: unknown),
+      fontSize: nameFontSize,
+      height: 1.25,
+      letterSpacing: 0,
     );
     final secondaryStyle = tokens.btnNamesTxt.copyWith(
       color: secondaryColorFor(tokens),
+      fontSize: previewFontSize,
+      height: 1.3,
+      letterSpacing: 0,
     );
 
     final badge =
@@ -140,9 +150,7 @@ class ContactListRow extends StatelessWidget {
                       TextSpan(
                         text:
                             ' ${unknownSuffix ?? L10n.of(context).unknownContactListSuffix}',
-                        style: nameStyle.copyWith(
-                          fontSize: tokens.btnNamesTxt.fontSize,
-                        ),
+                        style: nameStyle.copyWith(fontSize: dateFontSize),
                       ),
                   ],
                 ),
@@ -203,7 +211,13 @@ class ContactListRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           if (date != null)
-                            Text(date, maxLines: 1, style: secondaryStyle),
+                            Text(
+                              date,
+                              maxLines: 1,
+                              style: secondaryStyle.copyWith(
+                                fontSize: dateFontSize,
+                              ),
+                            ),
                           if (date != null && badge != null)
                             const SizedBox(height: 4),
                           ?badge,

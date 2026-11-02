@@ -53,6 +53,8 @@ class ContactListSwitchCall extends StatelessWidget {
           maxLines: 1,
           style: tokens.btnNamesTxt.copyWith(
             color: ContactListRow.secondaryColorFor(tokens),
+            fontSize: ContactListRow.dateFontSize,
+            letterSpacing: 0,
           ),
         ),
         const SizedBox(height: spacing),

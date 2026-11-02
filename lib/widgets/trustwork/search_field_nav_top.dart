@@ -34,8 +34,9 @@ class SearchFieldNavTop extends StatefulWidget {
     super.key,
   });
 
-  /// Figma pill height and cancel-button diameter.
-  static const double height = 29;
+  /// Pill height and cancel-button diameter (Figma 29, enlarged to a
+  /// WhatsApp/Signal sized field).
+  static const double height = 42;
   static const double gap = 10;
 
   static Color pillColorFor(TrustworkTokens tokens, {required bool active}) =>
@@ -96,15 +97,15 @@ class _SearchFieldNavTopState extends State<SearchFieldNavTop> {
         Expanded(
           child: Container(
             height: h,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: SearchFieldNavTop.pillColorFor(tokens, active: active),
               borderRadius: BorderRadius.circular(tokens.radiusPill),
             ),
             child: Row(
               children: [
-                TwIcon(TwIcons.search, color: glyph, size: 20),
-                const SizedBox(width: 6),
+                TwIcon(TwIcons.search, color: glyph, size: 22),
+                const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
                     controller: widget.controller,

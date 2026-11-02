@@ -20,10 +20,10 @@ class UnreadBubble extends StatelessWidget {
   const UnreadBubble.count(int this.count, {this.orange = false, super.key})
     : room = null;
 
-  /// Figma pill: 9 high with the count in Inter 500 7px.
-  static const double height = 12;
-  static const double dotSize = 8;
-  static const double fontSize = 7;
+  /// Pill with the count (Figma 9 high / 7px, enlarged with the list rows).
+  static const double height = 20;
+  static const double dotSize = 10;
+  static const double fontSize = 12;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +49,7 @@ class UnreadBubble extends StatelessWidget {
       curve: FluffyThemes.animationCurve,
       height: size,
       constraints: BoxConstraints(minWidth: size),
-      padding: EdgeInsets.symmetric(horizontal: size > 0 ? 3.5 : 0),
+      padding: EdgeInsets.symmetric(horizontal: size > 0 ? 6 : 0),
       decoration: BoxDecoration(
         gradient: orange ? tokens.orangeGrad : null,
         color: orange

@@ -56,44 +56,12 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                 focusNode: controller.searchFocusNode,
                 active: theme.brightness == Brightness.light,
                 hintText: hide
-                    ? L10n.of(context).searchChatsRooms
+                    ? L10n.of(context).search
                     : status.calcLocalizedString(context),
                 onChanged: (text) =>
                     controller.onSearchEnter(text, globalSearch: globalSearch),
                 onCancel: controller.cancelSearch,
-                trailing: controller.isSearchMode && globalSearch
-                    ? controller.isSearching
-                          ? const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 4),
-                              child: SizedBox.square(
-                                dimension: 16,
-                                child: CircularProgressIndicator.adaptive(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            )
-                          : TextButton.icon(
-                              onPressed: controller.setServer,
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    tokens.radiusPill,
-                                  ),
-                                ),
-                                textStyle: tokens.btnNamesTxt,
-                              ),
-                              icon: const Icon(Icons.edit_outlined, size: 16),
-                              label: Text(
-                                controller.searchServer ??
-                                    Matrix.of(context).client.homeserver!.host,
-                                maxLines: 1,
-                              ),
-                            )
-                    : null,
+                trailing: null,
               ),
             );
           } else {

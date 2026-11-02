@@ -14,7 +14,7 @@ import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 /// Figma `Avatar_LIST` / `Avatar_BIG` diameters. Pass `size: preset.dimension`;
 /// any other numeric `size` still works as an override.
 enum AvatarSize {
-  list(45),
+  list(52),
   big(96);
 
   final double dimension;

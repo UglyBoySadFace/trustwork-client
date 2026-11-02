@@ -28,8 +28,8 @@ void main() {
     expect(Avatar.initialsOf(null), '');
   });
 
-  test('AvatarSize presets match Figma', () {
-    expect(AvatarSize.list.dimension, 45);
+  test('AvatarSize presets: list enlarged to WhatsApp size, big as Figma', () {
+    expect(AvatarSize.list.dimension, 52);
     expect(AvatarSize.big.dimension, 96);
   });
 
