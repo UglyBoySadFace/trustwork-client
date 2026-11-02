@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fluffychat/config/routes.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/my_info/my_info_page.dart';
 import 'package:fluffychat/pages/settings/settings.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
@@ -176,6 +177,55 @@ void main() {
     await systemBack(tester);
     await tester.pumpAndSettle();
     expect(find.text('calls-tab'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 30));
+  });
+
+  testWidgets('Settings offers Help and Report wrongdoing, but no Logout', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildApp('/calls'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('calls-tab'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Logout'), findsNothing);
+    expect(find.text('How to report wrongdoing'), findsOneWidget);
+
+    await tester.tap(find.text('Help'));
+    await tester.pump();
+    expect(
+      find.text(
+        'This awesome feature will be available in fully fledged version of '
+        'Trustwork.',
+      ),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 30));
+  });
+
+  testWidgets('My Info opened from Account goes back to Account', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildApp('/calls'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('calls-tab'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Account'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.text('My Info'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(MyInfoPage), findsOneWidget);
+
+    await systemBack(tester);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(MyInfoPage), findsNothing);
+    // The Account page, not the tab Settings was opened from.
+    expect(find.text('Delete account'), findsOneWidget);
+    expect(find.text('calls-tab'), findsNothing);
     await tester.pump(const Duration(seconds: 30));
   });
 }

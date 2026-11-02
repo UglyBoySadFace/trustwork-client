@@ -256,6 +256,46 @@ abstract class AppRoutes {
               pageBuilder: (context, state) =>
                   defaultPageBuilder(context, state, const SettingsAccount()),
               redirect: loggedOutRedirect,
+              routes: [
+                // The My Info page opened from Account: same screen as the
+                // tab, but stacked inside Settings so back returns here.
+                GoRoute(
+                  path: 'my-info',
+                  pageBuilder: (context, state) => defaultPageBuilder(
+                    context,
+                    state,
+                    const MyInfoPage(
+                      sharingPath: '/settings/account/my-info/sharing',
+                      showBack: true,
+                    ),
+                  ),
+                  redirect: loggedOutRedirect,
+                  routes: [
+                    GoRoute(
+                      path: 'sharing',
+                      pageBuilder: (context, state) => defaultPageBuilder(
+                        context,
+                        state,
+                        const SharingContactsPage(),
+                      ),
+                      redirect: loggedOutRedirect,
+                      routes: [
+                        GoRoute(
+                          path: ':contactId',
+                          pageBuilder: (context, state) => defaultPageBuilder(
+                            context,
+                            state,
+                            SettingsDataSharing(
+                              contactId: state.pathParameters['contactId'],
+                            ),
+                          ),
+                          redirect: loggedOutRedirect,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
             ),
             GoRoute(
               path: 'style',

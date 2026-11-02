@@ -25,7 +25,19 @@ class MyInfoPage extends StatelessWidget {
   /// Overrides the view model. For tests and goldens.
   final MyInfoViewModel Function()? createViewModel;
 
-  const MyInfoPage({super.key, @visibleForTesting this.createViewModel});
+  /// Where the "Individual" sharing row leads.
+  final String sharingPath;
+
+  /// Back arrow in the bar: the page was opened from Settings > Account
+  /// rather than as the My Info tab.
+  final bool showBack;
+
+  const MyInfoPage({
+    super.key,
+    this.sharingPath = '/me/sharing',
+    this.showBack = false,
+    @visibleForTesting this.createViewModel,
+  });
 
   /// Header height when expanded (Dark-6: name top to ID underline).
   static const double headerExpandedHeight = 310;
@@ -45,6 +57,7 @@ class MyInfoPage extends StatelessWidget {
         appBar: UpperNavBar(
           variant: UpperNavBarVariant.sectionHeadPlain,
           title: l10n.myInfoTitle,
+          onBack: showBack ? () => context.pop() : null,
           backgroundColor: TopFade.colorFor(tokens),
         ),
         body: ViewModelBuilder<MyInfoViewModel>(
@@ -158,7 +171,7 @@ class MyInfoPage extends StatelessWidget {
                         key: const Key('MyInfoSharingIndividual'),
                         title: l10n.sharingIndividual,
                         subtitle: l10n.sharingIndividualDescription,
-                        onTap: () => context.push('/me/sharing'),
+                        onTap: () => context.push(sharingPath),
                       ),
                       const SizedBox(height: 24),
                     ],

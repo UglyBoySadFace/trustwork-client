@@ -3771,5 +3771,8 @@
     },
     "useGeneralSharingSettings": "Použít místo toho obecná nastavení",
     "signedInOnAnotherDeviceTitle": "Přihlášeno na jiném telefonu",
-    "signedInOnAnotherDeviceMessage": "Váš účet Trustwork byl přihlášen na jiném telefonu, proto jsme vás na tomto odhlásili a smazali jeho místní data. Trustwork funguje vždy jen na jednom telefonu."
+    "signedInOnAnotherDeviceMessage": "Váš účet Trustwork byl přihlášen na jiném telefonu, proto jsme vás na tomto odhlásili a smazali jeho místní data. Trustwork funguje vždy jen na jednom telefonu.",
+    "helpCenter": "Nápověda",
+    "reportWrongdoing": "Jak nahlásit protiprávní jednání",
+    "featureInFullVersion": "Tato skvělá funkce bude dostupná v plné verzi Trustworku."
 }

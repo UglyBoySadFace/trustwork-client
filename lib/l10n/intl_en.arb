@@ -4284,5 +4284,11 @@
   "signedInOnAnotherDeviceTitle": "Signed in on another phone",
   "signedInOnAnotherDeviceMessage": "Your Trustwork account was signed in on another phone, so this one was signed out and its local data was removed. Trustwork works on one phone at a time.",
   "@signedInOnAnotherDeviceTitle": {},
-  "@signedInOnAnotherDeviceMessage": {}
+  "@signedInOnAnotherDeviceMessage": {},
+  "helpCenter": "Help",
+  "@helpCenter": {},
+  "reportWrongdoing": "How to report wrongdoing",
+  "@reportWrongdoing": {},
+  "featureInFullVersion": "This awesome feature will be available in fully fledged version of Trustwork.",
+  "@featureInFullVersion": {}
 }

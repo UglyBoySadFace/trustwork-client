@@ -6,7 +6,6 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/settings_notifications/push_rule_extensions.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
-import '../../utils/localized_exception_extension.dart';
 import '../../widgets/matrix.dart';
 import 'settings_notifications.dart';
 
@@ -15,7 +14,6 @@ import 'settings_notifications.dart';
 const _mainRuleIds = [
   '.m.rule.master',
   '.m.rule.call',
-  '.m.rule.encrypted_room_one_to_one',
   '.m.rule.room_one_to_one',
   '.m.rule.message',
 ];
@@ -32,16 +30,11 @@ const _hiddenRuleIds = {
   '.m.rule.room_server_acl',
   '.m.rule.room.server_acl',
   '.m.rule.suppress_edits',
+  // Switched together with their plain twins (`linkedPushRuleIds`).
   '.m.rule.encrypted',
+  '.m.rule.encrypted_room_one_to_one',
   '.im.vector.jitsi',
 };
-
-PushRuleKind _kindOf(PushRuleSet pushRules, PushRule rule) => [
-  (PushRuleKind.override, pushRules.override),
-  (PushRuleKind.content, pushRules.content),
-  (PushRuleKind.sender, pushRules.sender),
-  (PushRuleKind.underride, pushRules.underride),
-].firstWhere((entry) => entry.$2?.contains(rule) ?? false).$1;
 
 class SettingsNotificationsView extends StatelessWidget {
   final SettingsNotificationsController controller;
@@ -123,64 +116,13 @@ class SettingsNotificationsView extends StatelessWidget {
                                       ).client.allPushNotificationsMuted
                                 ? null
                                 : (_) => controller.togglePushRule(
-                                    _kindOf(pushRules, rule),
+                                    pushRules,
                                     rule,
                                   ),
                           ),
                         ),
                       Divider(color: theme.dividerColor),
                     ],
-                  ListTile(
-                    title: Text(
-                      L10n.of(context).devices,
-                      style: TextStyle(
-                        color: theme.colorScheme.secondary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  FutureBuilder<List<Pusher>?>(
-                    future: controller.pusherFuture ??= Matrix.of(
-                      context,
-                    ).client.getPushers(),
-                    builder: (context, snapshot) {
-                      if (snapshot.hasError) {
-                        Center(
-                          child: Text(
-                            snapshot.error!.toLocalizedString(context),
-                          ),
-                        );
-                      }
-                      if (snapshot.connectionState != ConnectionState.done) {
-                        const Center(
-                          child: CircularProgressIndicator.adaptive(
-                            strokeWidth: 2,
-                          ),
-                        );
-                      }
-                      final pushers = snapshot.data ?? [];
-                      if (pushers.isEmpty) {
-                        return Center(
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 16.0),
-                            child: Text(L10n.of(context).noOtherDevicesFound),
-                          ),
-                        );
-                      }
-                      return ListView.builder(
-                        physics: const NeverScrollableScrollPhysics(),
-                        shrinkWrap: true,
-                        itemCount: pushers.length,
-                        itemBuilder: (_, i) => ListTile(
-                          title: Text(
-                            '${pushers[i].appDisplayName} - ${pushers[i].appId}',
-                          ),
-                          subtitle: Text(pushers[i].data.url.toString()),
-                          onTap: () => controller.onPusherTap(pushers[i]),
-                        ),
-                      );
-                    },
-                  ),
                 ],
               ),
             );

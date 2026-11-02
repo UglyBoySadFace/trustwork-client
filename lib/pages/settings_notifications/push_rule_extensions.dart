@@ -2,6 +2,33 @@ import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
 
+/// Hidden encrypted twins of the visible chat rules. Every Trustwork chat is
+/// presented as encrypted, so one toggle drives both rules.
+const _encryptedTwins = {
+  '.m.rule.room_one_to_one': '.m.rule.encrypted_room_one_to_one',
+  '.m.rule.message': '.m.rule.encrypted',
+};
+
+/// The rules a toggle of [ruleId] switches: the rule plus its hidden
+/// encrypted twin, if it has one.
+List<String> linkedPushRuleIds(String ruleId) => [
+  ruleId,
+  ?_encryptedTwins[ruleId],
+];
+
+/// Which list of [pushRules] holds [ruleId], or null when none does.
+PushRuleKind? pushRuleKindOf(PushRuleSet pushRules, String ruleId) {
+  for (final (kind, rules) in [
+    (PushRuleKind.override, pushRules.override),
+    (PushRuleKind.content, pushRules.content),
+    (PushRuleKind.sender, pushRules.sender),
+    (PushRuleKind.underride, pushRules.underride),
+  ]) {
+    if (rules?.any((rule) => rule.ruleId == ruleId) ?? false) return kind;
+  }
+  return null;
+}
+
 extension PushRuleExtension on PushRule {
   String getPushRuleName(L10n l10n) {
     switch (ruleId) {

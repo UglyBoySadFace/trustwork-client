@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/show_work_in_progress.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'settings_account.dart';
 
@@ -25,7 +26,8 @@ class SettingsAccountView extends StatelessWidget {
           children: [
             ListTile(
               title: Text(L10n.of(context).myInfoTitle),
-              onTap: () => context.go('/me'),
+              // Pushed inside Settings so back returns here, not to the tab.
+              onTap: () => context.push('/settings/account/my-info'),
             ),
             for (final label in [
               L10n.of(context).reverify,
@@ -35,7 +37,7 @@ class SettingsAccountView extends StatelessWidget {
             ])
               ListTile(
                 title: Text(label),
-                onTap: () => _showComingSoon(context),
+                onTap: () => showWorkInProgress(context),
               ),
             const Divider(),
             ListTile(
@@ -52,11 +54,4 @@ class SettingsAccountView extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Placeholder for account features that aren't built yet.
-void _showComingSoon(BuildContext context) {
-  final messenger = ScaffoldMessenger.of(context);
-  messenger.hideCurrentSnackBar();
-  messenger.showSnackBar(SnackBar(content: Text(L10n.of(context).comingSoon)));
 }

@@ -70,8 +70,10 @@ class SharingContactsPage extends StatelessWidget {
                     preview: contact.key,
                     previewMaxLines: 1,
                     trailing: ContactListTrailing.none,
+                    // Relative: this page is under /me and under Settings.
                     onTap: () => context.push(
-                      '/me/sharing/${Uri.encodeComponent(contact.key)}',
+                      '${GoRouterState.of(context).uri.path}/'
+                      '${Uri.encodeComponent(contact.key)}',
                     ),
                   );
                 },
