@@ -255,6 +255,8 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     } catch (e) {
       Logs().w('[TW] getMe failed during display name sync, using localpart: $e');
       displayName = c.userID!.localpart ?? c.userID!;
+      // Don't keep a previous account's number around.
+      trustworkPhone = null;
     }
 
     trustworkDisplayName = displayName;

@@ -97,18 +97,15 @@ class UpperNavBar extends StatelessWidget implements PreferredSizeWidget {
   /// Divider under the bar: `Dark Motif Blue` at 30%.
   static const double dividerAlpha = 0.3;
 
-  /// Back-arrow slot width; the title follows it directly. The 24px arrow
-  /// box centred in it puts the glyph at x 10 and a title at x 38, as in
-  /// Figma (`BackArrow` at 10, `Section Head` at 38.2).
+  /// Back-arrow slot width; the title follows it directly. Figma's slot is
+  /// 38 (glyph at x 10, title at x 38); enlarged with the bar.
   static const double leadingWidth = 48;
 
   /// Width of each trailing slot: the primary action (search/call) and the
   /// menu.
   static const double actionSlotWidth = 48;
 
-  /// Space after the menu slot. With [actionSlotWidth] slots on a 393pt row
-  /// the primary glyph lands at x 323–343 and the 3dots at 368.5–373.5
-  /// (Figma 323–343 and 368–373).
+  /// Space after the menu slot, as in Figma.
   static const double actionsEndPadding = 3;
 
   /// `CALL` / `Search` glyph box (Figma 20, enlarged with the bar).

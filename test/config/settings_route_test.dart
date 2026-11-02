@@ -195,7 +195,7 @@ void main() {
     await tester.pump();
     expect(
       find.text(
-        'This awesome feature will be available in fully fledged version of '
+        'This awesome feature will be available in the fully fledged version of '
         'Trustwork.',
       ),
       findsOneWidget,

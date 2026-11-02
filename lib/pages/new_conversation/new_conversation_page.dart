@@ -9,6 +9,7 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/call_to_connect.dart';
+import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/restricted_user_search.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/utils/trustwork_identity.dart';
@@ -91,11 +92,7 @@ class _NewConversationPageState extends State<NewConversationPage> {
     final l10n = L10n.of(context);
     final matrix = Matrix.of(context);
     final mxid = trustworkMxidFromNumber(_dialpad.value);
-    if (mxid == null) {
-      _snack(l10n.invalidTrustworkNumber);
-      return;
-    }
-    if (mxid == matrix.client.userID) {
+    if (mxid == null || mxid == matrix.client.userID) {
       _snack(l10n.invalidTrustworkNumber);
       return;
     }
@@ -105,7 +102,11 @@ class _NewConversationPageState extends State<NewConversationPage> {
     }
     if (!_call) {
       // The new-chat page sends the contact request (with a first message).
-      context.pop(mxid);
+      if (context.canPop()) {
+        context.pop(mxid);
+      } else {
+        context.go('/rooms/newprivatechat');
+      }
       return;
     }
     setState(() => _busy = true);
@@ -130,7 +131,7 @@ class _NewConversationPageState extends State<NewConversationPage> {
         _snack(TrustworkApiService.friendlyError(e));
       }
     } catch (e) {
-      if (mounted) _snack(e.toString());
+      if (mounted) _snack(e.toLocalizedString(context));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

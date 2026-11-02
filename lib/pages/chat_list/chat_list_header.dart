@@ -61,7 +61,6 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                 onChanged: (text) =>
                     controller.onSearchEnter(text, globalSearch: globalSearch),
                 onCancel: controller.cancelSearch,
-                trailing: null,
               ),
             );
           } else {

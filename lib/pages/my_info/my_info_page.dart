@@ -47,8 +47,6 @@ class MyInfoPage extends StatelessWidget {
   static const double headerExpandedHeight = 310;
   static const double headerTopPadding = 25;
   static const double horizontalInset = 24;
-  static const double linkWidth = 284;
-  static const double linkHeight = 31;
 
   @override
   Widget build(BuildContext context) {
