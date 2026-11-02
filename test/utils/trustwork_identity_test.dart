@@ -50,4 +50,28 @@ void main() {
       expect(formatTrustworkId('@alice:matrix.org'), '');
     });
   });
+
+  group('trustworkMxidFromNumber', () {
+    test('a typed Trustwork number becomes its MXID', () {
+      expect(
+        trustworkMxidFromNumber('420 776 836 170'),
+        '@u420776836170:trustwork.onmatrix.chat',
+      );
+    });
+
+    test('a leading + and separators are ignored', () {
+      expect(
+        trustworkMxidFromNumber('+420-776 836 170'),
+        '@u420776836170:trustwork.onmatrix.chat',
+      );
+    });
+
+    test('too short, too long or non-numeric input is no number', () {
+      expect(trustworkMxidFromNumber(''), isNull);
+      expect(trustworkMxidFromNumber('42077'), isNull);
+      expect(trustworkMxidFromNumber('4207768361701234'), isNull);
+      expect(trustworkMxidFromNumber('alice'), isNull);
+      expect(trustworkMxidFromNumber('420 776 abc 170'), isNull);
+    });
+  });
 }

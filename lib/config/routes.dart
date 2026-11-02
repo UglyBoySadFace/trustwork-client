@@ -28,6 +28,7 @@ import 'package:fluffychat/pages/intro/intro_page.dart';
 import 'package:fluffychat/pages/invitation_selection/invitation_selection.dart';
 import 'package:fluffychat/pages/login/login.dart';
 import 'package:fluffychat/pages/my_info/my_info_page.dart';
+import 'package:fluffychat/pages/new_conversation/new_conversation_page.dart';
 import 'package:fluffychat/pages/new_group/new_group.dart';
 import 'package:fluffychat/pages/new_private_chat/new_private_chat.dart';
 import 'package:fluffychat/pages/onboarding/account_exists/account_exists_page.dart';
@@ -505,6 +506,19 @@ abstract class AppRoutes {
                         const NewPrivateChat(),
                       ),
                       redirect: loggedOutRedirect,
+                      routes: [
+                        GoRoute(
+                          path: 'number',
+                          pageBuilder: (context, state) => defaultPageBuilder(
+                            context,
+                            state,
+                            const NewConversationPage(
+                              mode: NewConversationMode.chat,
+                            ),
+                          ),
+                          redirect: loggedOutRedirect,
+                        ),
+                      ],
                     ),
                     GoRoute(
                       path: 'contacts/requests',
@@ -743,6 +757,16 @@ abstract class AppRoutes {
                 ),
               ),
               routes: [
+                // Before `:roomid`, which would match it too.
+                GoRoute(
+                  path: 'new',
+                  redirect: loggedOutRedirect,
+                  pageBuilder: (context, state) => defaultPageBuilder(
+                    context,
+                    state,
+                    const NewConversationPage(mode: NewConversationMode.call),
+                  ),
+                ),
                 GoRoute(
                   path: ':roomid',
                   redirect: loggedOutRedirect,

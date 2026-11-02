@@ -3774,5 +3774,14 @@
     "signedInOnAnotherDeviceMessage": "Váš účet Trustwork byl přihlášen na jiném telefonu, proto jsme vás na tomto odhlásili a smazali jeho místní data. Trustwork funguje vždy jen na jednom telefonu.",
     "helpCenter": "Nápověda",
     "reportWrongdoing": "Jak nahlásit protiprávní jednání",
-    "featureInFullVersion": "Tato skvělá funkce bude dostupná v plné verzi Trustworku."
+    "featureInFullVersion": "Tato skvělá funkce bude dostupná v plné verzi Trustworku.",
+    "newCall": "Nový hovor",
+    "selectPersonToChat": "Vyberte, s kým chcete chatovat",
+    "selectPersonToCall": "Vyberte, komu chcete zavolat",
+    "enterTrustworkNumberToChat": "Zadejte číslo Trustwork, se kterým chcete chatovat",
+    "enterTrustworkNumberToCall": "Zadejte číslo Trustwork, kterému chcete zavolat",
+    "invalidTrustworkNumber": "Toto není platné číslo Trustwork.",
+    "startChatWithUnknownTrustworkId": "Začít chat s neznámým Trustwork ID",
+    "alreadyInACall": "Už máte probíhající hovor.",
+    "callToConnectRoomUnavailable": "Žádost o kontakt byla odeslána, ale chat ještě není připravený. Zkuste zavolat z chatu."
 }

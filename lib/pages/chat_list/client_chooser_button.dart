@@ -3,172 +3,87 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
-import 'package:matrix/matrix.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
-import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import '../../utils/fluffy_share.dart';
 import 'chat_list.dart';
 
+/// Entries of the chat list ⋮ menu, top to bottom. Settings comes last,
+/// under a divider (Debugging 02: no Archive, no account row).
+List<SettingsAction> chatListMenuActions({
+  required bool showSpaces,
+  required bool showDonate,
+}) => [
+  SettingsAction.newGroup,
+  SettingsAction.setStatus,
+  SettingsAction.invite,
+  if (showSpaces) SettingsAction.spaces,
+  if (showDonate) SettingsAction.support,
+  SettingsAction.settings,
+];
+
 class ClientChooserButton extends StatelessWidget {
   final ChatListController controller;
 
   const ClientChooserButton(this.controller, {super.key});
 
-  List<PopupMenuEntry<Object>> _bundleMenuItems(BuildContext context) {
-    final matrix = Matrix.of(context);
-    final bundles = matrix.accountBundles.keys.toList()
-      ..sort(
-        (a, b) => a!.isValidMatrixId == b!.isValidMatrixId
-            ? 0
-            : a.isValidMatrixId && !b.isValidMatrixId
-            ? -1
-            : 1,
-      );
-    return <PopupMenuEntry<Object>>[
-      PopupMenuItem(
-        value: SettingsAction.newGroup,
-        child: Row(
-          children: [
-            const Icon(Icons.group_add_outlined),
-            const SizedBox(width: 18),
-            Text(L10n.of(context).createGroup),
-          ],
-        ),
-      ),
-      PopupMenuItem(
-        value: SettingsAction.setStatus,
-        child: Row(
-          children: [
-            const Icon(Icons.edit_outlined),
-            const SizedBox(width: 18),
-            Text(L10n.of(context).setStatus),
-          ],
-        ),
-      ),
-      PopupMenuItem(
-        value: SettingsAction.invite,
-        child: Row(
-          children: [
-            Icon(Icons.adaptive.share_outlined),
-            const SizedBox(width: 18),
-            Text(L10n.of(context).inviteContact),
-          ],
-        ),
-      ),
-      PopupMenuItem(
-        value: SettingsAction.archive,
-        child: Row(
-          children: [
-            const Icon(Icons.archive_outlined),
-            const SizedBox(width: 18),
-            Text(L10n.of(context).archive),
-          ],
-        ),
-      ),
+  List<PopupMenuEntry<SettingsAction>> _menuItems(BuildContext context) {
+    final l10n = L10n.of(context);
+    final actions = chatListMenuActions(
       // Phones have no spaces rail: spaces live in this menu.
-      if (!FluffyThemes.isColumnMode(context)) ...[
-        if (controller.spaces.isNotEmpty)
-          PopupMenuItem(
-            value: SettingsAction.spaces,
-            child: Row(
-              children: [
-                const Icon(Icons.workspaces_outlined),
-                const SizedBox(width: 18),
-                Text(L10n.of(context).spaces),
-              ],
+      showSpaces:
+          !FluffyThemes.isColumnMode(context) && controller.spaces.isNotEmpty,
+      showDonate: Matrix.of(context).backgroundPush?.firebaseEnabled != true,
+    );
+    PopupMenuItem<SettingsAction> item(
+      SettingsAction action,
+      Widget icon,
+      String label,
+    ) => PopupMenuItem(
+      value: action,
+      child: Row(children: [icon, const SizedBox(width: 18), Text(label)]),
+    );
+    return [
+      for (final action in actions)
+        ...switch (action) {
+          SettingsAction.newGroup => [
+            item(
+              action,
+              const Icon(Icons.group_add_outlined),
+              l10n.createGroup,
             ),
-          ),
-      ],
-      if (Matrix.of(context).backgroundPush?.firebaseEnabled != true)
-        PopupMenuItem(
-          value: SettingsAction.support,
-          child: Row(
-            children: [
-              const Icon(Icons.favorite, color: Colors.red),
-              const SizedBox(width: 18),
-              Text(L10n.of(context).donate),
-            ],
-          ),
-        ),
-      PopupMenuItem(
-        value: SettingsAction.settings,
-        child: Row(
-          children: [
-            const Icon(Icons.settings_outlined),
-            const SizedBox(width: 18),
-            Text(L10n.of(context).settings),
           ],
-        ),
-      ),
-      const PopupMenuDivider(),
-      for (final bundle in bundles) ...[
-        if (matrix.accountBundles[bundle]!.length != 1 ||
-            matrix.accountBundles[bundle]!.single!.userID != bundle)
-          PopupMenuItem(
-            value: null,
-            child: Column(
-              crossAxisAlignment: .start,
-              mainAxisSize: .min,
-              children: [
-                Text(
-                  bundle!,
-                  style: TextStyle(
-                    color: Theme.of(context).textTheme.titleMedium!.color,
-                    fontSize: 14,
-                  ),
-                ),
-                const Divider(height: 1),
-              ],
+          SettingsAction.setStatus => [
+            item(action, const Icon(Icons.edit_outlined), l10n.setStatus),
+          ],
+          SettingsAction.invite => [
+            item(
+              action,
+              Icon(Icons.adaptive.share_outlined),
+              l10n.inviteContact,
             ),
-          ),
-        ...matrix.accountBundles[bundle]!
-            .whereType<Client>()
-            .where((client) => client.isLogged())
-            .map(
-              (client) => PopupMenuItem(
-                value: client,
-                child: FutureBuilder<Profile?>(
-                  future: client.fetchOwnProfile(),
-                  builder: (context, snapshot) {
-                    final name = Matrix.of(context).trustworkDisplayName ??
-                        snapshot.data?.displayName ??
-                        client.userID!.localpart!;
-                    return Row(
-                      children: [
-                        Avatar(
-                          mxContent: snapshot.data?.avatarUrl,
-                          name: name,
-                          size: 32,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            name,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      const SizedBox(width: 12),
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined),
-                        onPressed: () => controller.editBundlesForAccount(
-                          client.userID,
-                          bundle,
-                        ),
-                      ),
-                      ],
-                    );
-                  },
-                ),
-              ),
+          ],
+          SettingsAction.spaces => [
+            item(action, const Icon(Icons.workspaces_outlined), l10n.spaces),
+          ],
+          SettingsAction.support => [
+            item(
+              action,
+              const Icon(Icons.favorite, color: Colors.red),
+              l10n.donate,
             ),
-      ],
+          ],
+          SettingsAction.settings => [
+            const PopupMenuDivider(),
+            item(action, const Icon(Icons.settings_outlined), l10n.settings),
+          ],
+        },
     ];
   }
 
@@ -179,12 +94,12 @@ class ClientChooserButton extends StatelessWidget {
       clipBehavior: Clip.hardEdge,
       borderRadius: BorderRadius.circular(99),
       color: Colors.transparent,
-      child: PopupMenuButton<Object>(
+      child: PopupMenuButton<SettingsAction>(
         popUpAnimationStyle: FluffyThemes.isColumnMode(context)
             ? AnimationStyle.noAnimation
             : null, // https://github.com/flutter/flutter/issues/167180
-        onSelected: (o) => _clientSelected(o, context),
-        itemBuilder: _bundleMenuItems,
+        onSelected: (action) => _onSelected(action, context),
+        itemBuilder: _menuItems,
         // Fits the nav bar's menu slot with the 3dots at their Figma size.
         child: const Padding(
           padding: EdgeInsets.symmetric(horizontal: 7, vertical: 8),
@@ -194,46 +109,23 @@ class ClientChooserButton extends StatelessWidget {
     );
   }
 
-  void _clientSelected(Object object, BuildContext context) async {
-    if (object is Client) {
-      controller.setActiveClient(object);
-    } else if (object is String) {
-      controller.setActiveBundle(object);
-    } else if (object is SettingsAction) {
-      switch (object) {
-        case SettingsAction.newGroup:
-          context.go('/rooms/newgroup');
-          break;
-        case SettingsAction.invite:
-          FluffyShare.shareInviteLink(context);
-          break;
-        case SettingsAction.support:
-          launchUrlString(AppConfig.donationUrl);
-          break;
-        case SettingsAction.spaces:
-          controller.setActiveFilter(ActiveFilter.spaces);
-          break;
-        case SettingsAction.archive:
-          context.go('/rooms/archive');
-          break;
-        case SettingsAction.setStatus:
-          controller.setStatus();
-          break;
-        case SettingsAction.settings:
-          // Pushed over the Chats tab so back returns to the chat list.
-          unawaited(context.push('/settings'));
-          break;
-      }
+  void _onSelected(SettingsAction action, BuildContext context) {
+    switch (action) {
+      case SettingsAction.newGroup:
+        context.go('/rooms/newgroup');
+      case SettingsAction.invite:
+        FluffyShare.shareInviteLink(context);
+      case SettingsAction.support:
+        launchUrlString(AppConfig.donationUrl);
+      case SettingsAction.spaces:
+        controller.setActiveFilter(ActiveFilter.spaces);
+      case SettingsAction.setStatus:
+        controller.setStatus();
+      case SettingsAction.settings:
+        // Pushed over the Chats tab so back returns to the chat list.
+        unawaited(context.push('/settings'));
     }
   }
 }
 
-enum SettingsAction {
-  newGroup,
-  setStatus,
-  invite,
-  support,
-  archive,
-  spaces,
-  settings,
-}
+enum SettingsAction { newGroup, setStatus, invite, support, spaces, settings }

@@ -3,18 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:badges/badges.dart' as b;
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
-import 'package:pretty_qr_code/pretty_qr_code.dart';
 
-import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/new_private_chat/new_private_chat.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
-import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/trustwork_identity.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/matrix.dart';
-import '../../widgets/qr_code_viewer.dart';
+import 'package:fluffychat/widgets/trustwork/contact_list_row.dart';
 
 class NewPrivateChatView extends StatelessWidget {
   final NewPrivateChatController controller;
@@ -25,7 +23,9 @@ class NewPrivateChatView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final searchResponse = controller.searchResponse;
-    final userId = Matrix.of(context).client.userID!;
+    final client = Matrix.of(context).client;
+    final contacts = Matrix.of(context).contactsCache.entries.toList()
+      ..sort((a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase()));
     return Scaffold(
       appBar: AppBar(
         scrolledUnderElevation: 0,
@@ -34,8 +34,7 @@ class NewPrivateChatView extends StatelessWidget {
         backgroundColor: theme.scaffoldBackgroundColor,
         actions: [
           ValueListenableBuilder<int>(
-            valueListenable:
-                Matrix.of(context).incomingContactRequestCount,
+            valueListenable: Matrix.of(context).incomingContactRequestCount,
             builder: (context, count, _) => b.Badge(
               showBadge: count > 0,
               badgeContent: Text(
@@ -119,42 +118,6 @@ class NewPrivateChatView extends StatelessWidget {
                 child: searchResponse == null
                     ? ListView(
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18.0,
-                            ),
-                            child: SelectableText.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: L10n.of(context).yourGlobalUserIdIs,
-                                  ),
-                                  TextSpan(
-                                    text: Matrix.of(context).client.userID,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurface,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor:
-                                  theme.colorScheme.secondaryContainer,
-                              foregroundColor:
-                                  theme.colorScheme.onSecondaryContainer,
-                              child: Icon(Icons.adaptive.share_outlined),
-                            ),
-                            title: Text(L10n.of(context).shareInviteLink),
-                            onTap: controller.inviteAction,
-                          ),
                           ListTile(
                             leading: CircleAvatar(
                               backgroundColor:
@@ -166,65 +129,47 @@ class NewPrivateChatView extends StatelessWidget {
                             title: Text(L10n.of(context).createGroup),
                             onTap: () => context.go('/rooms/newgroup'),
                           ),
-                          if (PlatformInfos.isMobile)
-                            ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor:
-                                    theme.colorScheme.primaryContainer,
-                                foregroundColor:
-                                    theme.colorScheme.onPrimaryContainer,
-                                child: const Icon(
-                                  Icons.qr_code_scanner_outlined,
-                                ),
-                              ),
-                              title: Text(L10n.of(context).scanQrCode),
-                              onTap: controller.openScannerAction,
+                          ListTile(
+                            key: const Key('NewChatUnknownTrustworkId'),
+                            leading: CircleAvatar(
+                              backgroundColor:
+                                  theme.colorScheme.primaryContainer,
+                              foregroundColor:
+                                  theme.colorScheme.onPrimaryContainer,
+                              child: const Icon(Icons.dialpad_outlined),
                             ),
-                          Center(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 64.0,
-                                vertical: 24.0,
-                              ),
-                              child: Material(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppConfig.borderRadius,
-                                  ),
-                                  side: BorderSide(
-                                    width: 3,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                                color: Colors.transparent,
-                                clipBehavior: Clip.hardEdge,
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(
-                                    AppConfig.borderRadius,
-                                  ),
-                                  onTap: () =>
-                                      showQrCodeViewer(context, userId),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(16.0),
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 200,
-                                      ),
-                                      child: PrettyQrView.data(
-                                        data: 'https://matrix.to/#/$userId',
-                                        decoration: PrettyQrDecoration(
-                                          shape: PrettyQrSmoothSymbol(
-                                            roundFactor: 1,
-                                            color: theme.colorScheme.primary,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
+                            title: Text(
+                              L10n.of(context).startChatWithUnknownTrustworkId,
                             ),
+                            onTap: controller.startChatWithNumber,
                           ),
+                          const Divider(),
+                          if (contacts.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Center(
+                                child: Text(L10n.of(context).noContactsYet),
+                              ),
+                            ),
+                          for (final contact in contacts)
+                            ContactListRow(
+                              key: ValueKey('NewChatContact-${contact.key}'),
+                              name: contact.value,
+                              avatar: Avatar(
+                                name: contact.value,
+                                size: AvatarSize.list.dimension,
+                                client: client,
+                              ),
+                              preview: formatTrustworkId(contact.key),
+                              previewMaxLines: 1,
+                              trailing: ContactListTrailing.none,
+                              onTap: () => controller.openContact(
+                                Profile(
+                                  userId: contact.key,
+                                  displayName: contact.value,
+                                ),
+                              ),
+                            ),
                         ],
                       )
                     : FutureBuilder(
@@ -285,15 +230,18 @@ class NewPrivateChatView extends StatelessWidget {
                                   contact.displayName ??
                                   contact.userId.localpart ??
                                   contact.userId;
-                              return ListTile(
-                                leading: Avatar(
+                              return ContactListRow(
+                                name: displayname,
+                                avatar: Avatar(
                                   name: displayname,
                                   mxContent: contact.avatarUrl,
-                                  presenceUserId: contact.userId,
+                                  size: AvatarSize.list.dimension,
+                                  client: client,
                                 ),
-                                title: Text(displayname),
-                                subtitle: Text(contact.userId),
-                                onTap: () => controller.openUserModal(contact),
+                                preview: formatTrustworkId(contact.userId),
+                                previewMaxLines: 1,
+                                trailing: ContactListTrailing.none,
+                                onTap: () => controller.openContact(contact),
                               );
                             },
                           );
@@ -301,7 +249,7 @@ class NewPrivateChatView extends StatelessWidget {
                       ),
               ),
             ),
-            if (controller.looksLikeMxid ||
+            if (controller.targetMxid != null ||
                 controller.sendRequestStatus != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -322,7 +270,9 @@ class NewPrivateChatView extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              l10n.contactRequestSentTo(controller.controller.text.trim()),
+              l10n.contactRequestSentTo(
+                controller.targetMxid ?? controller.controller.text.trim(),
+              ),
               style: TextStyle(color: theme.colorScheme.primary),
             ),
           ),
@@ -344,6 +294,13 @@ class NewPrivateChatView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (controller.pickedMxid case final picked?) ...[
+            Text(
+              l10n.trustworkIdLabel(formatTrustworkId(picked)),
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+          ],
           if (controller.sendRequestError != null) ...[
             Text(
               controller.sendRequestError!,

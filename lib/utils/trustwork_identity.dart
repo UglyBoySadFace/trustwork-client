@@ -29,3 +29,16 @@ String formatTrustworkId(String mxid) {
   ];
   return groups.join(' ');
 }
+
+/// A typed Trustwork number: digits, spaces, dashes and a leading `+`.
+final RegExp _typedNumber = RegExp(r'^\+?[\d \-]+$');
+
+/// `420 776 836 170` → `@u420776836170:<server>`: the MXID behind a Trustwork
+/// number typed on the dialpad. Null unless it has 9 to 15 digits (E.164).
+String? trustworkMxidFromNumber(String input, {String? serverName}) {
+  final text = input.trim();
+  if (!_typedNumber.hasMatch(text)) return null;
+  final digits = text.replaceAll(RegExp(r'\D'), '');
+  if (digits.length < 9 || digits.length > 15) return null;
+  return '@u$digits:${serverName ?? trustworkServerName}';
+}
