@@ -40,6 +40,9 @@ class MyInfoState {
   final String displayName;
   final Uri? avatarUrl;
   final String? statusMessage;
+
+  /// Phone number connected at sign-up (`GET /me`), if known.
+  final String? phone;
   final List<MyInfoRecent> recents;
 
   const MyInfoState({
@@ -48,6 +51,7 @@ class MyInfoState {
     this.loading = true,
     this.avatarUrl,
     this.statusMessage,
+    this.phone,
     this.recents = const [],
   });
 
@@ -64,6 +68,7 @@ class MyInfoState {
     displayName: displayName ?? this.displayName,
     avatarUrl: clearAvatar ? null : avatarUrl ?? this.avatarUrl,
     statusMessage: statusMessage ?? this.statusMessage,
+    phone: phone,
     recents: recents ?? this.recents,
   );
 }
@@ -77,6 +82,9 @@ class MyInfoViewModel extends ValueNotifier<MyInfoState> {
   /// BankID name from the middleware; wins over the Matrix profile.
   final String? trustworkDisplayName;
 
+  /// Phone number from the middleware.
+  final String? trustworkPhone;
+
   static const int recentsLimit = 5;
 
   final List<StreamSubscription> _subs = [];
@@ -85,9 +93,11 @@ class MyInfoViewModel extends ValueNotifier<MyInfoState> {
     required this.client,
     required this.callHistory,
     this.trustworkDisplayName,
+    this.trustworkPhone,
   }) : super(
          MyInfoState(
            mxid: client.userID ?? '',
+           phone: trustworkPhone,
            displayName:
                trustworkDisplayName ??
                client.userID?.localpart ??
@@ -123,7 +133,8 @@ class MyInfoViewModel extends ValueNotifier<MyInfoState> {
     super.state, {
     required this.client,
     required this.callHistory,
-  }) : trustworkDisplayName = null {
+  }) : trustworkDisplayName = null,
+       trustworkPhone = null {
     _frozen = true;
   }
 

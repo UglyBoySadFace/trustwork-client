@@ -3783,5 +3783,14 @@
     "invalidTrustworkNumber": "Toto není platné číslo Trustwork.",
     "startChatWithUnknownTrustworkId": "Začít chat s neznámým Trustwork ID",
     "alreadyInACall": "Už máte probíhající hovor.",
-    "callToConnectRoomUnavailable": "Žádost o kontakt byla odeslána, ale chat ještě není připravený. Zkuste zavolat z chatu."
+    "callToConnectRoomUnavailable": "Žádost o kontakt byla odeslána, ale chat ještě není připravený. Zkuste zavolat z chatu.",
+    "aboutMe": "O mně",
+    "trustworkNumber": "Číslo Trustwork",
+    "countryLabel": "Země",
+    "myAddress": "Moje adresa",
+    "connectedPhoneNumber": "Připojené telefonní číslo",
+    "editPhoto": "Upravit fotku",
+    "notAvailableYet": "Zatím není k dispozici",
+    "noStatusSet": "Bez stavu",
+    "showQrCode": "Zobrazit QR kód"
 }

@@ -57,7 +57,42 @@ void main() {
     expect(find.byKey(const Key('MyInfoSharingIndividual')), findsOneWidget);
     expect(find.byKey(const Key('MyInfoRecentsEmpty')), findsNothing);
     expect(find.byKey(const Key('MyInfoSettingsTile')), findsNothing);
-    expect(find.byKey(const Key('MyInfoSeeWhatYouShare')), findsOneWidget);
-    expect(find.text('Me'), findsOneWidget);
+    expect(find.text('Me'), findsWidgets);
+  });
+
+  testWidgets('About me lists who I am; no duplicate "see what you share"', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const MyInfoState(
+        mxid: '@u420776836170:s',
+        displayName: 'Leoš Václavík',
+        statusMessage: 'I love using Trustwork',
+        phone: '+420 776 836 170',
+        loading: false,
+      ),
+    );
+    expect(find.byKey(const Key('MyInfoSeeWhatYouShare')), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('MyInfoAboutPhone')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    String valueOf(String key) => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byKey(const Key('MyInfoAboutValue')),
+          ),
+        )
+        .data!;
+    expect(valueOf('MyInfoAboutName'), 'Leoš Václavík');
+    expect(valueOf('MyInfoAboutNumber'), '420 776 836 170');
+    expect(valueOf('MyInfoAboutCountry'), 'Czech Republic');
+    expect(valueOf('MyInfoAboutStatus'), 'I love using Trustwork');
+    expect(valueOf('MyInfoAboutPhone'), '+420 776 836 170');
+    expect(find.byKey(const Key('MyInfoAboutAddress')), findsOneWidget);
   });
 }

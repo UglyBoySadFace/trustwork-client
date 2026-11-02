@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:go_router/go_router.dart';
 
@@ -9,11 +10,14 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/my_info/view_model/my_info_view_model.dart';
 import 'package:fluffychat/pages/settings/change_own_avatar.dart';
 import 'package:fluffychat/utils/call_history/call_history_service.dart';
+import 'package:fluffychat/utils/set_own_status.dart';
+import 'package:fluffychat/utils/show_work_in_progress.dart';
+import 'package:fluffychat/utils/trustwork_identity.dart';
 import 'package:fluffychat/widgets/layouts/trustwork_background.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/qr_code_viewer.dart';
 import 'package:fluffychat/widgets/trustwork/contact_settings.dart';
 import 'package:fluffychat/widgets/trustwork/top_fade.dart';
-import 'package:fluffychat/widgets/trustwork/tw_badge.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import 'package:fluffychat/widgets/view_model_builder.dart';
@@ -67,6 +71,7 @@ class MyInfoPage extends StatelessWidget {
                 client: matrix.client,
                 callHistory: CallHistoryService.forClient(matrix.client),
                 trustworkDisplayName: matrix.trustworkDisplayName,
+                trustworkPhone: matrix.trustworkPhone,
               ),
           builder: (context, viewModel, _) {
             final state = viewModel.value;
@@ -136,6 +141,16 @@ class MyInfoPage extends StatelessWidget {
                                 avatarUrl: state.avatarUrl,
                                 client: viewModel.client,
                                 onAvatarTap: onAvatarTap,
+                                leadingAction: _HeaderAction(
+                                  key: const Key('MyInfoReverify'),
+                                  label: l10n.reverify,
+                                  onTap: () => showWorkInProgress(context),
+                                ),
+                                trailingAction: _HeaderAction(
+                                  key: const Key('MyInfoEditPhoto'),
+                                  label: l10n.editPhoto,
+                                  onTap: onAvatarTap,
+                                ),
                               ),
                             ),
                           ),
@@ -144,19 +159,65 @@ class MyInfoPage extends StatelessWidget {
                     },
                   ),
                 ),
-                // Own shared-data preview: no ADDRESS / AGE value rows (B3),
-                // so their space is closed up; only the sharing-defaults link.
-                const SliverToBoxAdapter(child: SizedBox(height: 32)),
-                SliverToBoxAdapter(
-                  child: Center(child: _SeeWhatYouShareLink(tokens: tokens)),
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: 51)),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: horizontalInset,
                   ),
                   sliver: SliverList.list(
                     children: [
+                      _SectionHeader(text: l10n.aboutMe, tokens: tokens),
+                      _AboutRow(
+                        key: const Key('MyInfoAboutName'),
+                        title: l10n.name,
+                        value: state.displayName,
+                      ),
+                      _AboutRow(
+                        key: const Key('MyInfoAboutNumber'),
+                        title: l10n.trustworkNumber,
+                        value: formatTrustworkId(state.mxid),
+                        actions: [
+                          _RowAction(
+                            icon: Icons.copy_outlined,
+                            tooltip: l10n.copyToClipboard,
+                            onTap: () => _copyNumber(context, state.mxid),
+                          ),
+                          _RowAction(
+                            icon: Icons.qr_code_2_outlined,
+                            tooltip: l10n.showQrCode,
+                            onTap: () => showQrCodeViewer(context, state.mxid),
+                          ),
+                        ],
+                      ),
+                      _AboutRow(
+                        key: const Key('MyInfoAboutCountry'),
+                        title: l10n.countryLabel,
+                        // TODO(design-B3): real country once `GET /me` has
+                        // it, as in [ContactSettings].
+                        value: l10n.countryPlaceholderCzechRepublic,
+                      ),
+                      _AboutRow(
+                        key: const Key('MyInfoAboutStatus'),
+                        title: l10n.status,
+                        value: state.statusMessage?.isNotEmpty == true
+                            ? state.statusMessage!
+                            : l10n.noStatusSet,
+                        onEdit: () => setOwnStatus(context),
+                      ),
+                      _AboutRow(
+                        key: const Key('MyInfoAboutAddress'),
+                        title: l10n.myAddress,
+                        // The middleware doesn't hand out the own address yet.
+                        value: l10n.notAvailableYet,
+                        onTap: () => showWorkInProgress(context),
+                      ),
+                      _AboutRow(
+                        key: const Key('MyInfoAboutPhone'),
+                        title: l10n.connectedPhoneNumber,
+                        value: state.phone ?? l10n.notAvailableYet,
+                        onEdit: () => showWorkInProgress(context),
+                      ),
+                      const SizedBox(height: 24),
                       _SectionHeader(
                         text: l10n.sharingSettingsTitle,
                         tokens: tokens,
@@ -180,56 +241,6 @@ class MyInfoPage extends StatelessWidget {
               ],
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-class _SeeWhatYouShareLink extends StatelessWidget {
-  final TrustworkTokens tokens;
-
-  const _SeeWhatYouShareLink({required this.tokens});
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = tokens.onSurfaceStrong;
-    final radius = BorderRadius.circular(tokens.radiusCard);
-    return Material(
-      color: tokens.infoWindow,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: tokens.infoCall.withValues(alpha: 0.5)),
-      ),
-      child: InkWell(
-        key: const Key('MyInfoSeeWhatYouShare'),
-        borderRadius: radius,
-        onTap: () => unawaited(context.push('/settings/data-sharing')),
-        child: SizedBox(
-          width: MyInfoPage.linkWidth,
-          height: MyInfoPage.linkHeight,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                const TwBadge(size: 13),
-                const SizedBox(width: 18),
-                Flexible(
-                  child: Text(
-                    L10n.of(context).seeWhatYouShare,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: tokens.nameList.copyWith(
-                      color: fg,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                TwIcon(TwIcons.chevronRight, color: fg, size: 14),
-              ],
-            ),
-          ),
         ),
       ),
     );
@@ -293,6 +304,8 @@ class _SharingSettingsRow extends StatelessWidget {
                     style: tokens.nameList.copyWith(
                       color: tokens.onSurfaceStrong,
                       fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                      letterSpacing: 0,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -300,6 +313,8 @@ class _SharingSettingsRow extends StatelessWidget {
                     subtitle,
                     style: tokens.btnNamesTxt.copyWith(
                       color: tokens.neutralLight,
+                      fontSize: 13,
+                      letterSpacing: 0,
                     ),
                   ),
                 ],
@@ -316,4 +331,127 @@ class _SharingSettingsRow extends StatelessWidget {
       ),
     );
   }
+}
+
+void _copyNumber(BuildContext context, String mxid) async {
+  await Clipboard.setData(ClipboardData(text: formatTrustworkId(mxid)));
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(L10n.of(context).copiedToClipboard)));
+}
+
+/// "Reverify" / "Edit photo" text button beside the avatar.
+class _HeaderAction extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _HeaderAction({required this.label, required this.onTap, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = TrustworkTokens.of(context);
+    return TextButton(
+      onPressed: onTap,
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: tokens.motifBlue,
+        ),
+      ),
+    );
+  }
+}
+
+/// One ABOUT ME entry: a bold title (with a pencil when [onEdit] is set)
+/// over its value, and optional icon actions on the right.
+class _AboutRow extends StatelessWidget {
+  final String title;
+  final String value;
+  final VoidCallback? onEdit;
+  final VoidCallback? onTap;
+  final List<Widget> actions;
+
+  const _AboutRow({
+    required this.title,
+    required this.value,
+    this.onEdit,
+    this.onTap,
+    this.actions = const [],
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = TrustworkTokens.of(context);
+    final edit = onEdit;
+    return InkWell(
+      onTap: onTap ?? edit,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.onSurfaceStrong,
+                          ),
+                        ),
+                      ),
+                      if (edit != null) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 16,
+                          color: tokens.onSurfaceStrong,
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    key: const Key('MyInfoAboutValue'),
+                    style: TextStyle(fontSize: 14, color: tokens.neutralLight),
+                  ),
+                ],
+              ),
+            ),
+            ...actions,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RowAction extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _RowAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    onPressed: onTap,
+    icon: Icon(icon, color: TrustworkTokens.of(context).onSurfaceStrong),
+  );
 }

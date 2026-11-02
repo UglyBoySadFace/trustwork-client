@@ -17,6 +17,7 @@ import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/restricted_user_search.dart';
+import 'package:fluffychat/utils/set_own_status.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
 import 'package:fluffychat/utils/show_update_snackbar.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
@@ -150,7 +151,6 @@ class ChatListController extends State<ChatList>
   bool isSearchMode = false;
   Timer? _coolDown;
   SearchUserDirectoryResponse? userSearchResult;
-
 
   final TextEditingController searchController = TextEditingController();
   final FocusNode searchFocusNode = FocusNode();
@@ -623,33 +623,7 @@ class ChatListController extends State<ChatList>
     }
   }
 
-  void setStatus() async {
-    final client = Matrix.of(context).client;
-    final currentPresence = await client.fetchCurrentPresence(client.userID!);
-    final input = await showTextInputDialog(
-      useRootNavigator: false,
-      context: context,
-      title: L10n.of(context).setStatus,
-      message: L10n.of(context).leaveEmptyToClearStatus,
-      okLabel: L10n.of(context).ok,
-      cancelLabel: L10n.of(context).cancel,
-      hintText: L10n.of(context).statusExampleMessage,
-      maxLines: 6,
-      minLines: 1,
-      maxLength: 255,
-      initialText: currentPresence.statusMsg,
-    );
-    if (input == null) return;
-    if (!mounted) return;
-    await showFutureLoadingDialog(
-      context: context,
-      future: () => client.setPresence(
-        client.userID!,
-        PresenceType.online,
-        statusMsg: input,
-      ),
-    );
-  }
+  void setStatus() => setOwnStatus(context);
 
   bool waitForFirstSync = false;
 

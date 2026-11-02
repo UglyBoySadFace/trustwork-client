@@ -205,6 +205,9 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
   /// startup and after login. Use this instead of the Matrix profile which may
   /// be absent when the homeserver rejects profile writes.
   String? trustworkDisplayName;
+
+  /// Phone number verified at sign-up, from the same `GET /me`.
+  String? trustworkPhone;
   StreamSubscription<void>? _twAuthExpiredSub;
   StreamSubscription<void>? _twSessionReplacedSub;
   StreamSubscription<Uri>? _verifyLinkSub;
@@ -248,6 +251,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     try {
       final profile = await TrustworkApiService.instance.getMe();
       displayName = profile.displayName;
+      trustworkPhone = profile.phone;
     } catch (e) {
       Logs().w('[TW] getMe failed during display name sync, using localpart: $e');
       displayName = c.userID!.localpart ?? c.userID!;
