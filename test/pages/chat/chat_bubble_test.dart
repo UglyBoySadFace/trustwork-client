@@ -124,11 +124,11 @@ void main() {
       );
     });
 
-    test('body text is the chat token', () {
+    test('body text is WhatsApp-sized regular text (16 at factor 1.3)', () {
       final style = ChatBubble.textStyle(tokens, color: tokens.white);
-      expect(style.fontSize, 9);
-      expect(style.height, 12 / 9);
-      expect(style.fontWeight, FontWeight.w500);
+      expect(style.fontSize, closeTo(16 / 1.3, 0.001));
+      expect(style.height, 1.3);
+      expect(style.fontWeight, FontWeight.w400);
       expect(style.color, tokens.white);
     });
   });

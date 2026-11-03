@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/trustwork_tokens.dart';
+import 'package:fluffychat/pages/chat/events/chat_bubble.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 
 /// The day divider of the chat timeline (Figma 375:2931, a reuse of the
@@ -16,8 +17,10 @@ class DayDivider extends StatelessWidget {
   static const double lineWidth = 80;
   static const double lineAlpha = 0.2;
   static const double labelAlpha = 0.6;
-  static const double labelFontSize = 9;
-  static const double labelLineHeight = 11.34;
+
+  /// 12 at the default font size, as WhatsApp's date chip (Figma 9).
+  static const double labelFontSize = 12 / ChatBubble.defaultFontSizeFactor;
+  static const double labelLineHeight = labelFontSize * 1.26;
   static const double labelLetterSpacing = 0.09;
   static const double gap = 7;
 

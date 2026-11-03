@@ -138,7 +138,7 @@ class _TypingDotsState extends State<TypingDots>
     final factor = AppSettings.fontSizeFactor.value;
     final style = tokens.btnNamesTxt.copyWith(
       color: tokens.white,
-      fontSize: tokens.btnNamesTxt.fontSize! * factor,
+      fontSize: ChatBubble.bodyFontSize * factor,
       letterSpacing: tokens.btnNamesTxt.letterSpacing! * factor,
     );
     return AnimatedBuilder(

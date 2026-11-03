@@ -74,8 +74,17 @@ class ChatBubble extends StatelessWidget {
   /// Gap between the body and the meta row (`itemSpacing` 4).
   static const double contentGap = 4;
 
-  /// Text box width of a full-width bubble (216 wide, 226 with the tail).
-  static const double maxTextWidth = 200;
+  /// Text box width of a full-width bubble at text scale 1.0 (Figma 200,
+  /// widened with the WhatsApp-sized text).
+  static const double maxTextWidth = 230;
+
+  /// The default `fontSizeFactor`: the chat sizes below are WhatsApp's at
+  /// this factor.
+  static const double defaultFontSizeFactor = 1.3;
+
+  /// Body text at text scale 1.0: 16 at the default factor, as WhatsApp.
+  /// (Figma's `chat` token is 9, too small on a phone.)
+  static const double bodyFontSize = 16 / defaultFontSizeFactor;
 
   /// Vertical gap between two bubbles.
   static const double spacing = 6;
@@ -123,14 +132,15 @@ class ChatBubble extends StatelessWidget {
   static Color timeColorFor(BubbleTone tone, TrustworkTokens tokens) =>
       tone == BubbleTone.own ? tokens.neutralDark2 : tokens.white;
 
-  /// The `chat` token (9/12/500), scaled by `fontSizeFactor` (decision T1).
+  /// The `chat` token's font at [bodyFontSize], scaled by `fontSizeFactor`.
   static TextStyle textStyle(TrustworkTokens tokens, {required Color color}) {
     final factor = AppSettings.fontSizeFactor.value;
-    final chat = tokens.chat;
-    return chat.copyWith(
+    return tokens.chat.copyWith(
       color: color,
-      fontSize: chat.fontSize! * factor,
-      letterSpacing: chat.letterSpacing! * factor,
+      fontSize: bodyFontSize * factor,
+      height: 1.3,
+      letterSpacing: 0,
+      fontWeight: FontWeight.w400,
     );
   }
 

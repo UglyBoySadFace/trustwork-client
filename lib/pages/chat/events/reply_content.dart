@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/config/setting_keys.dart';
-import 'package:fluffychat/config/trustwork_tokens.dart';
+import 'package:fluffychat/pages/chat/events/chat_bubble.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -44,7 +44,7 @@ class ReplyContent extends StatelessWidget {
     final fontSize =
         (foregroundColor == null
             ? AppConfig.messageFontSize
-            : TrustworkTokens.of(context).chat.fontSize!) *
+            : ChatBubble.bodyFontSize) *
         AppSettings.fontSizeFactor.value;
     final color =
         foregroundColor ??

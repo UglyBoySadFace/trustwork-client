@@ -67,9 +67,9 @@ bool isReadByOthers(Event event, {required List<Event> events}) {
   return false;
 }
 
-/// The time and delivery row inside a bubble (Figma 375:2914): `HH:mm` at
-/// 6/400 and, on own bubbles, a 6px double tick 2px after it. All sizes
-/// scale with `fontSizeFactor` like the body text.
+/// The time and delivery row inside a bubble (Figma 375:2914): `HH:mm`
+/// and, on own bubbles, a double tick after it. 11 at the default font size,
+/// as WhatsApp (Figma 6); all sizes scale with `fontSizeFactor`.
 class BubbleMeta extends StatelessWidget {
   const BubbleMeta({
     super.key,
@@ -88,13 +88,13 @@ class BubbleMeta extends StatelessWidget {
   /// without a bubble. The ticks keep their read/unread colours.
   final Color? color;
 
-  static const double fontSize = 6;
-  static const double lineHeight = 7.56;
-  static const double letterSpacing = 0.12;
-  static const double tickSize = 6;
-  static const double gap = 2;
+  static const double fontSize = 11 / ChatBubble.defaultFontSizeFactor;
+  static const double lineHeight = fontSize * 1.26;
+  static const double letterSpacing = 0;
+  static const double tickSize = 14 / ChatBubble.defaultFontSizeFactor;
+  static const double gap = 3;
 
-  /// The time style: Plus Jakarta Sans 6/400 (no named token), scaled.
+  /// The time style: Plus Jakarta Sans /400 (no named token), scaled.
   static TextStyle timeStyle(TrustworkTokens tokens, {required Color color}) {
     final factor = AppSettings.fontSizeFactor.value;
     return tokens.chat.copyWith(
