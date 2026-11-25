@@ -444,24 +444,45 @@ class TrustworkApiService {
   }
 
   /// Admin edit. Only the non-null arguments change; an empty [description]
-  /// clears it.
+  /// clears it and [removeLogo] removes the logo. On an approved account the
+  /// change is staged for review (`pendingChanges`), not applied.
   Future<BusinessAccount> updateBusinessAccount(
     int accountId, {
     String? name,
     String? description,
     String? logoUrl,
+    bool removeLogo = false,
   }) async {
+    // Built by hand: the generated serializer leaves null fields out, and an
+    // explicit `logo_url: null` is how the logo is removed.
+    final body = <String, Object?>{
+      'name': ?name,
+      'description': ?description,
+      if (removeLogo) 'logo_url': null else 'logo_url': ?logoUrl,
+    };
     final response = await authedRequest(
-      (token) => business.updateBusinessAccountBusinessAccountsAccountIdPatch(
-        accountId: accountId,
-        businessAccountUpdate: BusinessAccountUpdate(
-          (b) => b
-            ..name = name
-            ..description = description
-            ..logoUrl = logoUrl,
-        ),
-        headers: _authHeader(token),
+      (token) => _dio.patch<Object>(
+        '/business-accounts/$accountId',
+        data: body,
+        options: Options(headers: _authHeader(token)),
       ),
+    );
+    return standardSerializers.deserialize(
+          response.data,
+          specifiedType: const FullType(BusinessAccount),
+        )!
+        as BusinessAccount;
+  }
+
+  /// Admin asks Trustwork to be sent the review link again (an application
+  /// or a staged change that seems stuck). 429 when asked too soon.
+  Future<BusinessAccount> resendBusinessReviewRequest(int accountId) async {
+    final response = await authedRequest(
+      (token) => business
+          .resendReviewRequestBusinessAccountsAccountIdReviewRequestPost(
+            accountId: accountId,
+            headers: _authHeader(token),
+          ),
     );
     return response.data!;
   }

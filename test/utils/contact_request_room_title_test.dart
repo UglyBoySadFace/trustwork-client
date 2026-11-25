@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
@@ -65,6 +66,58 @@ void main() {
     expect(pendingIncomingContactRequest(room, cache), same(cr));
     // Title follows the same detection (no requester name → the mxid).
     expect(contactRequestRoomTitle(room, cache, _NoL10n()), '@bob:server');
+  });
+
+  group('request sent on behalf of a business', () {
+    late L10n l10n;
+
+    setUp(() async => l10n = await lookupL10n(const Locale('en')));
+
+    Event businessRequest(Room room) => Event(
+      content: <String, dynamic>{
+        'request_id': 7,
+        'requester_display_name': 'Ada Admin',
+        'business': {
+          'id': 3,
+          'name': 'Acme',
+          'description': 'We fix bikes',
+          'logo_url': null,
+        },
+      },
+      type: contactRequestEventType,
+      eventId: '\$cr${counter++}',
+      senderId: '@bob:server',
+      originServerTs: DateTime(2026, 8, 20),
+      room: room,
+    );
+
+    test('pending: the company is named in the title and on the row', () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      room.lastEvent = businessRequest(room);
+
+      expect(contactRequestRoomTitle(room, cache, l10n), 'Ada Admin (Acme)');
+      expect(roomBusiness(room, cache)?.name, 'Acme');
+    });
+
+    test('a personal request names no company', () async {
+      final cache = await cacheWith({});
+      final room = newRoom();
+      room.lastEvent = request(room);
+
+      expect(roomBusiness(room, cache), isNull);
+    });
+
+    test('once accepted, the contacts cache decides, not the card', () async {
+      // Accepted as an ordinary contact (e.g. the sender has since left the
+      // company): the old card must not keep labelling them as Acme.
+      final cache = await cacheWith({'@bob:server': 'Ada Admin'});
+      final room = newRoom();
+      room.lastEvent = businessRequest(room);
+
+      expect(roomBusiness(room, cache), isNull);
+      expect(contactRequestRoomTitle(room, cache, l10n), 'Ada Admin');
+    });
   });
 
   test('call room without a known request is not pending', () async {

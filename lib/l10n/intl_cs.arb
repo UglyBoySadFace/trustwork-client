@@ -3868,5 +3868,19 @@
     "businessInviteCardSent": "Pozvali jste tohoto uživatele do firemního účtu {name}.",
     "businessInviteCardAction": "Pozvánku přijmete nebo odmítnete zde.",
     "businessCallingBy": "Volá:",
-    "businessLabel": "Firma"
+    "businessLabel": "Firma",
+    "businessWantsToConnect": "{name} z firmy {business} se s vámi chce spojit",
+    "businessRequestTitle": "{name} ({business})",
+    "businessChangesPendingTitle": "Změny čekají na schválení",
+    "businessChangesPendingBody": "Ostatní vidí stávající název, slogan a logo, dokud Trustwork změny neschválí.",
+    "businessPendingName": "Nový název: {name}",
+    "businessPendingClaim": "Nový slogan: {claim}",
+    "businessPendingClaimRemoved": "Slogan odebrán",
+    "businessPendingLogoNew": "Nové logo",
+    "businessPendingLogoRemoved": "Logo odebráno",
+    "businessChangesSentForReview": "Změny odeslány ke schválení",
+    "businessResendReview": "Poslat žádost znovu",
+    "businessReviewResent": "Žádost byla odeslána znovu",
+    "businessChooseLogo": "Vybrat nové logo",
+    "businessRemoveLogo": "Odebrat logo"
 }

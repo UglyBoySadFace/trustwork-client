@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -104,5 +106,175 @@ void main() {
 
     expect(service.accounts.value, isEmpty);
     expect(service.active, isNull);
+  });
+
+  group('responses out of order', () {
+    // One gate per GET /business-accounts, in request order; each returns
+    // what its completer is completed with.
+    late List<Completer<List<Map<String, dynamic>>>> gates;
+
+    setUp(() {
+      gates = [];
+      TrustworkApiService.instance.dio.httpClientAdapter = MockAdapter((
+        options,
+      ) async {
+        final gate = Completer<List<Map<String, dynamic>>>();
+        gates.add(gate);
+        return jsonBody(200, await gate.future);
+      });
+    });
+
+    Future<void> requestsStarted(int count) async {
+      while (gates.length < count) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
+    test('an older response does not overwrite a newer one', () async {
+      final service = BusinessAccountsService.forTesting();
+      final older = service.refresh();
+      await requestsStarted(1);
+      final newer = service.refresh();
+      await requestsStarted(2);
+
+      gates[1].complete([accountJson(1, 'Admin Co', isActive: true)]);
+      await newer;
+      gates[0].complete([accountJson(1, 'Admin Co')]);
+      await older;
+
+      // The switch the newer response reported is still what is shown.
+      expect(service.active?.id, 1);
+    });
+
+    test('an older response still lands when the newer one fails', () async {
+      final service = BusinessAccountsService.forTesting();
+      final older = service.refresh();
+      await requestsStarted(1);
+      final newer = service.refresh();
+      await requestsStarted(2);
+
+      gates[1].completeError(StateError('offline'));
+      await expectLater(newer, throwsA(anything));
+      gates[0].complete([accountJson(1, 'Admin Co', isActive: true)]);
+      await older;
+
+      expect(service.active?.id, 1);
+    });
+
+    test('clear drops a refresh that is still on its way', () async {
+      final service = BusinessAccountsService.forTesting();
+      final inFlight = service.refresh();
+      await requestsStarted(1);
+
+      service.clear();
+      gates[0].complete([accountJson(1, 'Previous user Co', isActive: true)]);
+      await inFlight;
+
+      expect(service.accounts.value, isEmpty);
+    });
+  });
+
+  test('the last list survives a restart, until logout', () async {
+    final store = await SharedPreferences.getInstance();
+    final first = BusinessAccountsService.forTesting()..loadFromStore(store);
+    await first.activate(1);
+
+    // Next launch, before (or without) a successful fetch.
+    final second = BusinessAccountsService.forTesting()..loadFromStore(store);
+    expect(second.active?.id, 1);
+    expect(second.linked.map((a) => a.id), [1, 2, 4]);
+
+    second.clear();
+    final third = BusinessAccountsService.forTesting()..loadFromStore(store);
+    expect(third.accounts.value, isEmpty);
+  });
+
+  test('an unreadable stored list is dropped', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      BusinessAccountsService.storageKey: '{"not": "a list"}',
+    });
+    final store = await SharedPreferences.getInstance();
+
+    final service = BusinessAccountsService.forTesting()..loadFromStore(store);
+
+    expect(service.accounts.value, isEmpty);
+    await Future<void>.delayed(Duration.zero);
+    expect(store.getString(BusinessAccountsService.storageKey), isNull);
+  });
+
+  test('refreshWithRetry tries again after a failure', () async {
+    var calls = 0;
+    TrustworkApiService.instance.dio.httpClientAdapter = MockAdapter((
+      options,
+    ) async {
+      calls++;
+      if (calls == 1) return jsonBody(503, {'detail': 'down'});
+      return jsonBody(200, [accountJson(1, 'Admin Co', isActive: true)]);
+    });
+    final service = BusinessAccountsService.forTesting();
+
+    await service.refreshWithRetry(delays: const [Duration.zero]);
+
+    expect(calls, 2);
+    expect(service.active?.id, 1);
+  });
+
+  test('refreshWithRetry gives up quietly', () async {
+    TrustworkApiService.instance.dio.httpClientAdapter = MockAdapter(
+      (options) async => jsonBody(503, {'detail': 'down'}),
+    );
+    final service = BusinessAccountsService.forTesting();
+
+    await service.refreshWithRetry(delays: const [Duration.zero]);
+
+    expect(service.accounts.value, isEmpty);
+  });
+
+  group('updateBusinessAccount', () {
+    late List<Object?> bodies;
+
+    setUp(() {
+      bodies = [];
+      TrustworkApiService.instance.dio.httpClientAdapter = MockAdapter((
+        options,
+      ) async {
+        bodies.add(options.data);
+        return jsonBody(200, {
+          ...accountJson(1, 'Admin Co', myRole: 'admin'),
+          'pending_changes': {
+            'name': 'Admin Co',
+            'description': null,
+            'logo_url': null,
+          },
+        });
+      });
+    });
+
+    test('sends only what changed', () async {
+      await TrustworkApiService.instance.updateBusinessAccount(
+        1,
+        name: 'New name',
+      );
+      expect(bodies.single, {'name': 'New name'});
+    });
+
+    test('removeLogo sends an explicit null', () async {
+      final updated = await TrustworkApiService.instance.updateBusinessAccount(
+        1,
+        removeLogo: true,
+      );
+      expect(bodies.single, {'logo_url': null});
+      // The staged change comes back parsed.
+      expect(updated.pendingChanges?.name, 'Admin Co');
+      expect(updated.pendingChanges?.logoUrl, isNull);
+    });
+
+    test('a new logo is sent as its mxc URI', () async {
+      await TrustworkApiService.instance.updateBusinessAccount(
+        1,
+        logoUrl: 'mxc://server/new',
+      );
+      expect(bodies.single, {'logo_url': 'mxc://server/new'});
+    });
   });
 }

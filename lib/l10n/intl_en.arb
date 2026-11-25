@@ -4574,5 +4574,63 @@
   "businessCallingBy": "Calling by:",
   "@businessCallingBy": {},
   "businessLabel": "Business",
-  "@businessLabel": {}
+  "@businessLabel": {},
+  "businessWantsToConnect": "{name} from {business} wants to connect",
+  "@businessWantsToConnect": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "business": {
+        "type": "String"
+      }
+    }
+  },
+  "businessRequestTitle": "{name} ({business})",
+  "@businessRequestTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "business": {
+        "type": "String"
+      }
+    }
+  },
+  "businessChangesPendingTitle": "Changes waiting for approval",
+  "@businessChangesPendingTitle": {},
+  "businessChangesPendingBody": "Others see the current name, claim and logo until Trustwork approves the changes.",
+  "@businessChangesPendingBody": {},
+  "businessPendingName": "New name: {name}",
+  "@businessPendingName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessPendingClaim": "New claim: {claim}",
+  "@businessPendingClaim": {
+    "placeholders": {
+      "claim": {
+        "type": "String"
+      }
+    }
+  },
+  "businessPendingClaimRemoved": "Claim removed",
+  "@businessPendingClaimRemoved": {},
+  "businessPendingLogoNew": "New logo",
+  "@businessPendingLogoNew": {},
+  "businessPendingLogoRemoved": "Logo removed",
+  "@businessPendingLogoRemoved": {},
+  "businessChangesSentForReview": "Changes sent for approval",
+  "@businessChangesSentForReview": {},
+  "businessResendReview": "Send the request again",
+  "@businessResendReview": {},
+  "businessReviewResent": "The request was sent again",
+  "@businessReviewResent": {},
+  "businessChooseLogo": "Choose a new logo",
+  "@businessChooseLogo": {},
+  "businessRemoveLogo": "Remove logo",
+  "@businessRemoveLogo": {}
 }

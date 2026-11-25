@@ -7,7 +7,9 @@ import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/business_accounts/business_widgets.dart';
 import 'package:fluffychat/pages/contact_requests/contact_request_data_sheet.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -264,6 +266,12 @@ class _ContactRequestBubbleState extends State<ContactRequestBubble> {
       contacts: contacts,
     );
 
+    // Sent on behalf of a company. Once accepted, the contacts cache (the
+    // server's word) decides; until then the card is all there is.
+    final business = contacts.isContact(actions.requesterMatrixId)
+        ? contacts.business(actions.requesterMatrixId)
+        : contactRequestBusiness(widget.event);
+
     final systemStyle = DayDivider.labelStyle(tokens, brightness);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -274,8 +282,43 @@ class _ContactRequestBubbleState extends State<ContactRequestBubble> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (business != null)
+              Padding(
+                key: const Key('ContactRequestBusiness'),
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    BusinessLogo(
+                      logoUrl: business.logoUrl,
+                      client: widget.event.room.client,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      business.name,
+                      textAlign: TextAlign.center,
+                      style: tokens.nameList.copyWith(
+                        color: tokens.onSurfaceStrong,
+                      ),
+                    ),
+                    if (business.description?.isNotEmpty ?? false)
+                      Text(
+                        business.description!,
+                        textAlign: TextAlign.center,
+                        style: systemStyle,
+                      ),
+                  ],
+                ),
+              ),
             Text(
-              l10n.contactRequestWantsToConnect(actions.requesterDisplayName),
+              business == null
+                  ? l10n.contactRequestWantsToConnect(
+                      actions.requesterDisplayName,
+                    )
+                  : l10n.businessWantsToConnect(
+                      actions.requesterDisplayName,
+                      business.name,
+                    ),
               textAlign: TextAlign.center,
               style: systemStyle,
             ),

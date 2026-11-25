@@ -56,6 +56,8 @@ void main() {
         case 'activate':
           account()['is_active'] = true;
           return jsonBody(200, account());
+        case 'review-request':
+          return jsonBody(200, account());
         case 'decline' || 'leave':
           accounts.removeWhere((a) => a['id'] == id);
           return jsonBody(204, '');
@@ -255,6 +257,58 @@ void main() {
 
     expect(requests, contains('DELETE /business-accounts/2'));
     expect(accounts, isEmpty);
+  });
+
+  testWidgets('pending application: the admin can have the request re-sent', (
+    tester,
+  ) async {
+    accounts = [
+      accountJson(2, 'Pending Co', status: 'pending', myRole: 'admin'),
+    ];
+    await pump(tester, location: '/business/2');
+
+    await tester.tap(find.byKey(const Key('BusinessResendReview')));
+    await tester.pumpAndSettle();
+
+    expect(requests, contains('POST /business-accounts/2/review-request'));
+    expect(find.text('The request was sent again'), findsOneWidget);
+  });
+
+  testWidgets('admin detail: a staged change is shown next to the approved '
+      'values', (tester) async {
+    accounts = [
+      {
+        ...accountJson(1, 'Admin Co', myRole: 'admin'),
+        'description': 'We fix bikes',
+        'logo_url': 'mxc://server/logo',
+        'pending_changes': {
+          'name': 'Big Co',
+          'description': null,
+          'logo_url': 'mxc://server/logo',
+        },
+      },
+    ];
+    await pump(tester, location: '/business/1');
+
+    // Still the approved name; the proposal is listed separately.
+    expect(find.text('Admin Co'), findsOneWidget);
+    expect(find.byKey(const Key('BusinessPendingChanges')), findsOneWidget);
+    expect(find.text('Changes waiting for approval'), findsOneWidget);
+    expect(find.text('New name: Big Co'), findsOneWidget);
+    expect(find.text('Claim removed'), findsOneWidget);
+    // The logo did not change, so it is not listed.
+    expect(find.text('New logo'), findsNothing);
+    expect(find.text('Logo removed'), findsNothing);
+  });
+
+  testWidgets('admin detail: no notice without a staged change', (
+    tester,
+  ) async {
+    accounts = [accountJson(1, 'Admin Co', myRole: 'admin')];
+    await pump(tester, location: '/business/1');
+
+    expect(find.byKey(const Key('BusinessPendingChanges')), findsNothing);
+    expect(find.byKey(const Key('BusinessResendReview')), findsNothing);
   });
 
   testWidgets('the indicator shows only while a business account is in use', (

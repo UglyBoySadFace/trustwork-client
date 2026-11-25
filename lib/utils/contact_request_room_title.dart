@@ -35,8 +35,15 @@ String contactRequestRoomTitle(Room room, ContactsCache cache, L10n l10n) {
     if (crEvent.senderId == myId) {
       return 'Pending request';
     }
-    return crEvent.content.tryGet<String>('requester_display_name') ??
+    final requester =
+        crEvent.content.tryGet<String>('requester_display_name') ??
         requesterMxid;
+    // Sent on behalf of a company: say so, a bare name would read as a
+    // private person.
+    final business = contactRequestBusiness(crEvent);
+    return business == null
+        ? requester
+        : l10n.businessRequestTitle(requester, business.name);
   }
 
   final group = GroupsService.instance.findByMatrixRoomId(room.id);
@@ -49,6 +56,21 @@ String contactRequestRoomTitle(Room room, ContactsCache cache, L10n l10n) {
 }
 
 const String contactRequestEventType = 'com.trustwork.contact_request';
+
+/// The company the requester of the contact request [crEvent] was acting for
+/// when they sent it (the card's `business`), or null for a personal request.
+ContactBusiness? contactRequestBusiness(Event crEvent) =>
+    ContactBusiness.fromJson(crEvent.content['business']);
+
+/// The company on the other side of [room]: an accepted business contact
+/// (the server's word, from [cache]), or — while the request is still
+/// pending — the company named on the incoming request's card.
+ContactBusiness? roomBusiness(Room room, ContactsCache cache) {
+  final accepted = cache.business(room.directChatMatrixID ?? '');
+  if (accepted != null) return accepted;
+  final pending = pendingIncomingContactRequest(room, cache);
+  return pending == null ? null : contactRequestBusiness(pending);
+}
 
 bool _isCallEvent(Event? event) => event?.type.startsWith('m.call.') == true;
 

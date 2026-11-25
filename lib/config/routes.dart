@@ -244,7 +244,13 @@ abstract class AppRoutes {
         ),
         GoRoute(
           path: ':accountId',
-          redirect: loggedOutRedirect,
+          // Runs before the nested routes too, so their `int.parse` below
+          // only ever sees a valid id: a malformed deep link lands on the
+          // list instead of throwing while the page is built.
+          redirect: (context, state) =>
+              int.tryParse(state.pathParameters['accountId'] ?? '') == null
+              ? businessAccountsPath
+              : loggedOutRedirect(context, state),
           pageBuilder: (context, state) => defaultPageBuilder(
             context,
             state,

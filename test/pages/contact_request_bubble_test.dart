@@ -132,6 +132,48 @@ void main() {
     });
   }
 
+  testWidgets('target: a request sent for a business shows the company', (
+    tester,
+  ) async {
+    final event = Event(
+      content: <String, dynamic>{
+        'request_id': 5,
+        'requester_matrix_id': '@alice:server',
+        'requester_display_name': 'Alice',
+        'target_matrix_id': client.userID,
+        'status': 'pending',
+        'business': {
+          'id': 3,
+          'name': 'Acme',
+          'description': 'We fix bikes',
+          'logo_url': null,
+        },
+      },
+      type: 'com.trustwork.contact_request',
+      eventId: '\$request5',
+      senderId: '@alice:server',
+      originServerTs: DateTime(2025, 10, 23, 18, 56),
+      room: room,
+    );
+    await tester.pumpWidget(await buildApp(event));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('ContactRequestBusiness')), findsOneWidget);
+    expect(find.text('Acme'), findsOneWidget);
+    expect(find.text('We fix bikes'), findsOneWidget);
+    expect(find.text('Alice from Acme wants to connect'), findsOneWidget);
+    expect(find.text('Alice wants to connect'), findsNothing);
+  });
+
+  testWidgets('target: a personal request shows no company', (tester) async {
+    await tester.pumpWidget(
+      await buildApp(buildEvent(senderId: '@alice:server')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('ContactRequestBusiness')), findsNothing);
+  });
+
   testWidgets('target: without an initial message there is no bubble', (
     tester,
   ) async {

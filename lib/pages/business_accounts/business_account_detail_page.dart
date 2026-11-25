@@ -10,6 +10,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/business/business_accounts_service.dart';
 import 'package:fluffychat/utils/show_work_in_progress.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
+import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/trustwork/basic_button.dart';
@@ -117,17 +118,19 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
 
   Future<void> _editName(BusinessAccount account) async {
     final l10n = L10n.of(context);
+    // A staged change is what the admin last asked for: edit that.
+    final current = account.pendingChanges?.name ?? account.name;
     final input = await showTextInputDialog(
       context: context,
       title: l10n.businessEditNameTitle,
       hintText: l10n.businessNameHint,
-      initialText: account.name,
+      initialText: current,
       okLabel: l10n.ok,
       cancelLabel: l10n.cancel,
       maxLength: businessTextMaxLength,
       validator: (text) => text.trim().isEmpty ? l10n.businessNameHint : null,
     );
-    if (input == null || !mounted || input.trim() == account.name) return;
+    if (input == null || !mounted || input.trim() == current) return;
     await _update(account, name: input.trim());
   }
 
@@ -137,7 +140,9 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
       context: context,
       title: l10n.businessEditClaimTitle,
       hintText: l10n.businessClaimHint,
-      initialText: account.description,
+      initialText: account.pendingChanges != null
+          ? account.pendingChanges!.description
+          : account.description,
       okLabel: l10n.ok,
       cancelLabel: l10n.cancel,
       maxLength: businessTextMaxLength,
@@ -150,6 +155,34 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
   }
 
   Future<void> _editLogo(BusinessAccount account) async {
+    final l10n = L10n.of(context);
+    final pending = account.pendingChanges;
+    final current = pending != null ? pending.logoUrl : account.logoUrl;
+    if (current != null) {
+      // There is a logo: replacing it is one choice, removing it the other.
+      final remove = await showModalActionPopup<bool>(
+        context: context,
+        cancelLabel: l10n.cancel,
+        actions: [
+          AdaptiveModalAction(
+            label: l10n.businessChooseLogo,
+            value: false,
+            icon: const Icon(Icons.image_outlined),
+          ),
+          AdaptiveModalAction(
+            label: l10n.businessRemoveLogo,
+            value: true,
+            icon: const Icon(Icons.delete_outline),
+            isDestructive: true,
+          ),
+        ],
+      );
+      if (remove == null || !mounted) return;
+      if (remove) {
+        await _update(account, removeLogo: true);
+        return;
+      }
+    }
     final url = await pickAndUploadBusinessLogo(context);
     if (url == null || !mounted) return;
     await _update(account, logoUrl: url);
@@ -160,15 +193,46 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
     String? name,
     String? description,
     String? logoUrl,
-  }) => _run(() async {
-    await TrustworkApiService.instance.updateBusinessAccount(
-      account.id,
-      name: name,
-      description: description,
-      logoUrl: logoUrl,
+    bool removeLogo = false,
+  }) async {
+    final l10n = L10n.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    BusinessAccount? updated;
+    final done = await _run(() async {
+      updated = await TrustworkApiService.instance.updateBusinessAccount(
+        account.id,
+        name: name,
+        description: description,
+        logoUrl: logoUrl,
+        removeLogo: removeLogo,
+      );
+      await _service.refresh();
+    });
+    // An approved account's edit is only staged: say so, because the page
+    // keeps showing the approved values.
+    if (done && updated?.pendingChanges != null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(l10n.businessChangesSentForReview)),
+        );
+    }
+  }
+
+  /// Has the review link sent to Trustwork again (stuck application or
+  /// staged change). The server allows it once per 10 minutes.
+  Future<void> _resendReview(BusinessAccount account) async {
+    final l10n = L10n.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final done = await _run(
+      () =>
+          TrustworkApiService.instance.resendBusinessReviewRequest(account.id),
     );
-    await _service.refresh();
-  });
+    if (!done) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.businessReviewResent)));
+  }
 
   Future<void> _leave(BusinessAccount account) async {
     final l10n = L10n.of(context);
@@ -342,7 +406,17 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
         ),
       ),
       const SizedBox(height: 20),
-      if (BusinessAccountsService.isAdmin(account))
+      if (BusinessAccountsService.isAdmin(account)) ...[
+        if (!rejected)
+          Center(
+            child: BusinessTextAction(
+              key: const Key('BusinessResendReview'),
+              label: l10n.businessResendReview,
+              icon: Icons.refresh,
+              onPressed: _busy ? null : () => _resendReview(account),
+            ),
+          ),
+        const SizedBox(height: 8),
         Center(
           child: BusinessDestructiveButton(
             key: const Key('BusinessCancelApplication'),
@@ -350,7 +424,60 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
             onPressed: _busy ? null : () => _delete(account),
           ),
         ),
+      ],
     ];
+  }
+
+  /// What the admin changed on an approved account and Trustwork has not
+  /// reviewed yet. The rows above keep showing the approved values.
+  Widget _pendingChanges(BuildContext context, BusinessAccount account) {
+    final l10n = L10n.of(context);
+    final tokens = TrustworkTokens.of(context);
+    final pending = account.pendingChanges!;
+    final lines = [
+      if (pending.name != account.name) l10n.businessPendingName(pending.name),
+      if ((pending.description ?? '') != (account.description ?? ''))
+        (pending.description ?? '').isEmpty
+            ? l10n.businessPendingClaimRemoved
+            : l10n.businessPendingClaim(pending.description!),
+      if (pending.logoUrl != account.logoUrl)
+        pending.logoUrl == null
+            ? l10n.businessPendingLogoRemoved
+            : l10n.businessPendingLogoNew,
+    ];
+    final body = tokens.btnNamesTxt.copyWith(
+      color: tokens.onSurfaceStrong,
+      fontSize: 13,
+      letterSpacing: 0,
+    );
+    return Container(
+      key: const Key('BusinessPendingChanges'),
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: BusinessLogo.tileColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.businessChangesPendingTitle,
+            style: body.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          for (final line in lines) Text(line, style: body),
+          const SizedBox(height: 4),
+          Text(l10n.businessChangesPendingBody, style: body),
+          BusinessTextAction(
+            key: const Key('BusinessResendReview'),
+            label: l10n.businessResendReview,
+            icon: Icons.refresh,
+            onPressed: _busy ? null : () => _resendReview(account),
+          ),
+        ],
+      ),
+    );
   }
 
   List<Widget> _regular(BuildContext context, BusinessAccount account) {
@@ -417,6 +544,7 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
           onPressed: _busy ? null : () => _editDescription(account),
         ),
       ),
+      if (account.pendingChanges != null) _pendingChanges(context, account),
       const SizedBox(height: 24),
       _switchButton(context, account),
       BusinessSectionHeader(l10n.businessPeopleAndComms),

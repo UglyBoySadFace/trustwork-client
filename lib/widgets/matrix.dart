@@ -278,6 +278,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     contactsCache.loadFromStore(store);
+    BusinessAccountsService.instance.loadFromStore(store);
     if (widget.clients.any((c) => c.isLogged())) {
       unawaited(_refreshContactsAndMarkDms(client));
       unawaited(_syncDisplayName());
@@ -651,7 +652,9 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     // Best-effort: the groups list is refetched on the next trigger anyway
     // (login, resume, room leave, contact accepted).
     unawaited(GroupsService.instance.refresh().catchError((_) {}));
-    unawaited(BusinessAccountsService.instance.refresh().catchError((_) {}));
+    // Retried: which account the user acts for lives on the server, and a
+    // failed first fetch must not leave the app looking personal.
+    unawaited(BusinessAccountsService.instance.refreshWithRetry());
     await contactsCache.refresh(store);
     _markContactRoomsAsDm(c);
   }

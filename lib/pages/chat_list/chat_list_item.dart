@@ -185,9 +185,7 @@ class ChatListItem extends StatelessWidget {
             ),
           ),
           statusIcons: [
-            if (Matrix.of(
-                  context,
-                ).contactsCache.business(room.directChatMatrixID ?? '')
+            if (roomBusiness(room, Matrix.of(context).contactsCache)
                 case final business?)
               BusinessLabel(businessName: business.name),
             if (isMuted) const Icon(Icons.notifications_off_outlined, size: 16),
