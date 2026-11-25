@@ -27,6 +27,8 @@ class _$BusinessAccount extends BusinessAccount {
   final int? memberCount;
   @override
   final DateTime createdAt;
+  @override
+  final BusinessPendingChanges? pendingChanges;
 
   factory _$BusinessAccount([void Function(BusinessAccountBuilder)? updates]) =>
       (BusinessAccountBuilder()..update(updates))._build();
@@ -41,7 +43,8 @@ class _$BusinessAccount extends BusinessAccount {
       required this.myStatus,
       this.isActive,
       this.memberCount,
-      required this.createdAt})
+      required this.createdAt,
+      this.pendingChanges})
       : super._();
   @override
   BusinessAccount rebuild(void Function(BusinessAccountBuilder) updates) =>
@@ -63,7 +66,8 @@ class _$BusinessAccount extends BusinessAccount {
         myStatus == other.myStatus &&
         isActive == other.isActive &&
         memberCount == other.memberCount &&
-        createdAt == other.createdAt;
+        createdAt == other.createdAt &&
+        pendingChanges == other.pendingChanges;
   }
 
   @override
@@ -79,6 +83,7 @@ class _$BusinessAccount extends BusinessAccount {
     _$hash = $jc(_$hash, isActive.hashCode);
     _$hash = $jc(_$hash, memberCount.hashCode);
     _$hash = $jc(_$hash, createdAt.hashCode);
+    _$hash = $jc(_$hash, pendingChanges.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -95,7 +100,8 @@ class _$BusinessAccount extends BusinessAccount {
           ..add('myStatus', myStatus)
           ..add('isActive', isActive)
           ..add('memberCount', memberCount)
-          ..add('createdAt', createdAt))
+          ..add('createdAt', createdAt)
+          ..add('pendingChanges', pendingChanges))
         .toString();
   }
 }
@@ -144,6 +150,12 @@ class BusinessAccountBuilder
   DateTime? get createdAt => _$this._createdAt;
   set createdAt(DateTime? createdAt) => _$this._createdAt = createdAt;
 
+  BusinessPendingChangesBuilder? _pendingChanges;
+  BusinessPendingChangesBuilder get pendingChanges =>
+      _$this._pendingChanges ??= BusinessPendingChangesBuilder();
+  set pendingChanges(BusinessPendingChangesBuilder? pendingChanges) =>
+      _$this._pendingChanges = pendingChanges;
+
   BusinessAccountBuilder() {
     BusinessAccount._defaults(this);
   }
@@ -161,6 +173,7 @@ class BusinessAccountBuilder
       _isActive = $v.isActive;
       _memberCount = $v.memberCount;
       _createdAt = $v.createdAt;
+      _pendingChanges = $v.pendingChanges?.toBuilder();
       _$v = null;
     }
     return this;
@@ -180,25 +193,39 @@ class BusinessAccountBuilder
   BusinessAccount build() => _build();
 
   _$BusinessAccount _build() {
-    final _$result = _$v ??
-        _$BusinessAccount._(
-          id: BuiltValueNullFieldError.checkNotNull(
-              id, r'BusinessAccount', 'id'),
-          name: BuiltValueNullFieldError.checkNotNull(
-              name, r'BusinessAccount', 'name'),
-          description: description,
-          logoUrl: logoUrl,
-          status: BuiltValueNullFieldError.checkNotNull(
-              status, r'BusinessAccount', 'status'),
-          myRole: BuiltValueNullFieldError.checkNotNull(
-              myRole, r'BusinessAccount', 'myRole'),
-          myStatus: BuiltValueNullFieldError.checkNotNull(
-              myStatus, r'BusinessAccount', 'myStatus'),
-          isActive: isActive,
-          memberCount: memberCount,
-          createdAt: BuiltValueNullFieldError.checkNotNull(
-              createdAt, r'BusinessAccount', 'createdAt'),
-        );
+    _$BusinessAccount _$result;
+    try {
+      _$result = _$v ??
+          _$BusinessAccount._(
+            id: BuiltValueNullFieldError.checkNotNull(
+                id, r'BusinessAccount', 'id'),
+            name: BuiltValueNullFieldError.checkNotNull(
+                name, r'BusinessAccount', 'name'),
+            description: description,
+            logoUrl: logoUrl,
+            status: BuiltValueNullFieldError.checkNotNull(
+                status, r'BusinessAccount', 'status'),
+            myRole: BuiltValueNullFieldError.checkNotNull(
+                myRole, r'BusinessAccount', 'myRole'),
+            myStatus: BuiltValueNullFieldError.checkNotNull(
+                myStatus, r'BusinessAccount', 'myStatus'),
+            isActive: isActive,
+            memberCount: memberCount,
+            createdAt: BuiltValueNullFieldError.checkNotNull(
+                createdAt, r'BusinessAccount', 'createdAt'),
+            pendingChanges: _pendingChanges?.build(),
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'pendingChanges';
+        _pendingChanges?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+            r'BusinessAccount', _$failedField, e.toString());
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

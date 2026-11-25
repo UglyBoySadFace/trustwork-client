@@ -10,6 +10,7 @@ doc/BusinessAccountUpdate.md
 doc/BusinessAccountsApi.md
 doc/BusinessMember.md
 doc/BusinessMemberInvite.md
+doc/BusinessPendingChanges.md
 doc/BusinessProfile.md
 doc/ContactProfile.md
 doc/ContactRequestCreate.md
@@ -78,6 +79,7 @@ lib/src/model/business_account_create.dart
 lib/src/model/business_account_update.dart
 lib/src/model/business_member.dart
 lib/src/model/business_member_invite.dart
+lib/src/model/business_pending_changes.dart
 lib/src/model/business_profile.dart
 lib/src/model/contact_profile.dart
 lib/src/model/contact_request_create.dart
@@ -117,10 +119,3 @@ lib/src/model/user_profile.dart
 lib/src/model/validation_error.dart
 lib/src/serializers.dart
 pubspec.yaml
-test/business_account_create_test.dart
-test/business_account_test.dart
-test/business_account_update_test.dart
-test/business_accounts_api_test.dart
-test/business_member_invite_test.dart
-test/business_member_test.dart
-test/business_profile_test.dart

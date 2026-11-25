@@ -8,7 +8,7 @@ import 'package:built_value/serializer.dart';
 
 part 'business_account_update.g.dart';
 
-/// Admin edit. Only the fields present in the body change; null clears.
+/// Admin edit. Only the fields present in the body change; null clears.  On an approved account the edit is not applied directly: it is staged as `pending_changes` until Trustwork reviews it.
 ///
 /// Properties:
 /// * [name] 

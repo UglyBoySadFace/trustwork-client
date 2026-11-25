@@ -27,6 +27,7 @@ export 'package:api_client/src/model/business_account_create.dart';
 export 'package:api_client/src/model/business_account_update.dart';
 export 'package:api_client/src/model/business_member.dart';
 export 'package:api_client/src/model/business_member_invite.dart';
+export 'package:api_client/src/model/business_pending_changes.dart';
 export 'package:api_client/src/model/business_profile.dart';
 export 'package:api_client/src/model/contact_profile.dart';
 export 'package:api_client/src/model/contact_request_create.dart';

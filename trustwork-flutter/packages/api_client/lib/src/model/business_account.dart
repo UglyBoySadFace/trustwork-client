@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:api_client/src/model/business_pending_changes.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -21,6 +22,7 @@ part 'business_account.g.dart';
 /// * [isActive] 
 /// * [memberCount] 
 /// * [createdAt] 
+/// * [pendingChanges] 
 @BuiltValue()
 abstract class BusinessAccount implements Built<BusinessAccount, BusinessAccountBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -52,6 +54,9 @@ abstract class BusinessAccount implements Built<BusinessAccount, BusinessAccount
 
   @BuiltValueField(wireName: r'created_at')
   DateTime get createdAt;
+
+  @BuiltValueField(wireName: r'pending_changes')
+  BusinessPendingChanges? get pendingChanges;
 
   BusinessAccount._();
 
@@ -136,6 +141,13 @@ class _$BusinessAccountSerializer implements PrimitiveSerializer<BusinessAccount
       object.createdAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.pendingChanges != null) {
+      yield r'pending_changes';
+      yield serializers.serialize(
+        object.pendingChanges,
+        specifiedType: const FullType.nullable(BusinessPendingChanges),
+      );
+    }
   }
 
   @override
@@ -230,6 +242,14 @@ class _$BusinessAccountSerializer implements PrimitiveSerializer<BusinessAccount
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.createdAt = valueDes;
+          break;
+        case r'pending_changes':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BusinessPendingChanges),
+          ) as BusinessPendingChanges?;
+          if (valueDes == null) continue;
+          result.pendingChanges.replace(valueDes);
           break;
         default:
           unhandled.add(key);

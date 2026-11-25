@@ -21,6 +21,7 @@ Method | HTTP request | Description
 [**listBusinessAccountsBusinessAccountsGet**](BusinessAccountsApi.md#listbusinessaccountsbusinessaccountsget) | **GET** /business-accounts | List Business Accounts
 [**listBusinessMembersBusinessAccountsAccountIdMembersGet**](BusinessAccountsApi.md#listbusinessmembersbusinessaccountsaccountidmembersget) | **GET** /business-accounts/{account_id}/members | List Business Members
 [**removeBusinessMemberBusinessAccountsAccountIdMembersMatrixUserIdDelete**](BusinessAccountsApi.md#removebusinessmemberbusinessaccountsaccountidmembersmatrixuseriddelete) | **DELETE** /business-accounts/{account_id}/members/{matrix_user_id} | Remove Business Member
+[**resendReviewRequestBusinessAccountsAccountIdReviewRequestPost**](BusinessAccountsApi.md#resendreviewrequestbusinessaccountsaccountidreviewrequestpost) | **POST** /business-accounts/{account_id}/review-request | Resend Review Request
 [**updateBusinessAccountBusinessAccountsAccountIdPatch**](BusinessAccountsApi.md#updatebusinessaccountbusinessaccountsaccountidpatch) | **PATCH** /business-accounts/{account_id} | Update Business Account
 
 
@@ -553,12 +554,57 @@ void (empty response body)
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **resendReviewRequestBusinessAccountsAccountIdReviewRequestPost**
+> BusinessAccount resendReviewRequestBusinessAccountsAccountIdReviewRequestPost(accountId)
+
+Resend Review Request
+
+Admin asks for the review link to be sent to Trustwork again.  For an application (or a staged change) that seems stuck. Issues a fresh link — the previous one stops working. 409 when nothing is waiting for review, 429 within 10 minutes of the last request.
+
+### Example
+```dart
+import 'package:api_client/api.dart';
+// TODO Configure OAuth2 access token for authorization: OAuth2PasswordBearer
+//defaultApiClient.getAuthentication<OAuth>('OAuth2PasswordBearer').accessToken = 'YOUR_ACCESS_TOKEN';
+
+final api = ApiClient().getBusinessAccountsApi();
+final int accountId = 56; // int | 
+
+try {
+    final response = api.resendReviewRequestBusinessAccountsAccountIdReviewRequestPost(accountId);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling BusinessAccountsApi->resendReviewRequestBusinessAccountsAccountIdReviewRequestPost: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **accountId** | **int**|  | 
+
+### Return type
+
+[**BusinessAccount**](BusinessAccount.md)
+
+### Authorization
+
+[OAuth2PasswordBearer](../README.md#OAuth2PasswordBearer)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **updateBusinessAccountBusinessAccountsAccountIdPatch**
 > BusinessAccount updateBusinessAccountBusinessAccountsAccountIdPatch(accountId, businessAccountUpdate)
 
 Update Business Account
 
-Admin edits the name, claim or logo. Only fields present in the body change.
+Admin edits the name, claim or logo. Only fields present in the body change.  An account that is not approved (yet) changes right away — the reviewer sees the current values on the review page. An **approved** account does not: the edit is staged as `pending_changes`, staff get a new review link, and what others see stays the approved name/claim/logo until the change is approved. Editing back to the approved values drops the staged change.
 
 ### Example
 ```dart

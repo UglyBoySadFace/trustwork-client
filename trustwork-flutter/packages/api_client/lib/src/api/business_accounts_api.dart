@@ -885,8 +885,88 @@ class BusinessAccountsApi {
     return _response;
   }
 
+  /// Resend Review Request
+  /// Admin asks for the review link to be sent to Trustwork again.  For an application (or a staged change) that seems stuck. Issues a fresh link — the previous one stops working. 409 when nothing is waiting for review, 429 within 10 minutes of the last request.
+  ///
+  /// Parameters:
+  /// * [accountId] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BusinessAccount] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BusinessAccount>> resendReviewRequestBusinessAccountsAccountIdReviewRequestPost({ 
+    required int accountId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/business-accounts/{account_id}/review-request'.replaceAll('{' r'account_id' '}', encodeQueryParameter(_serializers, accountId, const FullType(int)).toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'oauth2',
+            'name': 'OAuth2PasswordBearer',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BusinessAccount? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(BusinessAccount),
+      ) as BusinessAccount;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BusinessAccount>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Update Business Account
-  /// Admin edits the name, claim or logo. Only fields present in the body change.
+  /// Admin edits the name, claim or logo. Only fields present in the body change.  An account that is not approved (yet) changes right away — the reviewer sees the current values on the review page. An **approved** account does not: the edit is staged as &#x60;pending_changes&#x60;, staff get a new review link, and what others see stays the approved name/claim/logo until the change is approved. Editing back to the approved values drops the staged change.
   ///
   /// Parameters:
   /// * [accountId] 
