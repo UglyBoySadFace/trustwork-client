@@ -11,11 +11,14 @@ class _$ContactSummary extends ContactSummary {
   final String? matrixUserId;
   @override
   final String displayName;
+  @override
+  final BusinessProfile? business;
 
   factory _$ContactSummary([void Function(ContactSummaryBuilder)? updates]) =>
       (ContactSummaryBuilder()..update(updates))._build();
 
-  _$ContactSummary._({this.matrixUserId, required this.displayName})
+  _$ContactSummary._(
+      {this.matrixUserId, required this.displayName, this.business})
       : super._();
   @override
   ContactSummary rebuild(void Function(ContactSummaryBuilder) updates) =>
@@ -29,7 +32,8 @@ class _$ContactSummary extends ContactSummary {
     if (identical(other, this)) return true;
     return other is ContactSummary &&
         matrixUserId == other.matrixUserId &&
-        displayName == other.displayName;
+        displayName == other.displayName &&
+        business == other.business;
   }
 
   @override
@@ -37,6 +41,7 @@ class _$ContactSummary extends ContactSummary {
     var _$hash = 0;
     _$hash = $jc(_$hash, matrixUserId.hashCode);
     _$hash = $jc(_$hash, displayName.hashCode);
+    _$hash = $jc(_$hash, business.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -45,7 +50,8 @@ class _$ContactSummary extends ContactSummary {
   String toString() {
     return (newBuiltValueToStringHelper(r'ContactSummary')
           ..add('matrixUserId', matrixUserId)
-          ..add('displayName', displayName))
+          ..add('displayName', displayName)
+          ..add('business', business))
         .toString();
   }
 }
@@ -62,6 +68,11 @@ class ContactSummaryBuilder
   String? get displayName => _$this._displayName;
   set displayName(String? displayName) => _$this._displayName = displayName;
 
+  BusinessProfileBuilder? _business;
+  BusinessProfileBuilder get business =>
+      _$this._business ??= BusinessProfileBuilder();
+  set business(BusinessProfileBuilder? business) => _$this._business = business;
+
   ContactSummaryBuilder() {
     ContactSummary._defaults(this);
   }
@@ -71,6 +82,7 @@ class ContactSummaryBuilder
     if ($v != null) {
       _matrixUserId = $v.matrixUserId;
       _displayName = $v.displayName;
+      _business = $v.business?.toBuilder();
       _$v = null;
     }
     return this;
@@ -90,12 +102,26 @@ class ContactSummaryBuilder
   ContactSummary build() => _build();
 
   _$ContactSummary _build() {
-    final _$result = _$v ??
-        _$ContactSummary._(
-          matrixUserId: matrixUserId,
-          displayName: BuiltValueNullFieldError.checkNotNull(
-              displayName, r'ContactSummary', 'displayName'),
-        );
+    _$ContactSummary _$result;
+    try {
+      _$result = _$v ??
+          _$ContactSummary._(
+            matrixUserId: matrixUserId,
+            displayName: BuiltValueNullFieldError.checkNotNull(
+                displayName, r'ContactSummary', 'displayName'),
+            business: _business?.build(),
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'business';
+        _business?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+            r'ContactSummary', _$failedField, e.toString());
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

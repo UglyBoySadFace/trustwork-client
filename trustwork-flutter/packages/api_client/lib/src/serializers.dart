@@ -16,6 +16,12 @@ import 'package:api_client/src/model/date.dart';
 
 import 'package:api_client/src/model/auth_response.dart';
 import 'package:api_client/src/model/blocked_contact_request.dart';
+import 'package:api_client/src/model/business_account.dart';
+import 'package:api_client/src/model/business_account_create.dart';
+import 'package:api_client/src/model/business_account_update.dart';
+import 'package:api_client/src/model/business_member.dart';
+import 'package:api_client/src/model/business_member_invite.dart';
+import 'package:api_client/src/model/business_profile.dart';
 import 'package:api_client/src/model/contact_profile.dart';
 import 'package:api_client/src/model/contact_request_create.dart';
 import 'package:api_client/src/model/contact_sharing_preferences.dart';
@@ -57,6 +63,12 @@ part 'serializers.g.dart';
 @SerializersFor([
   AuthResponse,
   BlockedContactRequest,
+  BusinessAccount,
+  BusinessAccountCreate,
+  BusinessAccountUpdate,
+  BusinessMember,
+  BusinessMemberInvite,
+  BusinessProfile,
   ContactProfile,
   ContactRequestCreate,
   ContactSharingPreferences,
@@ -95,8 +107,16 @@ part 'serializers.g.dart';
 ])
 Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(BusinessMember)]),
+        () => ListBuilder<BusinessMember>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(ContactSharingPreferences)]),
         () => ListBuilder<ContactSharingPreferences>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(BusinessAccount)]),
+        () => ListBuilder<BusinessAccount>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(IncomingContactRequest)]),

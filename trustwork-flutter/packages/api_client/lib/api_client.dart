@@ -11,6 +11,7 @@ export 'package:api_client/src/serializers.dart';
 export 'package:api_client/src/model/date.dart';
 
 export 'package:api_client/src/api/auth_api.dart';
+export 'package:api_client/src/api/business_accounts_api.dart';
 export 'package:api_client/src/api/contacts_api.dart';
 export 'package:api_client/src/api/email_auth_api.dart';
 export 'package:api_client/src/api/groups_api.dart';
@@ -21,6 +22,12 @@ export 'package:api_client/src/api/token_api.dart';
 
 export 'package:api_client/src/model/auth_response.dart';
 export 'package:api_client/src/model/blocked_contact_request.dart';
+export 'package:api_client/src/model/business_account.dart';
+export 'package:api_client/src/model/business_account_create.dart';
+export 'package:api_client/src/model/business_account_update.dart';
+export 'package:api_client/src/model/business_member.dart';
+export 'package:api_client/src/model/business_member_invite.dart';
+export 'package:api_client/src/model/business_profile.dart';
 export 'package:api_client/src/model/contact_profile.dart';
 export 'package:api_client/src/model/contact_request_create.dart';
 export 'package:api_client/src/model/contact_sharing_preferences.dart';

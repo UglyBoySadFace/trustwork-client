@@ -19,6 +19,8 @@ class _$IncomingContactRequest extends IncomingContactRequest {
   final SharingPreferences requesterSharingPreferences;
   @override
   final String? initialMessage;
+  @override
+  final BusinessProfile? business;
 
   factory _$IncomingContactRequest(
           [void Function(IncomingContactRequestBuilder)? updates]) =>
@@ -30,7 +32,8 @@ class _$IncomingContactRequest extends IncomingContactRequest {
       required this.createdAt,
       required this.requester,
       required this.requesterSharingPreferences,
-      this.initialMessage})
+      this.initialMessage,
+      this.business})
       : super._();
   @override
   IncomingContactRequest rebuild(
@@ -50,7 +53,8 @@ class _$IncomingContactRequest extends IncomingContactRequest {
         createdAt == other.createdAt &&
         requester == other.requester &&
         requesterSharingPreferences == other.requesterSharingPreferences &&
-        initialMessage == other.initialMessage;
+        initialMessage == other.initialMessage &&
+        business == other.business;
   }
 
   @override
@@ -62,6 +66,7 @@ class _$IncomingContactRequest extends IncomingContactRequest {
     _$hash = $jc(_$hash, requester.hashCode);
     _$hash = $jc(_$hash, requesterSharingPreferences.hashCode);
     _$hash = $jc(_$hash, initialMessage.hashCode);
+    _$hash = $jc(_$hash, business.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -74,7 +79,8 @@ class _$IncomingContactRequest extends IncomingContactRequest {
           ..add('createdAt', createdAt)
           ..add('requester', requester)
           ..add('requesterSharingPreferences', requesterSharingPreferences)
-          ..add('initialMessage', initialMessage))
+          ..add('initialMessage', initialMessage)
+          ..add('business', business))
         .toString();
   }
 }
@@ -113,6 +119,11 @@ class IncomingContactRequestBuilder
   set initialMessage(String? initialMessage) =>
       _$this._initialMessage = initialMessage;
 
+  BusinessProfileBuilder? _business;
+  BusinessProfileBuilder get business =>
+      _$this._business ??= BusinessProfileBuilder();
+  set business(BusinessProfileBuilder? business) => _$this._business = business;
+
   IncomingContactRequestBuilder() {
     IncomingContactRequest._defaults(this);
   }
@@ -126,6 +137,7 @@ class IncomingContactRequestBuilder
       _requester = $v.requester.toBuilder();
       _requesterSharingPreferences = $v.requesterSharingPreferences.toBuilder();
       _initialMessage = $v.initialMessage;
+      _business = $v.business?.toBuilder();
       _$v = null;
     }
     return this;
@@ -158,6 +170,7 @@ class IncomingContactRequestBuilder
             requester: requester.build(),
             requesterSharingPreferences: requesterSharingPreferences.build(),
             initialMessage: initialMessage,
+            business: _business?.build(),
           );
     } catch (_) {
       late String _$failedField;
@@ -166,6 +179,9 @@ class IncomingContactRequestBuilder
         requester.build();
         _$failedField = 'requesterSharingPreferences';
         requesterSharingPreferences.build();
+
+        _$failedField = 'business';
+        _business?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'IncomingContactRequest', _$failedField, e.toString());

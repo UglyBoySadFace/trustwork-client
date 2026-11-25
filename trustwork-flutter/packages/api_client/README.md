@@ -70,6 +70,19 @@ Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 [*AuthApi*](doc/AuthApi.md) | [**bankidCallbackAuthBankidCallbackGet**](doc/AuthApi.md#bankidcallbackauthbankidcallbackget) | **GET** /auth/bankid/callback | Bankid Callback
 [*AuthApi*](doc/AuthApi.md) | [**bankidStartAuthBankidStartGet**](doc/AuthApi.md#bankidstartauthbankidstartget) | **GET** /auth/bankid/start | Bankid Start
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**activateBusinessAccountBusinessAccountsAccountIdActivatePost**](doc/BusinessAccountsApi.md#activatebusinessaccountbusinessaccountsaccountidactivatepost) | **POST** /business-accounts/{account_id}/activate | Activate Business Account
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**createBusinessAccountBusinessAccountsPost**](doc/BusinessAccountsApi.md#createbusinessaccountbusinessaccountspost) | **POST** /business-accounts | Create Business Account
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**deactivateBusinessAccountBusinessAccountsDeactivatePost**](doc/BusinessAccountsApi.md#deactivatebusinessaccountbusinessaccountsdeactivatepost) | **POST** /business-accounts/deactivate | Deactivate Business Account
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**declineBusinessAccountBusinessAccountsAccountIdDeclinePost**](doc/BusinessAccountsApi.md#declinebusinessaccountbusinessaccountsaccountiddeclinepost) | **POST** /business-accounts/{account_id}/decline | Decline Business Account
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**deleteBusinessAccountBusinessAccountsAccountIdDelete**](doc/BusinessAccountsApi.md#deletebusinessaccountbusinessaccountsaccountiddelete) | **DELETE** /business-accounts/{account_id} | Delete Business Account
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**getBusinessAccountBusinessAccountsAccountIdGet**](doc/BusinessAccountsApi.md#getbusinessaccountbusinessaccountsaccountidget) | **GET** /business-accounts/{account_id} | Get Business Account
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**inviteBusinessMemberBusinessAccountsAccountIdMembersPost**](doc/BusinessAccountsApi.md#invitebusinessmemberbusinessaccountsaccountidmemberspost) | **POST** /business-accounts/{account_id}/members | Invite Business Member
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**joinBusinessAccountBusinessAccountsAccountIdJoinPost**](doc/BusinessAccountsApi.md#joinbusinessaccountbusinessaccountsaccountidjoinpost) | **POST** /business-accounts/{account_id}/join | Join Business Account
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**leaveBusinessAccountBusinessAccountsAccountIdLeavePost**](doc/BusinessAccountsApi.md#leavebusinessaccountbusinessaccountsaccountidleavepost) | **POST** /business-accounts/{account_id}/leave | Leave Business Account
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**listBusinessAccountsBusinessAccountsGet**](doc/BusinessAccountsApi.md#listbusinessaccountsbusinessaccountsget) | **GET** /business-accounts | List Business Accounts
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**listBusinessMembersBusinessAccountsAccountIdMembersGet**](doc/BusinessAccountsApi.md#listbusinessmembersbusinessaccountsaccountidmembersget) | **GET** /business-accounts/{account_id}/members | List Business Members
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**removeBusinessMemberBusinessAccountsAccountIdMembersMatrixUserIdDelete**](doc/BusinessAccountsApi.md#removebusinessmemberbusinessaccountsaccountidmembersmatrixuseriddelete) | **DELETE** /business-accounts/{account_id}/members/{matrix_user_id} | Remove Business Member
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**updateBusinessAccountBusinessAccountsAccountIdPatch**](doc/BusinessAccountsApi.md#updatebusinessaccountbusinessaccountsaccountidpatch) | **PATCH** /business-accounts/{account_id} | Update Business Account
 [*ContactsApi*](doc/ContactsApi.md) | [**acceptContactRequestContactsRequestsRequestIdAcceptPost**](doc/ContactsApi.md#acceptcontactrequestcontactsrequestsrequestidacceptpost) | **POST** /contacts/requests/{request_id}/accept | Accept Contact Request
 [*ContactsApi*](doc/ContactsApi.md) | [**blockContactRequestContactsRequestsRequestIdBlockPost**](doc/ContactsApi.md#blockcontactrequestcontactsrequestsrequestidblockpost) | **POST** /contacts/requests/{request_id}/block | Block Contact Request
 [*ContactsApi*](doc/ContactsApi.md) | [**createContactRequestContactsRequestsPost**](doc/ContactsApi.md#createcontactrequestcontactsrequestspost) | **POST** /contacts/requests | Create Contact Request
@@ -121,6 +134,12 @@ Class | Method | HTTP request | Description
 
  - [AuthResponse](doc/AuthResponse.md)
  - [BlockedContactRequest](doc/BlockedContactRequest.md)
+ - [BusinessAccount](doc/BusinessAccount.md)
+ - [BusinessAccountCreate](doc/BusinessAccountCreate.md)
+ - [BusinessAccountUpdate](doc/BusinessAccountUpdate.md)
+ - [BusinessMember](doc/BusinessMember.md)
+ - [BusinessMemberInvite](doc/BusinessMemberInvite.md)
+ - [BusinessProfile](doc/BusinessProfile.md)
  - [ContactProfile](doc/ContactProfile.md)
  - [ContactRequestCreate](doc/ContactRequestCreate.md)
  - [ContactSharingPreferences](doc/ContactSharingPreferences.md)

@@ -14,6 +14,7 @@ Name | Type | Description | Notes
 **requester** | [**ContactProfile**](ContactProfile.md) |  | 
 **requesterSharingPreferences** | [**SharingPreferences**](SharingPreferences.md) |  | 
 **initialMessage** | **String** |  | [optional] 
+**business** | [**BusinessProfile**](BusinessProfile.md) |  | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

@@ -4,6 +4,13 @@ analysis_options.yaml
 doc/AuthApi.md
 doc/AuthResponse.md
 doc/BlockedContactRequest.md
+doc/BusinessAccount.md
+doc/BusinessAccountCreate.md
+doc/BusinessAccountUpdate.md
+doc/BusinessAccountsApi.md
+doc/BusinessMember.md
+doc/BusinessMemberInvite.md
+doc/BusinessProfile.md
 doc/ContactProfile.md
 doc/ContactRequestCreate.md
 doc/ContactSharingPreferences.md
@@ -49,6 +56,7 @@ doc/ValidationError.md
 lib/api_client.dart
 lib/src/api.dart
 lib/src/api/auth_api.dart
+lib/src/api/business_accounts_api.dart
 lib/src/api/contacts_api.dart
 lib/src/api/email_auth_api.dart
 lib/src/api/groups_api.dart
@@ -65,6 +73,12 @@ lib/src/auth/oauth.dart
 lib/src/date_serializer.dart
 lib/src/model/auth_response.dart
 lib/src/model/blocked_contact_request.dart
+lib/src/model/business_account.dart
+lib/src/model/business_account_create.dart
+lib/src/model/business_account_update.dart
+lib/src/model/business_member.dart
+lib/src/model/business_member_invite.dart
+lib/src/model/business_profile.dart
 lib/src/model/contact_profile.dart
 lib/src/model/contact_request_create.dart
 lib/src/model/contact_sharing_preferences.dart
@@ -103,4 +117,10 @@ lib/src/model/user_profile.dart
 lib/src/model/validation_error.dart
 lib/src/serializers.dart
 pubspec.yaml
-test/contact_sharing_preferences_test.dart
+test/business_account_create_test.dart
+test/business_account_test.dart
+test/business_account_update_test.dart
+test/business_accounts_api_test.dart
+test/business_member_invite_test.dart
+test/business_member_test.dart
+test/business_profile_test.dart

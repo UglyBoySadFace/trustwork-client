@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:api_client/src/model/business_profile.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -13,6 +14,7 @@ part 'contact_summary.g.dart';
 /// Properties:
 /// * [matrixUserId] 
 /// * [displayName] 
+/// * [business] 
 @BuiltValue()
 abstract class ContactSummary implements Built<ContactSummary, ContactSummaryBuilder> {
   @BuiltValueField(wireName: r'matrix_user_id')
@@ -20,6 +22,9 @@ abstract class ContactSummary implements Built<ContactSummary, ContactSummaryBui
 
   @BuiltValueField(wireName: r'display_name')
   String get displayName;
+
+  @BuiltValueField(wireName: r'business')
+  BusinessProfile? get business;
 
   ContactSummary._();
 
@@ -56,6 +61,13 @@ class _$ContactSummarySerializer implements PrimitiveSerializer<ContactSummary> 
       object.displayName,
       specifiedType: const FullType(String),
     );
+    if (object.business != null) {
+      yield r'business';
+      yield serializers.serialize(
+        object.business,
+        specifiedType: const FullType.nullable(BusinessProfile),
+      );
+    }
   }
 
   @override
@@ -93,6 +105,14 @@ class _$ContactSummarySerializer implements PrimitiveSerializer<ContactSummary> 
             specifiedType: const FullType(String),
           ) as String;
           result.displayName = valueDes;
+          break;
+        case r'business':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BusinessProfile),
+          ) as BusinessProfile?;
+          if (valueDes == null) continue;
+          result.business.replace(valueDes);
           break;
         default:
           unhandled.add(key);
