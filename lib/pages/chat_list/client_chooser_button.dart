@@ -8,6 +8,8 @@ import 'package:url_launcher/url_launcher_string.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/business_accounts/switch_business_account.dart';
+import 'package:fluffychat/utils/business/business_accounts_service.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
@@ -25,6 +27,7 @@ List<SettingsAction> chatListMenuActions({
   SettingsAction.invite,
   if (showSpaces) SettingsAction.spaces,
   if (showDonate) SettingsAction.support,
+  SettingsAction.businessAccount,
   SettingsAction.settings,
 ];
 
@@ -79,6 +82,18 @@ class ClientChooserButton extends StatelessWidget {
               l10n.donate,
             ),
           ],
+          // Figma `Menu`: its own block between two dividers. Reads "Switch
+          // to personal account" while a business account is in use.
+          SettingsAction.businessAccount => [
+            const PopupMenuDivider(),
+            item(
+              action,
+              const Icon(Icons.switch_account_outlined),
+              BusinessAccountsService.instance.active == null
+                  ? l10n.businessUseAccount
+                  : l10n.businessSwitchToPersonal,
+            ),
+          ],
           SettingsAction.settings => [
             const PopupMenuDivider(),
             item(action, const Icon(Icons.settings_outlined), l10n.settings),
@@ -121,6 +136,8 @@ class ClientChooserButton extends StatelessWidget {
         controller.setActiveFilter(ActiveFilter.spaces);
       case SettingsAction.setStatus:
         controller.setStatus();
+      case SettingsAction.businessAccount:
+        unawaited(toggleBusinessAccount(context));
       case SettingsAction.settings:
         // Pushed over the Chats tab so back returns to the chat list.
         unawaited(context.push('/settings'));
@@ -128,4 +145,12 @@ class ClientChooserButton extends StatelessWidget {
   }
 }
 
-enum SettingsAction { newGroup, setStatus, invite, support, spaces, settings }
+enum SettingsAction {
+  newGroup,
+  setStatus,
+  invite,
+  support,
+  spaces,
+  businessAccount,
+  settings,
+}

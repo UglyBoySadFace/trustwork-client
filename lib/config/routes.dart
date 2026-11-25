@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:api_client/api_client.dart';
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 
@@ -9,6 +10,13 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/pages/archive/archive.dart';
 import 'package:fluffychat/pages/bootstrap/bootstrap_dialog.dart';
+import 'package:fluffychat/pages/business_accounts/business_account_create_page.dart';
+import 'package:fluffychat/pages/business_accounts/business_account_detail_page.dart';
+import 'package:fluffychat/pages/business_accounts/business_accounts_page.dart';
+import 'package:fluffychat/pages/business_accounts/business_add_member_page.dart';
+import 'package:fluffychat/pages/business_accounts/business_member_page.dart';
+import 'package:fluffychat/pages/business_accounts/business_members_page.dart';
+import 'package:fluffychat/pages/business_accounts/business_widgets.dart';
 import 'package:fluffychat/pages/calls/calls_page.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat_access_settings/chat_access_settings_controller.dart';
@@ -216,6 +224,77 @@ abstract class AppRoutes {
         state,
         BootstrapDialog(wipe: state.uri.queryParameters['wipe'] == 'true'),
       ),
+    ),
+    // Business accounts open OVER the current tab (`context.push`), like
+    // Settings: reachable from the chat-list menu, My Info and Account.
+    GoRoute(
+      path: businessAccountsPath,
+      redirect: loggedOutRedirect,
+      pageBuilder: (context, state) =>
+          defaultPageBuilder(context, state, const BusinessAccountsPage()),
+      routes: [
+        GoRoute(
+          path: 'new',
+          redirect: loggedOutRedirect,
+          pageBuilder: (context, state) => defaultPageBuilder(
+            context,
+            state,
+            const BusinessAccountCreatePage(),
+          ),
+        ),
+        GoRoute(
+          path: ':accountId',
+          redirect: loggedOutRedirect,
+          pageBuilder: (context, state) => defaultPageBuilder(
+            context,
+            state,
+            BusinessAccountDetailPage(
+              accountId: int.parse(state.pathParameters['accountId']!),
+            ),
+          ),
+          routes: [
+            GoRoute(
+              path: 'people',
+              redirect: loggedOutRedirect,
+              pageBuilder: (context, state) => defaultPageBuilder(
+                context,
+                state,
+                BusinessMembersPage(
+                  accountId: int.parse(state.pathParameters['accountId']!),
+                ),
+              ),
+              routes: [
+                GoRoute(
+                  path: 'add',
+                  redirect: loggedOutRedirect,
+                  pageBuilder: (context, state) => defaultPageBuilder(
+                    context,
+                    state,
+                    BusinessAddMemberPage(
+                      accountId: int.parse(state.pathParameters['accountId']!),
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'member/:mxid',
+                  redirect: loggedOutRedirect,
+                  pageBuilder: (context, state) => defaultPageBuilder(
+                    context,
+                    state,
+                    BusinessMemberPage(
+                      accountId: int.parse(state.pathParameters['accountId']!),
+                      matrixUserId: state.pathParameters['mxid']!,
+                      initial: state.extra is BusinessMember
+                          ? state.extra as BusinessMember
+                          : null,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
     ),
     // Settings opens OVER the current tab (`context.push('/settings')`), so
     // back returns to the tab it was opened from. Kept outside the

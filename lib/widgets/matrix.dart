@@ -20,6 +20,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/onboarding/onboarding_flow_coordinator.dart';
+import 'package:fluffychat/utils/business/business_accounts_service.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
@@ -385,6 +386,9 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
         widget.clients.remove(c);
         ClientManager.removeClientNameFromStore(c.clientName, store);
         InitWithRestoreExtension.deleteSessionBackup(name);
+        // The next user must not see (or appear to act for) this one's
+        // business accounts while their own list loads.
+        BusinessAccountsService.instance.clear();
         // One device per user: if another phone signed in, the middleware
         // deleted this Matrix device and the SDK already wiped local data.
         // Find out whether that's why, and drop the Trustwork tokens too.
@@ -647,6 +651,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     // Best-effort: the groups list is refetched on the next trigger anyway
     // (login, resume, room leave, contact accepted).
     unawaited(GroupsService.instance.refresh().catchError((_) {}));
+    unawaited(BusinessAccountsService.instance.refresh().catchError((_) {}));
     await contactsCache.refresh(store);
     _markContactRoomsAsDm(c);
   }
@@ -657,6 +662,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
   /// immediately.
   Future<void> refreshContactsAndGroups() async {
     await GroupsService.instance.refresh().catchError((_) {});
+    unawaited(BusinessAccountsService.instance.refresh().catchError((_) {}));
     await contactsCache.refresh(store);
     _markContactRoomsAsDm(client);
   }

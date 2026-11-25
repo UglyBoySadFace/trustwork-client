@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/config/themes.dart';
+import 'package:fluffychat/pages/business_accounts/switch_business_account.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
 import 'package:fluffychat/widgets/layouts/trustwork_background.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -111,12 +112,19 @@ class TrustworkTabShell extends StatelessWidget {
                       padding: EdgeInsets.only(
                         bottom: MediaQuery.paddingOf(context).bottom,
                       ),
-                      child: _ChatsBadgeBuilder(
-                        builder: (context, unread) => BottomNavNew(
-                          current: branchTabs[navigationShell.currentIndex],
-                          chatsBadge: unread,
-                          onSelect: _onSelect,
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Only while acting for a business account.
+                          const BusinessActiveBanner(),
+                          _ChatsBadgeBuilder(
+                            builder: (context, unread) => BottomNavNew(
+                              current: branchTabs[navigationShell.currentIndex],
+                              chatsBadge: unread,
+                              onSelect: _onSelect,
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   : null,

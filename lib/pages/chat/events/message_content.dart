@@ -21,6 +21,7 @@ import '../../../utils/event_checkbox_extension.dart';
 import '../../../utils/platform_infos.dart';
 import '../../../utils/url_launcher.dart';
 import 'audio_player.dart';
+import 'business_invite_bubble.dart';
 import 'chat_bubble.dart';
 import 'contact_request_bubble.dart';
 import 'cute_events.dart';
@@ -332,6 +333,8 @@ class MessageContent extends StatelessWidget {
         return GroupInviteBubble(event: event);
       case 'com.trustwork.suggestion_created':
         return SuggestionCreatedBubble(event: event);
+      case 'com.trustwork.business_invite':
+        return BusinessInviteBubble(event: event);
       default:
         return _ButtonContent(
           label: L10n.of(context).userSentUnknownEvent(

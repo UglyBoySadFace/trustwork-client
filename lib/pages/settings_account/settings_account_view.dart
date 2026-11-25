@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/business_accounts/business_widgets.dart';
 import 'package:fluffychat/utils/show_work_in_progress.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'settings_account.dart';
@@ -29,10 +30,14 @@ class SettingsAccountView extends StatelessWidget {
               // Pushed inside Settings so back returns here, not to the tab.
               onTap: () => context.push('/settings/account/my-info'),
             ),
+            ListTile(
+              key: const Key('AccountLinkedBusinessAccounts'),
+              title: Text(L10n.of(context).linkedBusinessAccounts),
+              onTap: () => context.push(businessAccountsPath),
+            ),
             for (final label in [
               L10n.of(context).reverify,
               L10n.of(context).subscription,
-              L10n.of(context).linkedBusinessAccounts,
               L10n.of(context).linkedKidsAccounts,
             ])
               ListTile(

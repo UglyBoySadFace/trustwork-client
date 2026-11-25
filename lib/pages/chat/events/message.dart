@@ -98,6 +98,7 @@ class Message extends StatelessWidget {
       'com.trustwork.data_request',
       'com.trustwork.group_invite',
       'com.trustwork.suggestion_created',
+      'com.trustwork.business_invite',
     }.contains(event.type)) {
       if (event.type.startsWith('m.call.')) {
         return const SizedBox.shrink();

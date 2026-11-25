@@ -4,6 +4,7 @@ import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/business_accounts/business_widgets.dart';
 import 'package:fluffychat/pages/dialer/view_model/caller_identity_view_model.dart';
 import 'package:fluffychat/utils/trustwork_identity.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -158,29 +159,88 @@ class CallerHeader extends StatelessWidget {
       _ => null,
     };
 
+    final business = identity.business;
     final details = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (showsAvatar(identity)) ...[
-          Avatar(
-            mxContent: identity.isContact ? avatarUrl : null,
-            name: identity.isContact ? identity.name : null,
+        // Business call (Figma `Receiving a call from a business account`):
+        // the company leads, the person is "Calling by".
+        if (business != null) ...[
+          BusinessLogo(
+            key: const Key('CallerHeaderBusinessLogo'),
+            logoUrl: business.logoUrl,
+            size: BusinessLogo.callSize,
             client: client,
-            size: AvatarSize.big.dimension,
-            identity: identity.isContact
-                ? AvatarIdentity.known
-                : AvatarIdentity.unknown,
-            trustworkBadge: peer != null && isTrustworkUser(peer),
           ),
           const SizedBox(height: avatarToName),
+          Text(
+            business.name,
+            key: const Key('CallerHeaderBusinessName'),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.callerName.copyWith(color: tokens.onSurfaceStrong),
+          ),
+          if (business.description case final claim? when claim.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                claim,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: tokens.btnNamesTxt.copyWith(
+                  color: tokens.onSurfaceStrong,
+                  fontSize: 11,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ),
+          const SizedBox(height: 28),
+          Text(
+            l10n.businessCallingBy,
+            textAlign: TextAlign.center,
+            style: tokens.btnNamesTxt.copyWith(
+              color: tokens.onSurfaceStrong,
+              fontSize: 11,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            identity.name,
+            key: const Key('CallerHeaderName'),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.nameList.copyWith(
+              color: tokens.onSurfaceStrong,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ] else ...[
+          if (showsAvatar(identity)) ...[
+            Avatar(
+              mxContent: identity.isContact ? avatarUrl : null,
+              name: identity.isContact ? identity.name : null,
+              client: client,
+              size: AvatarSize.big.dimension,
+              identity: identity.isContact
+                  ? AvatarIdentity.known
+                  : AvatarIdentity.unknown,
+              trustworkBadge: peer != null && isTrustworkUser(peer),
+            ),
+            const SizedBox(height: avatarToName),
+          ],
+          name,
         ],
-        name,
-        if (identity.showNotContactBadge) ...[
+        // A business caller's ID and country come first, the badge last.
+        if (business == null && identity.showNotContactBadge) ...[
           const SizedBox(height: nameToBadge),
           const _NotContactBadge(),
         ],
         if (identity.showTrustworkId) ...[
-          const SizedBox(height: badgeToId),
+          SizedBox(height: business == null ? badgeToId : idToCountry),
           Text(
             l10n.trustworkIdLabel(identity.trustworkId),
             key: const Key('CallerHeaderTrustworkId'),
@@ -201,6 +261,10 @@ class CallerHeader extends StatelessWidget {
               letterSpacing: 1.1,
             ),
           ),
+        ],
+        if (business != null && identity.showNotContactBadge) ...[
+          const SizedBox(height: badgeToId),
+          const _NotContactBadge(),
         ],
         if (statusLine != null) ...[const SizedBox(height: 8), statusLine],
       ],

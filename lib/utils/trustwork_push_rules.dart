@@ -12,6 +12,7 @@ const _notifiableTrustworkEventTypes = <String>[
   'com.trustwork.data_request',
   'com.trustwork.group_invite',
   'com.trustwork.suggestion_created',
+  'com.trustwork.business_invite',
 ];
 
 /// Ensures an override push rule exists for each Trustwork custom event type

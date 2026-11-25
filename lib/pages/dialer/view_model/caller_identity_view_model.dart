@@ -28,6 +28,11 @@ class CallerIdentity {
   /// True while the incoming-request lookup is in flight.
   final bool loading;
 
+  /// The company the peer is calling for, when they reached the user on
+  /// behalf of a business account. The call screen then leads with the
+  /// company and shows [name] as "Calling by". Never set for outgoing calls.
+  final ContactBusiness? business;
+
   const CallerIdentity({
     required this.peerMxid,
     required this.name,
@@ -35,6 +40,7 @@ class CallerIdentity {
     required this.isContact,
     required this.isOutgoing,
     this.loading = false,
+    this.business,
   });
 
   /// A known peer that isn't an accepted contact.
@@ -46,15 +52,20 @@ class CallerIdentity {
   /// The ID line is redundant when the name already is the ID.
   bool get showTrustworkId => trustworkId.isNotEmpty && name != trustworkId;
 
-  CallerIdentity copyWith({String? name, bool? isContact, bool? loading}) =>
-      CallerIdentity(
-        peerMxid: peerMxid,
-        name: name ?? this.name,
-        trustworkId: trustworkId,
-        isContact: isContact ?? this.isContact,
-        isOutgoing: isOutgoing,
-        loading: loading ?? this.loading,
-      );
+  CallerIdentity copyWith({
+    String? name,
+    bool? isContact,
+    bool? loading,
+    ContactBusiness? business,
+  }) => CallerIdentity(
+    peerMxid: peerMxid,
+    name: name ?? this.name,
+    trustworkId: trustworkId,
+    isContact: isContact ?? this.isContact,
+    isOutgoing: isOutgoing,
+    loading: loading ?? this.loading,
+    business: business ?? this.business,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -64,11 +75,19 @@ class CallerIdentity {
       other.trustworkId == trustworkId &&
       other.isContact == isContact &&
       other.isOutgoing == isOutgoing &&
-      other.loading == loading;
+      other.loading == loading &&
+      other.business == business;
 
   @override
-  int get hashCode =>
-      Object.hash(peerMxid, name, trustworkId, isContact, isOutgoing, loading);
+  int get hashCode => Object.hash(
+    peerMxid,
+    name,
+    trustworkId,
+    isContact,
+    isOutgoing,
+    loading,
+    business,
+  );
 }
 
 /// Resolves the caller name for one call.
@@ -86,6 +105,7 @@ class CallerIdentityViewModel extends ValueNotifier<CallerIdentity> {
   bool _disposed = false;
   bool _lookupStarted = false;
   String? _requesterName;
+  ContactBusiness? _requesterBusiness;
 
   CallerIdentityViewModel({
     required String? peerMxid,
@@ -131,13 +151,15 @@ class CallerIdentityViewModel extends ValueNotifier<CallerIdentity> {
     final isContact = contactsCache.isContact(peerMxid);
     return CallerIdentity(
       peerMxid: peerMxid,
-      name: isContact
-          ? contactsCache.label(peerMxid)
-          : opaqueNameFor(peerMxid),
+      name: isContact ? contactsCache.label(peerMxid) : opaqueNameFor(peerMxid),
       trustworkId: formatTrustworkId(peerMxid),
       isContact: isContact,
       isOutgoing: isOutgoing,
       loading: !isContact && !isOutgoing,
+      // A business contact calling back in: still the company.
+      business: isContact && !isOutgoing
+          ? contactsCache.business(peerMxid)
+          : null,
     );
   }
 
@@ -158,6 +180,15 @@ class CallerIdentityViewModel extends ValueNotifier<CallerIdentity> {
           matches.firstOrNull;
       final name = match?.requester.displayName.trim();
       if (name != null && name.isNotEmpty) _requesterName = name;
+      // The request was sent on behalf of a business account.
+      if (match?.business case final business?) {
+        _requesterBusiness = ContactBusiness(
+          id: business.id,
+          name: business.name,
+          description: business.description,
+          logoUrl: business.logoUrl,
+        );
+      }
     } catch (e, s) {
       Logs().w('[VOIP] caller name lookup failed for $peer', e, s);
     }
@@ -168,6 +199,7 @@ class CallerIdentityViewModel extends ValueNotifier<CallerIdentity> {
         : current.copyWith(
             name: _requesterName ?? opaqueNameFor(peer),
             loading: false,
+            business: _requesterBusiness,
           );
   }
 
@@ -184,6 +216,9 @@ class CallerIdentityViewModel extends ValueNotifier<CallerIdentity> {
           : value.isOutgoing
           ? opaqueNameFor(peer)
           : _requesterName ?? opaqueNameFor(peer),
+      business: isContact && !value.isOutgoing
+          ? contactsCache.business(peer)
+          : null,
     );
   }
 

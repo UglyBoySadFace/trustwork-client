@@ -5,6 +5,7 @@ import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/business_accounts/business_widgets.dart';
 import 'package:fluffychat/pages/chat_list/unread_bubble.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/groups/groups_service.dart';
@@ -184,6 +185,11 @@ class ChatListItem extends StatelessWidget {
             ),
           ),
           statusIcons: [
+            if (Matrix.of(
+                  context,
+                ).contactsCache.business(room.directChatMatrixID ?? '')
+                case final business?)
+              BusinessLabel(businessName: business.name),
             if (isMuted) const Icon(Icons.notifications_off_outlined, size: 16),
             if (room.isFavourite)
               Icon(Icons.push_pin, size: 16, color: theme.colorScheme.primary),

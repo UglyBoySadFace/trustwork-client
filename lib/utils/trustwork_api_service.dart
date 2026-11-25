@@ -58,6 +58,7 @@ class TrustworkApiService {
   SharingApi get sharing => _apiClient.getSharingApi();
   ContactsApi get contacts => _apiClient.getContactsApi();
   GroupsApi get groups => _apiClient.getGroupsApi();
+  BusinessAccountsApi get business => _apiClient.getBusinessAccountsApi();
 
   Map<String, String> _authHeader(String token) =>
       <String, String>{'Authorization': 'Bearer $token'};
@@ -397,6 +398,168 @@ class TrustworkApiService {
       return null;
     }
   }
+
+  // --- Business accounts -------------------------------------------------
+
+  /// Business accounts I belong to (`myStatus: joined`) and my open
+  /// invitations (`myStatus: invited`).
+  Future<BuiltList<BusinessAccount>> listBusinessAccounts() async {
+    final response = await authedRequest(
+      (token) => business.listBusinessAccountsBusinessAccountsGet(
+        headers: _authHeader(token),
+      ),
+    );
+    return response.data ?? BuiltList();
+  }
+
+  Future<BusinessAccount> getBusinessAccount(int accountId) async {
+    final response = await authedRequest(
+      (token) => business.getBusinessAccountBusinessAccountsAccountIdGet(
+        accountId: accountId,
+        headers: _authHeader(token),
+      ),
+    );
+    return response.data!;
+  }
+
+  /// Submits a business account for approval; the caller becomes its admin.
+  /// [logoUrl] is the `mxc://` URI of an already uploaded logo.
+  Future<BusinessAccount> createBusinessAccount({
+    required String name,
+    String? description,
+    String? logoUrl,
+  }) async {
+    final response = await authedRequest(
+      (token) => business.createBusinessAccountBusinessAccountsPost(
+        businessAccountCreate: BusinessAccountCreate(
+          (b) => b
+            ..name = name
+            ..description = description
+            ..logoUrl = logoUrl,
+        ),
+        headers: _authHeader(token),
+      ),
+    );
+    return response.data!;
+  }
+
+  /// Admin edit. Only the non-null arguments change; an empty [description]
+  /// clears it.
+  Future<BusinessAccount> updateBusinessAccount(
+    int accountId, {
+    String? name,
+    String? description,
+    String? logoUrl,
+  }) async {
+    final response = await authedRequest(
+      (token) => business.updateBusinessAccountBusinessAccountsAccountIdPatch(
+        accountId: accountId,
+        businessAccountUpdate: BusinessAccountUpdate(
+          (b) => b
+            ..name = name
+            ..description = description
+            ..logoUrl = logoUrl,
+        ),
+        headers: _authHeader(token),
+      ),
+    );
+    return response.data!;
+  }
+
+  /// Admin cancels the application or the whole account.
+  Future<void> deleteBusinessAccount(int accountId) => authedRequest(
+    (token) => business.deleteBusinessAccountBusinessAccountsAccountIdDelete(
+      accountId: accountId,
+      headers: _authHeader(token),
+    ),
+  );
+
+  /// Switches into the account: what I send next carries the company.
+  Future<BusinessAccount> activateBusinessAccount(int accountId) async {
+    final response = await authedRequest(
+      (token) =>
+          business.activateBusinessAccountBusinessAccountsAccountIdActivatePost(
+            accountId: accountId,
+            headers: _authHeader(token),
+          ),
+    );
+    return response.data!;
+  }
+
+  /// Switches back to the personal account.
+  Future<void> deactivateBusinessAccount() => authedRequest(
+    (token) => business.deactivateBusinessAccountBusinessAccountsDeactivatePost(
+      headers: _authHeader(token),
+    ),
+  );
+
+  Future<BusinessAccount> joinBusinessAccount(int accountId) async {
+    final response = await authedRequest(
+      (token) => business.joinBusinessAccountBusinessAccountsAccountIdJoinPost(
+        accountId: accountId,
+        headers: _authHeader(token),
+      ),
+    );
+    return response.data!;
+  }
+
+  Future<void> declineBusinessAccount(int accountId) => authedRequest(
+    (token) =>
+        business.declineBusinessAccountBusinessAccountsAccountIdDeclinePost(
+          accountId: accountId,
+          headers: _authHeader(token),
+        ),
+  );
+
+  Future<void> leaveBusinessAccount(int accountId) => authedRequest(
+    (token) => business.leaveBusinessAccountBusinessAccountsAccountIdLeavePost(
+      accountId: accountId,
+      headers: _authHeader(token),
+    ),
+  );
+
+  /// Admin: joined members and pending invitees.
+  Future<BuiltList<BusinessMember>> listBusinessMembers(int accountId) async {
+    final response = await authedRequest(
+      (token) =>
+          business.listBusinessMembersBusinessAccountsAccountIdMembersGet(
+            accountId: accountId,
+            headers: _authHeader(token),
+          ),
+    );
+    return response.data ?? BuiltList();
+  }
+
+  /// Admin invites the user behind [matrixUserId] as a regular user.
+  Future<BusinessMember> inviteBusinessMember(
+    int accountId,
+    String matrixUserId,
+  ) async {
+    final response = await authedRequest(
+      (token) =>
+          business.inviteBusinessMemberBusinessAccountsAccountIdMembersPost(
+            accountId: accountId,
+            businessMemberInvite: BusinessMemberInvite(
+              (b) => b.matrixUserId = matrixUserId,
+            ),
+            headers: _authHeader(token),
+          ),
+    );
+    return response.data!;
+  }
+
+  /// Admin removes a member or cancels a pending invitation.
+  Future<void> removeBusinessMember(
+    int accountId,
+    String matrixUserId,
+  ) => authedRequest(
+    (token) => business
+        .removeBusinessMemberBusinessAccountsAccountIdMembersMatrixUserIdDelete(
+          accountId: accountId,
+          matrixUserId: matrixUserId,
+          headers: _authHeader(token),
+        ),
+  );
 
   /// Runs [call] with the current access token and retries once on 401 after
   /// refreshing. Throws [StateError] if the user is not authenticated and

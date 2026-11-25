@@ -4326,5 +4326,253 @@
   "noStatusSet": "No status set",
   "@noStatusSet": {},
   "showQrCode": "Show QR code",
-  "@showQrCode": {}
+  "@showQrCode": {},
+  "businessCreateNew": "Create a new business account",
+  "@businessCreateNew": {},
+  "businessNoneTitle": "You don't have any business accounts yet",
+  "@businessNoneTitle": {},
+  "businessNoneBody": "Create an account for your company or institution, or wait until somebody invites you to one.",
+  "@businessNoneBody": {},
+  "businessInvitationsSection": "Invitations to business accounts",
+  "@businessInvitationsSection": {},
+  "businessInvitedToJoin": "You are invited to join this account. Do you accept the invitation?",
+  "@businessInvitedToJoin": {},
+  "businessYouAreAdmin": "You have admin privileges",
+  "@businessYouAreAdmin": {},
+  "businessYouAreRegular": "You are a regular user",
+  "@businessYouAreRegular": {},
+  "businessStatusPending": "Being reviewed",
+  "@businessStatusPending": {},
+  "businessStatusRejected": "Not approved",
+  "@businessStatusRejected": {},
+  "businessInUse": "In use",
+  "@businessInUse": {},
+  "businessDeclineTitle": "Decline business account",
+  "@businessDeclineTitle": {},
+  "businessDeclineMessage": "Are you sure you want to decline the invitation to the business account of {name}?",
+  "@businessDeclineMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessCreateTitle": "Create a business account",
+  "@businessCreateTitle": {},
+  "businessNameLabel": "Company name",
+  "@businessNameLabel": {},
+  "businessNameHint": "Enter your company name",
+  "@businessNameHint": {},
+  "businessClaimLabel": "What you do or your advertising claim",
+  "@businessClaimLabel": {},
+  "businessClaimHint": "Tell people more about your company...",
+  "@businessClaimHint": {},
+  "businessEditLogo": "Edit\nLogo",
+  "@businessEditLogo": {},
+  "businessSubmitForApproval": "Submit for approval",
+  "@businessSubmitForApproval": {},
+  "businessBeingReviewed": "Your request to set up a business account is being reviewed.",
+  "@businessBeingReviewed": {},
+  "businessRejectedNotice": "Your request to set up this business account was not approved.",
+  "@businessRejectedNotice": {},
+  "businessCancelApplication": "Cancel the application",
+  "@businessCancelApplication": {},
+  "businessCancelApplicationTitle": "Cancel application",
+  "@businessCancelApplicationTitle": {},
+  "businessCancelApplicationMessage": "Are you sure you want to cancel the application for the business account of {name}?",
+  "@businessCancelApplicationMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessCancelApplicationNo": "No, keep it under review",
+  "@businessCancelApplicationNo": {},
+  "businessCancelApplicationYes": "Yes, cancel",
+  "@businessCancelApplicationYes": {},
+  "businessDetailTitle": "Business account detail",
+  "@businessDetailTitle": {},
+  "businessSwitchTo": "Switch to business account",
+  "@businessSwitchTo": {},
+  "businessSwitchToPersonal": "Switch to personal account",
+  "@businessSwitchToPersonal": {},
+  "businessSwitchedTo": "You are now using the business account {name}.",
+  "@businessSwitchedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessSwitchedToPersonal": "You are back on your personal account.",
+  "@businessSwitchedToPersonal": {},
+  "businessLeave": "Leave business account",
+  "@businessLeave": {},
+  "businessLeaveMessage": "Are you sure you want to leave the business account of {name}?",
+  "@businessLeaveMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessLeaveYes": "Yes, leave",
+  "@businessLeaveYes": {},
+  "businessRecentCommunication": "Recent communication",
+  "@businessRecentCommunication": {},
+  "businessPeopleAndComms": "People and comms",
+  "@businessPeopleAndComms": {},
+  "businessPeopleInAccount": "People in the account ({count})",
+  "@businessPeopleInAccount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "businessAddNew": "Add new",
+  "@businessAddNew": {},
+  "businessCommunications": "Communications",
+  "@businessCommunications": {},
+  "businessManageAccount": "Manage account",
+  "@businessManageAccount": {},
+  "businessTransferAdmin": "Transfer admin privileges",
+  "@businessTransferAdmin": {},
+  "businessCancelAccount": "Cancel business account",
+  "@businessCancelAccount": {},
+  "businessCancelAccountMessage": "Are you sure you want to cancel the business account of {name}? Everyone in it will lose access.",
+  "@businessCancelAccountMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessCancelAccountYes": "Yes, cancel the account",
+  "@businessCancelAccountYes": {},
+  "businessEditNameTitle": "Edit business name",
+  "@businessEditNameTitle": {},
+  "businessEditClaimTitle": "Edit description",
+  "@businessEditClaimTitle": {},
+  "businessPeopleTitle": "People in business account",
+  "@businessPeopleTitle": {},
+  "businessAddUser": "Add a new user",
+  "@businessAddUser": {},
+  "businessAddUserShort": "Add user",
+  "@businessAddUserShort": {},
+  "businessAddUserConfirm": "Do you really want to add {name} to this business account?",
+  "@businessAddUserConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessInvitedPending": "Invited, pending acceptance",
+  "@businessInvitedPending": {},
+  "businessCancelInvite": "Cancel invite",
+  "@businessCancelInvite": {},
+  "businessCancelInviteMessage": "Are you sure you want to cancel the invitation of {name} to this business account?",
+  "@businessCancelInviteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessCancelInviteYes": "Yes, cancel invitation",
+  "@businessCancelInviteYes": {},
+  "businessMemberInvitedLine": "{role}, invited {date}",
+  "@businessMemberInvitedLine": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "businessMemberAddedLine": "{role}, added {date}",
+  "@businessMemberAddedLine": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "businessRoleAdmin": "Admin",
+  "@businessRoleAdmin": {},
+  "businessRoleRegular": "Regular user",
+  "@businessRoleRegular": {},
+  "businessMemberTitle": "Business account user",
+  "@businessMemberTitle": {},
+  "businessRemoveMember": "Remove from business account",
+  "@businessRemoveMember": {},
+  "businessRemoveTitle": "Remove user",
+  "@businessRemoveTitle": {},
+  "businessRemoveMessage": "Are you sure you want to remove {name} from this business account?",
+  "@businessRemoveMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessRemoveYes": "Yes, remove",
+  "@businessRemoveYes": {},
+  "businessCommunicationSection": "Business communication",
+  "@businessCommunicationSection": {},
+  "businessSearchHint": "Search by a name or Trustwork ID",
+  "@businessSearchHint": {},
+  "businessSearchEmpty": "Nobody found. Search your contacts by name, or type a full Trustwork ID.",
+  "@businessSearchEmpty": {},
+  "businessUserInvitedTitle": "User invited",
+  "@businessUserInvitedTitle": {},
+  "businessUserInvitedMessage": "{name} has received an invitation and needs to accept it.",
+  "@businessUserInvitedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessUseAccount": "Use a business account",
+  "@businessUseAccount": {},
+  "businessActingAs": "You are using the business account {name}",
+  "@businessActingAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessSwitchBack": "Switch back",
+  "@businessSwitchBack": {},
+  "businessInviteCard": "You are invited to join the business account of {name}.",
+  "@businessInviteCard": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessInviteCardSent": "You invited this person to the business account of {name}.",
+  "@businessInviteCardSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessInviteCardAction": "Accept or decline the invitation here.",
+  "@businessInviteCardAction": {},
+  "businessCallingBy": "Calling by:",
+  "@businessCallingBy": {},
+  "businessLabel": "Business",
+  "@businessLabel": {}
 }

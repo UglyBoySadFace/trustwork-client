@@ -1,0 +1,451 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import 'package:api_client/api_client.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:fluffychat/config/trustwork_tokens.dart';
+import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/business/business_accounts_service.dart';
+import 'package:fluffychat/utils/show_work_in_progress.dart';
+import 'package:fluffychat/utils/trustwork_api_service.dart';
+import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
+import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
+import 'package:fluffychat/widgets/trustwork/basic_button.dart';
+import 'business_widgets.dart';
+
+/// "Business account detail" (Figma `Detail - v1 Regular User`, `Detail - v2
+/// Admin`) and, while the account is not approved, the application under
+/// review (`v01 creation`, second frame).
+class BusinessAccountDetailPage extends StatefulWidget {
+  final int accountId;
+
+  /// Test seam; defaults to the app-wide service.
+  final BusinessAccountsService? service;
+
+  const BusinessAccountDetailPage({
+    required this.accountId,
+    this.service,
+    super.key,
+  });
+
+  @override
+  State<BusinessAccountDetailPage> createState() =>
+      _BusinessAccountDetailPageState();
+}
+
+class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
+  late final BusinessAccountsService _service =
+      widget.service ?? BusinessAccountsService.instance;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      await _service.refresh();
+      if (!mounted) return;
+      // Gone (cancelled, left, removed): nothing to show here any more.
+      if (_service.findById(widget.accountId) == null) _leavePage();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = businessErrorText(e, L10n.of(context)));
+    }
+  }
+
+  void _leavePage() =>
+      context.canPop() ? context.pop() : context.go(businessAccountsPath);
+
+  /// Runs [action] with the buttons disabled; reports a failure.
+  Future<bool> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+      return true;
+    } catch (e) {
+      if (mounted) showBusinessError(context, e);
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<bool> _confirm({
+    required String title,
+    required String message,
+    required String okLabel,
+    String? cancelLabel,
+  }) async {
+    final result = await showOkCancelAlertDialog(
+      context: context,
+      title: title,
+      message: message,
+      okLabel: okLabel,
+      cancelLabel: cancelLabel ?? L10n.of(context).cancel,
+      isDestructive: true,
+    );
+    return result == OkCancelResult.ok && mounted;
+  }
+
+  Future<void> _toggleActive(BusinessAccount account) async {
+    final l10n = L10n.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final activating = account.isActive != true;
+    final done = await _run(
+      () => activating ? _service.activate(account.id) : _service.deactivate(),
+    );
+    if (!done) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            activating
+                ? l10n.businessSwitchedTo(account.name)
+                : l10n.businessSwitchedToPersonal,
+          ),
+        ),
+      );
+  }
+
+  Future<void> _editName(BusinessAccount account) async {
+    final l10n = L10n.of(context);
+    final input = await showTextInputDialog(
+      context: context,
+      title: l10n.businessEditNameTitle,
+      hintText: l10n.businessNameHint,
+      initialText: account.name,
+      okLabel: l10n.ok,
+      cancelLabel: l10n.cancel,
+      maxLength: businessTextMaxLength,
+      validator: (text) => text.trim().isEmpty ? l10n.businessNameHint : null,
+    );
+    if (input == null || !mounted || input.trim() == account.name) return;
+    await _update(account, name: input.trim());
+  }
+
+  Future<void> _editDescription(BusinessAccount account) async {
+    final l10n = L10n.of(context);
+    final input = await showTextInputDialog(
+      context: context,
+      title: l10n.businessEditClaimTitle,
+      hintText: l10n.businessClaimHint,
+      initialText: account.description,
+      okLabel: l10n.ok,
+      cancelLabel: l10n.cancel,
+      maxLength: businessTextMaxLength,
+      minLines: 1,
+      maxLines: 4,
+    );
+    if (input == null || !mounted) return;
+    // An empty string clears the claim server-side.
+    await _update(account, description: input.trim());
+  }
+
+  Future<void> _editLogo(BusinessAccount account) async {
+    final url = await pickAndUploadBusinessLogo(context);
+    if (url == null || !mounted) return;
+    await _update(account, logoUrl: url);
+  }
+
+  Future<void> _update(
+    BusinessAccount account, {
+    String? name,
+    String? description,
+    String? logoUrl,
+  }) => _run(() async {
+    await TrustworkApiService.instance.updateBusinessAccount(
+      account.id,
+      name: name,
+      description: description,
+      logoUrl: logoUrl,
+    );
+    await _service.refresh();
+  });
+
+  Future<void> _leave(BusinessAccount account) async {
+    final l10n = L10n.of(context);
+    final confirmed = await _confirm(
+      title: l10n.businessLeave,
+      message: l10n.businessLeaveMessage(account.name),
+      okLabel: l10n.businessLeaveYes,
+    );
+    if (!confirmed) return;
+    final done = await _run(() async {
+      await TrustworkApiService.instance.leaveBusinessAccount(account.id);
+      await _service.refresh();
+    });
+    if (done && mounted) _leavePage();
+  }
+
+  /// Cancels the application (not approved yet) or the whole account.
+  Future<void> _delete(BusinessAccount account) async {
+    final l10n = L10n.of(context);
+    final approved = account.status == BusinessAccountsService.statusApproved;
+    final confirmed = approved
+        ? await _confirm(
+            title: l10n.businessCancelAccount,
+            message: l10n.businessCancelAccountMessage(account.name),
+            okLabel: l10n.businessCancelAccountYes,
+          )
+        : await _confirm(
+            title: l10n.businessCancelApplicationTitle,
+            message: l10n.businessCancelApplicationMessage(account.name),
+            okLabel: l10n.businessCancelApplicationYes,
+            cancelLabel: l10n.businessCancelApplicationNo,
+          );
+    if (!confirmed) return;
+    final done = await _run(() async {
+      await TrustworkApiService.instance.deleteBusinessAccount(account.id);
+      await _service.refresh();
+    });
+    if (done && mounted) _leavePage();
+  }
+
+  Future<void> _answerInvitation(
+    BusinessAccount account, {
+    required bool accept,
+  }) async {
+    final l10n = L10n.of(context);
+    if (!accept) {
+      final confirmed = await _confirm(
+        title: l10n.businessDeclineTitle,
+        message: l10n.businessDeclineMessage(account.name),
+        okLabel: l10n.decline,
+      );
+      if (!confirmed) return;
+    }
+    final done = await _run(() async {
+      final api = TrustworkApiService.instance;
+      accept
+          ? await api.joinBusinessAccount(account.id)
+          : await api.declineBusinessAccount(account.id);
+      await _service.refresh();
+    });
+    if (done && !accept && mounted) _leavePage();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return ValueListenableBuilder(
+      valueListenable: _service.accounts,
+      builder: (context, _, _) {
+        final account = _service.findById(widget.accountId);
+        final approved =
+            account?.status == BusinessAccountsService.statusApproved;
+        return BusinessScaffold(
+          title: account == null || approved
+              ? l10n.businessDetailTitle
+              : l10n.linkedBusinessAccounts,
+          child: account == null
+              ? BusinessLoadState(error: _error, onRetry: _load)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 16),
+                    ..._body(context, account),
+                    const SizedBox(height: 32),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+
+  List<Widget> _body(BuildContext context, BusinessAccount account) {
+    if (account.myStatus == BusinessAccountsService.memberInvited) {
+      return _invitation(context, account);
+    }
+    if (account.status != BusinessAccountsService.statusApproved) {
+      return _application(context, account);
+    }
+    return BusinessAccountsService.isAdmin(account)
+        ? _admin(context, account)
+        : _regular(context, account);
+  }
+
+  Widget _switchButton(BuildContext context, BusinessAccount account) {
+    final l10n = L10n.of(context);
+    return Center(
+      child: BasicButton(
+        key: const Key('BusinessSwitchButton'),
+        label: account.isActive == true
+            ? l10n.businessSwitchToPersonal
+            : l10n.businessSwitchTo,
+        icon: const Icon(Icons.switch_account_outlined),
+        onPressed: _busy ? null : () => _toggleActive(account),
+      ),
+    );
+  }
+
+  List<Widget> _invitation(BuildContext context, BusinessAccount account) {
+    final l10n = L10n.of(context);
+    final tokens = TrustworkTokens.of(context);
+    return [
+      BusinessIdentityRow(
+        name: account.name,
+        subtitle: l10n.businessInvitedToJoin,
+        logoUrl: account.logoUrl,
+      ),
+      if (account.description?.isNotEmpty ?? false)
+        BusinessClaim(description: account.description),
+      const SizedBox(height: 24),
+      Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 16,
+        runSpacing: 8,
+        children: [
+          BasicButton(
+            label: l10n.accept,
+            color: tokens.accept,
+            icon: const Icon(Icons.check),
+            onPressed: _busy
+                ? null
+                : () => _answerInvitation(account, accept: true),
+          ),
+          BusinessDestructiveButton(
+            label: l10n.decline,
+            onPressed: _busy
+                ? null
+                : () => _answerInvitation(account, accept: false),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  /// Submitted, not approved: read-only with the review notice.
+  List<Widget> _application(BuildContext context, BusinessAccount account) {
+    final l10n = L10n.of(context);
+    final tokens = TrustworkTokens.of(context);
+    final rejected = account.status == BusinessAccountsService.statusRejected;
+    return [
+      BusinessIdentityRow(name: account.name, logoUrl: account.logoUrl),
+      BusinessClaim(description: account.description),
+      const SizedBox(height: 24),
+      Text(
+        rejected ? l10n.businessRejectedNotice : l10n.businessBeingReviewed,
+        key: const Key('BusinessReviewNotice'),
+        textAlign: TextAlign.center,
+        style: tokens.btnNamesTxt.copyWith(
+          color: rejected ? tokens.decline : tokens.onSurfaceStrong,
+          fontSize: 13,
+          letterSpacing: 0.9,
+        ),
+      ),
+      const SizedBox(height: 20),
+      if (BusinessAccountsService.isAdmin(account))
+        Center(
+          child: BusinessDestructiveButton(
+            key: const Key('BusinessCancelApplication'),
+            label: l10n.businessCancelApplication,
+            onPressed: _busy ? null : () => _delete(account),
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _regular(BuildContext context, BusinessAccount account) {
+    final l10n = L10n.of(context);
+    final tokens = TrustworkTokens.of(context);
+    return [
+      BusinessIdentityRow(
+        name: account.name,
+        subtitle: businessRoleLine(l10n, account),
+        logoUrl: account.logoUrl,
+      ),
+      if (account.description?.isNotEmpty ?? false)
+        BusinessClaim(description: account.description),
+      const SizedBox(height: 16),
+      _switchButton(context, account),
+      const SizedBox(height: 8),
+      Center(
+        child: BusinessDestructiveLink(
+          key: const Key('BusinessLeaveLink'),
+          label: l10n.businessLeave,
+          onPressed: _busy ? null : () => _leave(account),
+        ),
+      ),
+      BusinessSectionHeader(l10n.businessRecentCommunication),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Text(
+          l10n.featureInFullVersion,
+          textAlign: TextAlign.center,
+          style: tokens.btnNamesTxt.copyWith(
+            color: tokens.neutralLight,
+            fontSize: 13,
+            letterSpacing: 0,
+          ),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _admin(BuildContext context, BusinessAccount account) {
+    final l10n = L10n.of(context);
+    final tokens = TrustworkTokens.of(context);
+    final peoplePath = '$businessAccountsPath/${account.id}/people';
+    return [
+      BusinessIdentityRow(
+        name: account.name,
+        subtitle: businessRoleLine(l10n, account),
+        logoUrl: account.logoUrl,
+        editableLogo: true,
+        onLogoTap: _busy ? null : () => _editLogo(account),
+        trailing: BusinessTextAction(
+          key: const Key('BusinessEditName'),
+          label: l10n.edit,
+          icon: Icons.edit_outlined,
+          onPressed: _busy ? null : () => _editName(account),
+        ),
+      ),
+      BusinessClaim(
+        description: account.description,
+        trailing: BusinessTextAction(
+          key: const Key('BusinessEditClaim'),
+          label: l10n.edit,
+          icon: Icons.edit_outlined,
+          onPressed: _busy ? null : () => _editDescription(account),
+        ),
+      ),
+      const SizedBox(height: 24),
+      _switchButton(context, account),
+      BusinessSectionHeader(l10n.businessPeopleAndComms),
+      BusinessMenuRow(
+        key: const Key('BusinessPeopleRow'),
+        title: l10n.businessPeopleInAccount(account.memberCount ?? 0),
+        onTap: () => context.push(peoplePath),
+        trailing: BusinessTextAction(
+          label: l10n.businessAddNew,
+          icon: Icons.add_circle_outline,
+          onPressed: () => context.push('$peoplePath/add'),
+        ),
+      ),
+      BusinessMenuRow(
+        title: l10n.businessCommunications,
+        onTap: () => showWorkInProgress(context),
+      ),
+      BusinessSectionHeader(l10n.businessManageAccount),
+      BusinessMenuRow(
+        title: l10n.businessTransferAdmin,
+        onTap: () => showWorkInProgress(context),
+      ),
+      // Last on purpose: the irreversible action sits at the very bottom.
+      BusinessMenuRow(
+        key: const Key('BusinessCancelAccountRow'),
+        title: l10n.businessCancelAccount,
+        color: tokens.decline,
+        onTap: _busy ? null : () => _delete(account),
+      ),
+    ];
+  }
+}
