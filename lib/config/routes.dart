@@ -12,10 +12,13 @@ import 'package:fluffychat/pages/archive/archive.dart';
 import 'package:fluffychat/pages/bootstrap/bootstrap_dialog.dart';
 import 'package:fluffychat/pages/business_accounts/business_account_create_page.dart';
 import 'package:fluffychat/pages/business_accounts/business_account_detail_page.dart';
+import 'package:fluffychat/pages/business_accounts/business_account_edit_page.dart';
 import 'package:fluffychat/pages/business_accounts/business_accounts_page.dart';
 import 'package:fluffychat/pages/business_accounts/business_add_member_page.dart';
 import 'package:fluffychat/pages/business_accounts/business_member_page.dart';
 import 'package:fluffychat/pages/business_accounts/business_members_page.dart';
+import 'package:fluffychat/pages/business_accounts/business_verified_page.dart';
+import 'package:fluffychat/pages/business_accounts/business_verify_page.dart';
 import 'package:fluffychat/pages/business_accounts/business_widgets.dart';
 import 'package:fluffychat/pages/calls/calls_page.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
@@ -259,6 +262,45 @@ abstract class AppRoutes {
             ),
           ),
           routes: [
+            GoRoute(
+              path: 'verify',
+              redirect: loggedOutRedirect,
+              pageBuilder: (context, state) => defaultPageBuilder(
+                context,
+                state,
+                BusinessVerifyPage(
+                  accountId: int.parse(state.pathParameters['accountId']!),
+                  initial: state.extra is BusinessAccount
+                      ? state.extra as BusinessAccount
+                      : null,
+                ),
+              ),
+            ),
+            GoRoute(
+              path: 'verified',
+              redirect: loggedOutRedirect,
+              pageBuilder: (context, state) => defaultPageBuilder(
+                context,
+                state,
+                BusinessVerifiedPage(
+                  accountId: int.parse(state.pathParameters['accountId']!),
+                  initial: state.extra is BusinessAccount
+                      ? state.extra as BusinessAccount
+                      : null,
+                ),
+              ),
+            ),
+            GoRoute(
+              path: 'edit',
+              redirect: loggedOutRedirect,
+              pageBuilder: (context, state) => defaultPageBuilder(
+                context,
+                state,
+                BusinessAccountEditPage(
+                  accountId: int.parse(state.pathParameters['accountId']!),
+                ),
+              ),
+            ),
             GoRoute(
               path: 'people',
               redirect: loggedOutRedirect,

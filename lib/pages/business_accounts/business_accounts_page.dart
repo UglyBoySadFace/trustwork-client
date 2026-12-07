@@ -160,7 +160,13 @@ class _BusinessAccountsPageState extends State<BusinessAccountsPage> {
             _LinkedRow(
               key: ValueKey('BusinessLinked-${account.id}'),
               account: account,
-              onTap: () => context.push('$businessAccountsPath/${account.id}'),
+              // Still waiting for its code: straight back to entering it.
+              onTap: () => context.push(
+                account.status ==
+                        BusinessAccountsService.statusPendingVerification
+                    ? '$businessAccountsPath/${account.id}/verify'
+                    : '$businessAccountsPath/${account.id}',
+              ),
             ),
         ],
         const SizedBox(height: 32),
@@ -244,6 +250,8 @@ class _LinkedRow extends StatelessWidget {
     final l10n = L10n.of(context);
     final tokens = TrustworkTokens.of(context);
     final subtitle = switch (account.status) {
+      BusinessAccountsService.statusPendingVerification =>
+        l10n.businessStatusAwaitingCode,
       BusinessAccountsService.statusPending => l10n.businessStatusPending,
       BusinessAccountsService.statusRejected => l10n.businessStatusRejected,
       _ => businessRoleLine(l10n, account),

@@ -107,6 +107,22 @@ void main() {
                   path: 'people',
                   builder: (_, _) => const Scaffold(body: Text('people-page')),
                 ),
+                GoRoute(
+                  path: 'verify',
+                  builder: (_, state) => Scaffold(
+                    body: Text(
+                      'verify-page ${state.pathParameters['accountId']}',
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'edit',
+                  builder: (_, state) => Scaffold(
+                    body: Text(
+                      'edit-page ${state.pathParameters['accountId']}',
+                    ),
+                  ),
+                ),
               ],
             ),
           ],
@@ -214,18 +230,15 @@ void main() {
     expect(find.text('people-page'), findsOneWidget);
   });
 
-  testWidgets('admin detail: one Edit opens the edit choices', (tester) async {
+  testWidgets('admin detail: Edit opens the edit screen', (tester) async {
     accounts = [accountJson(1, 'Admin Co', myRole: 'admin')];
     await pump(tester, location: '/business/1');
 
-    // The per-field Edit links and the "Edit logo" tile are gone.
-    expect(find.byKey(const Key('BusinessEditName')), findsNothing);
     expect(find.text('EDIT BUSINESS INFO'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('BusinessEditButton')));
     await tester.pumpAndSettle();
-    expect(find.text('Company name'), findsOneWidget);
-    expect(find.text('Company logo'), findsOneWidget);
+    expect(find.text('edit-page 1'), findsOneWidget);
   });
 
   testWidgets('admin detail: transfer admin is a work-in-progress notice', (
@@ -314,41 +327,52 @@ void main() {
     expect(find.text('The request was sent again'), findsOneWidget);
   });
 
-  testWidgets('admin detail: a staged change is shown next to the approved '
-      'values', (tester) async {
+  testWidgets('awaiting its code: the list says so and a tap reopens the '
+      'code screen', (tester) async {
     accounts = [
-      {
-        ...accountJson(1, 'Admin Co', myRole: 'admin'),
-        'description': 'We fix bikes',
-        'logo_url': 'mxc://server/logo',
-        'pending_changes': {
-          'name': 'Big Co',
-          'description': null,
-          'logo_url': 'mxc://server/logo',
-        },
-      },
+      accountJson(
+        4,
+        'Fresh Co',
+        status: 'pending_verification',
+        myRole: 'admin',
+      ),
     ];
-    await pump(tester, location: '/business/1');
+    await pump(tester);
 
-    // Still the approved name; the proposal is listed separately.
-    expect(find.text('Admin Co'), findsOneWidget);
-    expect(find.byKey(const Key('BusinessPendingChanges')), findsOneWidget);
-    expect(find.text('Changes waiting for approval'), findsOneWidget);
-    expect(find.text('New name: Big Co'), findsOneWidget);
-    expect(find.text('Claim removed'), findsOneWidget);
-    // The logo did not change, so it is not listed.
-    expect(find.text('New logo'), findsNothing);
-    expect(find.text('Logo removed'), findsNothing);
+    expect(find.text('Waiting for verification code'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('BusinessLinked-4')));
+    await tester.pumpAndSettle();
+    expect(find.text('verify-page 4'), findsOneWidget);
   });
 
-  testWidgets('admin detail: no notice without a staged change', (
+  testWidgets('awaiting its code: the detail offers to enter it', (
     tester,
   ) async {
-    accounts = [accountJson(1, 'Admin Co', myRole: 'admin')];
-    await pump(tester, location: '/business/1');
+    accounts = [
+      accountJson(
+        4,
+        'Fresh Co',
+        status: 'pending_verification',
+        myRole: 'admin',
+      ),
+    ];
+    await pump(tester, location: '/business/4');
 
-    expect(find.byKey(const Key('BusinessPendingChanges')), findsNothing);
+    expect(
+      find.text(
+        "Enter the verification code sent to your company's Data Box to "
+        'finish setting up this account.',
+      ),
+      findsOneWidget,
+    );
+    // Not a staff review: nothing to re-send.
     expect(find.byKey(const Key('BusinessResendReview')), findsNothing);
+    expect(find.byKey(const Key('BusinessSwitchButton')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('BusinessEnterCode')));
+    await tester.pumpAndSettle();
+    expect(find.text('verify-page 4'), findsOneWidget);
   });
 
   testWidgets('the indicator shows only while a business account is in use', (

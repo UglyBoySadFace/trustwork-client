@@ -422,10 +422,25 @@ class TrustworkApiService {
     return response.data!;
   }
 
-  /// Submits a business account for approval; the caller becomes its admin.
-  /// [logoUrl] is the `mxc://` URI of an already uploaded logo.
+  /// Looks a company up in the registry (ARES) by its IČO. Throws a
+  /// [DioException] with `invalid_ico` (422), `company_not_found` (404) or
+  /// `registry_unavailable` (503).
+  Future<CompanyLookup> lookupCompany(String ico) async {
+    final response = await authedRequest(
+      (token) => business.lookupCompanyBusinessAccountsCompanyLookupGet(
+        ico: ico,
+        headers: _authHeader(token),
+      ),
+    );
+    return response.data!;
+  }
+
+  /// Registers the company with IČO [ico]; the caller becomes its admin. The
+  /// name comes from the registry and the account waits for the code sent to
+  /// the company's Data Box (`pending_verification`). [logoUrl] is the
+  /// `mxc://` URI of an already uploaded logo.
   Future<BusinessAccount> createBusinessAccount({
-    required String name,
+    required String ico,
     String? description,
     String? logoUrl,
   }) async {
@@ -433,9 +448,10 @@ class TrustworkApiService {
       (token) => business.createBusinessAccountBusinessAccountsPost(
         businessAccountCreate: BusinessAccountCreate(
           (b) => b
-            ..name = name
+            ..ico = ico
             ..description = description
-            ..logoUrl = logoUrl,
+            ..logoUrl = logoUrl
+            ..authorized = true,
         ),
         headers: _authHeader(token),
       ),
@@ -443,21 +459,51 @@ class TrustworkApiService {
     return response.data!;
   }
 
-  /// Admin edit. Only the non-null arguments change; an empty [description]
-  /// clears it and [removeLogo] removes the logo. On an approved account the
-  /// change is staged for review (`pendingChanges`), not applied.
+  /// Confirms the account with the code from the company's Data Box.
+  Future<BusinessAccount> verifyBusinessAccount(
+    int accountId,
+    String code,
+  ) async {
+    final response = await authedRequest(
+      (token) =>
+          business.verifyBusinessAccountBusinessAccountsAccountIdVerifyPost(
+            accountId: accountId,
+            businessVerifyCode: BusinessVerifyCode((b) => b..code = code),
+            headers: _authHeader(token),
+          ),
+    );
+    return response.data!;
+  }
+
+  /// Sends a new verification code (at most once per 10 minutes).
+  Future<BusinessAccount> resendBusinessVerificationCode(int accountId) async {
+    final response = await authedRequest(
+      (token) => business
+          .resendVerificationCodeBusinessAccountsAccountIdResendCodePost(
+            accountId: accountId,
+            headers: _authHeader(token),
+          ),
+    );
+    return response.data!;
+  }
+
+  /// Admin edit, applied at once. Only the non-null arguments are sent;
+  /// [removeDescription] and [removeLogo] send an explicit `null`, which
+  /// clears the field. The name comes from the registry and can't be changed.
   Future<BusinessAccount> updateBusinessAccount(
     int accountId, {
-    String? name,
     String? description,
+    bool removeDescription = false,
     String? logoUrl,
     bool removeLogo = false,
   }) async {
     // Built by hand: the generated serializer leaves null fields out, and an
-    // explicit `logo_url: null` is how the logo is removed.
+    // explicit null is how a field is cleared.
     final body = <String, Object?>{
-      'name': ?name,
-      'description': ?description,
+      if (removeDescription)
+        'description': null
+      else
+        'description': ?description,
       if (removeLogo) 'logo_url': null else 'logo_url': ?logoUrl,
     };
     final response = await authedRequest(
@@ -474,8 +520,8 @@ class TrustworkApiService {
         as BusinessAccount;
   }
 
-  /// Admin asks Trustwork to be sent the review link again (an application
-  /// or a staged change that seems stuck). 429 when asked too soon.
+  /// Admin asks Trustwork to be sent the review link again for an older
+  /// application that waits for staff review. 429 when asked too soon.
   Future<BusinessAccount> resendBusinessReviewRequest(int accountId) async {
     final response = await authedRequest(
       (token) => business

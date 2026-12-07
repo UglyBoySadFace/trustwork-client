@@ -239,34 +239,32 @@ void main() {
         options,
       ) async {
         bodies.add(options.data);
-        return jsonBody(200, {
-          ...accountJson(1, 'Admin Co', myRole: 'admin'),
-          'pending_changes': {
-            'name': 'Admin Co',
-            'description': null,
-            'logo_url': null,
-          },
-        });
+        return jsonBody(200, accountJson(1, 'Admin Co', myRole: 'admin'));
       });
     });
 
-    test('sends only what changed', () async {
+    test('sends only what changed, never the name', () async {
       await TrustworkApiService.instance.updateBusinessAccount(
         1,
-        name: 'New name',
+        description: 'We fix bikes',
       );
-      expect(bodies.single, {'name': 'New name'});
+      expect(bodies.single, {'description': 'We fix bikes'});
     });
 
     test('removeLogo sends an explicit null', () async {
-      final updated = await TrustworkApiService.instance.updateBusinessAccount(
+      await TrustworkApiService.instance.updateBusinessAccount(
         1,
         removeLogo: true,
       );
       expect(bodies.single, {'logo_url': null});
-      // The staged change comes back parsed.
-      expect(updated.pendingChanges?.name, 'Admin Co');
-      expect(updated.pendingChanges?.logoUrl, isNull);
+    });
+
+    test('removeDescription sends an explicit null', () async {
+      await TrustworkApiService.instance.updateBusinessAccount(
+        1,
+        removeDescription: true,
+      );
+      expect(bodies.single, {'description': null});
     });
 
     test('a new logo is sent as its mxc URI', () async {

@@ -26,8 +26,8 @@ import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 /// Root of the business-account screens, pushed over the current tab.
 const String businessAccountsPath = '/business';
 
-/// Longest company name / claim the middleware accepts (Figma `0/255`).
-const int businessTextMaxLength = 255;
+/// Longest company description the middleware accepts (Figma `0/180`).
+const int businessDescriptionMaxLength = 180;
 
 /// Page frame shared by the business screens: gradient, back + title bar and a
 /// width-limited body.
@@ -475,10 +475,6 @@ class BusinessIdentityRow extends StatelessWidget {
   final String? logoUrl;
   final Widget? trailing;
   final VoidCallback? onTap;
-  final VoidCallback? onLogoTap;
-
-  /// Draws "Edit logo" over the tile (admin detail, creation).
-  final bool editableLogo;
 
   /// Above and below the logo (Figma rows: 6 over a 45 tile in 60).
   static const double verticalPadding = 10;
@@ -489,56 +485,16 @@ class BusinessIdentityRow extends StatelessWidget {
     this.logoUrl,
     this.trailing,
     this.onTap,
-    this.onLogoTap,
-    this.editableLogo = false,
     super.key,
   });
 
   @override
   Widget build(BuildContext context) {
     final tokens = TrustworkTokens.of(context);
-    final l10n = L10n.of(context);
-    Widget logo = BusinessLogo(
+    final logo = BusinessLogo(
       logoUrl: logoUrl,
       client: Matrix.of(context).client,
     );
-    if (editableLogo) {
-      logo = Stack(
-        alignment: Alignment.center,
-        children: [
-          // No logo yet: the plain light tile carries the label. With a
-          // logo, a light veil keeps the label readable over any artwork.
-          if (logoUrl == null)
-            const SizedBox.square(
-              dimension: BusinessLogo.listSize,
-              child: ColoredBox(color: BusinessLogo.tileColor),
-            )
-          else ...[
-            logo,
-            SizedBox.square(
-              dimension: BusinessLogo.listSize,
-              child: ColoredBox(
-                color: BusinessLogo.tileColor.withValues(alpha: 0.6),
-              ),
-            ),
-          ],
-          Text(
-            l10n.businessEditLogo,
-            textAlign: TextAlign.center,
-            style: tokens.btnNamesTxt.copyWith(
-              color: tokens.black,
-              fontSize: 11,
-              height: 1.2,
-              fontWeight: FontWeight.w700,
-              decoration: TextDecoration.underline,
-            ),
-          ),
-        ],
-      );
-    }
-    if (onLogoTap != null) {
-      logo = InkWell(onTap: onLogoTap, child: logo);
-    }
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -690,10 +646,32 @@ String businessRoleLine(L10n l10n, BusinessAccount account) =>
     ? l10n.businessYouAreAdmin
     : l10n.businessYouAreRegular;
 
-/// What went wrong, in the user's words where the server gave any.
-String businessErrorText(Object error, L10n l10n) => error is DioException
-    ? TrustworkApiService.friendlyError(error)
-    : l10n.oopsSomethingWentWrong;
+/// The middleware's error code (`{"detail": "<code>"}`), if it sent one.
+String? businessErrorCode(Object error) {
+  if (error is! DioException) return null;
+  final data = error.response?.data;
+  if (data is Map && data['detail'] is String) return data['detail'] as String;
+  return null;
+}
+
+/// What went wrong, in the user's words: the business error codes have their
+/// own text, anything else what the server said.
+String businessErrorText(Object error, L10n l10n) {
+  if (error is! DioException) return l10n.oopsSomethingWentWrong;
+  return switch (businessErrorCode(error)) {
+    'invalid_ico' || 'company_not_found' => l10n.businessCompanyNotFound,
+    'registry_unavailable' => l10n.businessRegistryUnavailable,
+    'ico_already_registered' => l10n.businessIcoAlreadyRegistered,
+    'application_pending' => l10n.businessApplicationPending,
+    'authorization_not_confirmed' => l10n.businessAuthorizationNotConfirmed,
+    'invalid_code' => l10n.businessCodeIncorrect,
+    'code_expired' => l10n.businessCodeExpired,
+    'too_many_attempts' => l10n.businessTooManyAttempts,
+    'not_awaiting_verification' => l10n.businessNotAwaitingVerification,
+    'resend_too_soon' => l10n.businessResendTooSoon,
+    _ => TrustworkApiService.friendlyError(error),
+  };
+}
 
 void showBusinessError(BuildContext context, Object error) {
   final messenger = ScaffoldMessenger.of(context);

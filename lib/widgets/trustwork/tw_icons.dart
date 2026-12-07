@@ -111,6 +111,10 @@ abstract final class TwIcons {
   /// Business row subtitle (`coolicons:briefcase`, 1745:6051), stroked.
   static const briefcase = TwIconData('assets/icons/briefcase.svg');
 
+  /// "Add logo" tile of the business creation (`lucide:image-plus`,
+  /// 1703:26466), stroked.
+  static const imagePlus = TwIconData('assets/icons/image_plus.svg');
+
   static const List<TwIconData> values = [
     backArrow,
     settings,
@@ -153,5 +157,6 @@ abstract final class TwIcons {
     switchUser,
     userCirclePlus,
     briefcase,
+    imagePlus,
   ];
 }

@@ -27,7 +27,12 @@ class BusinessAccountsService {
   BusinessAccountsService.forTesting();
 
   static const statusApproved = 'approved';
+
+  /// Older applications that wait for staff review.
   static const statusPending = 'pending';
+
+  /// Created, waiting for the code sent to the company's Data Box.
+  static const statusPendingVerification = 'pending_verification';
   static const statusRejected = 'rejected';
   static const memberJoined = 'joined';
   static const memberInvited = 'invited';
