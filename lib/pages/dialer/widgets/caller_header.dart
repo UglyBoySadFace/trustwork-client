@@ -6,9 +6,26 @@ import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/business_accounts/business_widgets.dart';
 import 'package:fluffychat/pages/dialer/view_model/caller_identity_view_model.dart';
+import 'package:fluffychat/pages/onboarding/phone/model/country_prefix.dart';
 import 'package:fluffychat/utils/trustwork_identity.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/trustwork/ringing.dart';
+
+/// Flag emoji of the country whose calling code starts the Trustwork ID
+/// (`420 776…` → 🇨🇿), or null when it is not one the app knows.
+String? flagForTrustworkId(String trustworkId) {
+  final digits = trustworkId.replaceAll(RegExp(r'\D'), '');
+  if (digits.isEmpty) return null;
+  CountryPrefix? best;
+  for (final prefix in CountryPrefix.all) {
+    final code = prefix.dialCode.substring(1);
+    if (digits.startsWith(code) &&
+        (best == null || code.length > best.dialCode.length - 1)) {
+      best = prefix;
+    }
+  }
+  return best?.flagEmoji;
+}
 
 /// What the status line under the caller name shows.
 enum CallerHeaderStatus {
@@ -88,6 +105,17 @@ class CallerHeader extends StatelessWidget {
   ) => brightness == Brightness.dark
       ? tokens.neutralLight
       : tokens.onSurfaceStrong;
+
+  /// Claim and "Calling by:" of the business frame: Inter 10/400.
+  static TextStyle businessSmallStyle(TrustworkTokens tokens) =>
+      tokens.btnNamesTxt.copyWith(
+        fontFamily: TrustworkTokens.uiFontFamily,
+        fontSize: 10,
+        height: 1.21,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 0,
+        color: tokens.onSurfaceStrong,
+      );
 
   /// Avatar is hidden for outgoing calls to strangers (Dark-3: ID only).
   static bool showsAvatar(CallerIdentity identity) =>
@@ -172,7 +200,7 @@ class CallerHeader extends StatelessWidget {
             size: BusinessLogo.callSize,
             client: client,
           ),
-          const SizedBox(height: avatarToName),
+          const SizedBox(height: avatarToName - 2),
           Text(
             business.name,
             key: const Key('CallerHeaderBusinessName'),
@@ -183,30 +211,22 @@ class CallerHeader extends StatelessWidget {
           ),
           if (business.description case final claim? when claim.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: 3),
               child: Text(
-                claim,
+                claim.trim(),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: tokens.btnNamesTxt.copyWith(
-                  color: tokens.onSurfaceStrong,
-                  fontSize: 11,
-                  letterSpacing: 0.4,
-                ),
+                style: businessSmallStyle(tokens),
               ),
             ),
           const SizedBox(height: 28),
           Text(
             l10n.businessCallingBy,
             textAlign: TextAlign.center,
-            style: tokens.btnNamesTxt.copyWith(
-              color: tokens.onSurfaceStrong,
-              fontSize: 11,
-              letterSpacing: 0.4,
-            ),
+            style: businessSmallStyle(tokens),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text(
             identity.name,
             key: const Key('CallerHeaderName'),
@@ -215,7 +235,7 @@ class CallerHeader extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: tokens.nameList.copyWith(
               color: tokens.onSurfaceStrong,
-              fontWeight: FontWeight.w600,
+              letterSpacing: 0,
             ),
           ),
         ] else ...[
@@ -253,18 +273,35 @@ class CallerHeader extends StatelessWidget {
         ],
         if (country case final country? when country.isNotEmpty) ...[
           const SizedBox(height: idToCountry),
-          Text(
-            country.toUpperCase(),
-            style: tokens.btnNamesTxt.copyWith(
-              color: secondary,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.1,
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // The business frame (1583:25814) leads with the flag of the
+              // number's country.
+              if (business != null)
+                if (flagForTrustworkId(identity.trustworkId) case final flag?)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 3),
+                    child: Text(
+                      flag,
+                      style: tokens.nameList.copyWith(fontSize: 13, height: 1),
+                    ),
+                  ),
+              Text(
+                country.toUpperCase(),
+                key: const Key('CallerHeaderCountry'),
+                style: tokens.btnNamesTxt.copyWith(
+                  color: secondary,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: business == null ? 1.1 : 0.9,
+                ),
+              ),
+            ],
           ),
         ],
         if (business != null && identity.showNotContactBadge) ...[
           const SizedBox(height: badgeToId),
-          const _NotContactBadge(),
+          _NotContactBadge(label: l10n.businessNotInContacts),
         ],
         if (statusLine != null) ...[const SizedBox(height: 8), statusLine],
       ],
@@ -356,7 +393,11 @@ class _DirectionPill extends StatelessWidget {
 }
 
 class _NotContactBadge extends StatelessWidget {
-  const _NotContactBadge();
+  /// Defaults to "CALLER IS NOT YOUR CONTACT"; the business call says "Not
+  /// in your contacts" in sentence case.
+  final String? label;
+
+  const _NotContactBadge({this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -382,10 +423,17 @@ class _NotContactBadge extends StatelessWidget {
           Icon(Icons.error, size: 10, color: tokens.orange),
           const SizedBox(width: 7),
           Text(
-            L10n.of(context).callerNotYourContact,
-            style: CallerHeader.smallCapsStyle(
-              tokens,
-            ).copyWith(color: tokens.orange),
+            label ?? L10n.of(context).callerNotYourContact,
+            style: CallerHeader.smallCapsStyle(tokens).copyWith(
+              color: label == null
+                  ? tokens.orange
+                  // Figma stacks 30% white on the orange label.
+                  : Color.alphaBlend(
+                      tokens.white.withValues(alpha: 0.3),
+                      tokens.orange,
+                    ),
+              letterSpacing: label == null ? null : 0.48,
+            ),
           ),
         ],
       ),

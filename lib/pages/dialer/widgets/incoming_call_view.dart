@@ -76,7 +76,8 @@ class IncomingCallView extends StatelessWidget {
         client: client,
       ),
       belowHeader: belowHeader,
-      sharesCard: data != null && CallerSharesCard.rowsFor(data, l10n).isNotEmpty
+      sharesCard:
+          data != null && CallerSharesCard.rowsFor(data, l10n).isNotEmpty
           ? CallerSharesCard(data: data)
           : null,
       primaryAction: onRequestInfo == null
@@ -95,6 +96,15 @@ class IncomingCallView extends StatelessWidget {
                 caption: true,
                 onPressed: onMessage,
               ),
+            )
+          // A business caller who is not a contact yet: the design
+          // (1583:25814) keeps Message in place, greyed — no messages
+          // before the request is accepted.
+          : identity.business != null && !identity.isOutgoing
+          ? const ChatStart(
+              key: Key('IncomingCallMessage'),
+              tone: ChatStartTone.grey,
+              caption: true,
             )
           : null,
       controls: SizedBox(

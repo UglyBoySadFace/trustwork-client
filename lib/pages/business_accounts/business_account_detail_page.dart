@@ -14,6 +14,9 @@ import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/trustwork/basic_button.dart';
+import 'package:fluffychat/widgets/trustwork/contact_list_row.dart';
+import 'package:fluffychat/widgets/trustwork/message_box.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'business_widgets.dart';
 
 /// "Business account detail" (Figma `Detail - v1 Regular User`, `Detail - v2
@@ -84,13 +87,12 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
     required String okLabel,
     String? cancelLabel,
   }) async {
-    final result = await showOkCancelAlertDialog(
+    final result = await showMessageBox(
       context: context,
       title: title,
       message: message,
       okLabel: okLabel,
       cancelLabel: cancelLabel ?? L10n.of(context).cancel,
-      isDestructive: true,
     );
     return result == OkCancelResult.ok && mounted;
   }
@@ -155,37 +157,64 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
   }
 
   Future<void> _editLogo(BusinessAccount account) async {
-    final l10n = L10n.of(context);
     final pending = account.pendingChanges;
     final current = pending != null ? pending.logoUrl : account.logoUrl;
-    if (current != null) {
-      // There is a logo: replacing it is one choice, removing it the other.
-      final remove = await showModalActionPopup<bool>(
-        context: context,
-        cancelLabel: l10n.cancel,
-        actions: [
-          AdaptiveModalAction(
-            label: l10n.businessChooseLogo,
-            value: false,
-            icon: const Icon(Icons.image_outlined),
-          ),
-          AdaptiveModalAction(
-            label: l10n.businessRemoveLogo,
-            value: true,
-            icon: const Icon(Icons.delete_outline),
-            isDestructive: true,
-          ),
-        ],
-      );
-      if (remove == null || !mounted) return;
-      if (remove) {
-        await _update(account, removeLogo: true);
-        return;
-      }
+    final change = await changeBusinessLogo(context, hasLogo: current != null);
+    if (change == null || !mounted) return;
+    change.removed
+        ? await _update(account, removeLogo: true)
+        : await _update(account, logoUrl: change.logoUrl);
+  }
+
+  /// The admin's single "Edit" (Figma `Detail - v2 Admin`, 1585:25905).
+  ///
+  /// HOOK for the edit screen (Figma 1726:4435), which is built next: swap
+  /// the body of this method for `context.push(...)` to that screen. Until
+  /// then it offers the existing per-field dialogs.
+  Future<void> _openEdit(BusinessAccount account) async {
+    final l10n = L10n.of(context);
+    final field = await showModalActionPopup<_EditField>(
+      context: context,
+      title: l10n.businessEditInfo,
+      cancelLabel: l10n.cancel,
+      actions: [
+        AdaptiveModalAction(
+          label: l10n.businessNameLabel,
+          value: _EditField.name,
+          icon: const Icon(Icons.badge_outlined),
+        ),
+        AdaptiveModalAction(
+          label: l10n.businessClaimLabel,
+          value: _EditField.claim,
+          icon: const Icon(Icons.short_text),
+        ),
+        AdaptiveModalAction(
+          label: l10n.businessCompanyLogo,
+          value: _EditField.logo,
+          icon: const Icon(Icons.image_outlined),
+        ),
+      ],
+    );
+    if (field == null || !mounted) return;
+    switch (field) {
+      case _EditField.name:
+        await _editName(account);
+      case _EditField.claim:
+        await _editDescription(account);
+      case _EditField.logo:
+        await _editLogo(account);
     }
-    final url = await pickAndUploadBusinessLogo(context);
-    if (url == null || !mounted) return;
-    await _update(account, logoUrl: url);
+  }
+
+  /// "Transfer admin privileges" is not built yet (Figma 1617:4367 is its
+  /// work-in-progress notice).
+  Future<void> _transferAdmin() async {
+    final l10n = L10n.of(context);
+    await showMessageBoxOk(
+      context: context,
+      title: l10n.businessTransferAdmin,
+      message: l10n.featureInFullVersion,
+    );
   }
 
   Future<void> _update(
@@ -282,7 +311,7 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
       final confirmed = await _confirm(
         title: l10n.businessDeclineTitle,
         message: l10n.businessDeclineMessage(account.name),
-        okLabel: l10n.decline,
+        okLabel: l10n.ok,
       );
       if (!confirmed) return;
     }
@@ -314,7 +343,6 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 16),
                     ..._body(context, account),
                     const SizedBox(height: 32),
                   ],
@@ -326,10 +354,10 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
 
   List<Widget> _body(BuildContext context, BusinessAccount account) {
     if (account.myStatus == BusinessAccountsService.memberInvited) {
-      return _invitation(context, account);
+      return [const SizedBox(height: 16), ..._invitation(context, account)];
     }
     if (account.status != BusinessAccountsService.statusApproved) {
-      return _application(context, account);
+      return [const SizedBox(height: 16), ..._application(context, account)];
     }
     return BusinessAccountsService.isAdmin(account)
         ? _admin(context, account)
@@ -344,7 +372,9 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
         label: account.isActive == true
             ? l10n.businessSwitchToPersonal
             : l10n.businessSwitchTo,
-        icon: const Icon(Icons.switch_account_outlined),
+        icon: const TwIcon(TwIcons.switchUser, size: 23),
+        iconGap: 8,
+        horizontalPadding: 18,
         onPressed: _busy ? null : () => _toggleActive(account),
       ),
     );
@@ -352,7 +382,6 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
 
   List<Widget> _invitation(BuildContext context, BusinessAccount account) {
     final l10n = L10n.of(context);
-    final tokens = TrustworkTokens.of(context);
     return [
       BusinessIdentityRow(
         name: account.name,
@@ -367,10 +396,8 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
         spacing: 16,
         runSpacing: 8,
         children: [
-          BasicButton(
+          BusinessAcceptButton(
             label: l10n.accept,
-            color: tokens.accept,
-            icon: const Icon(Icons.check),
             onPressed: _busy
                 ? null
                 : () => _answerInvitation(account, accept: true),
@@ -480,20 +507,38 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
     );
   }
 
+  /// The communication lists need what the server can't see (E2EE): only
+  /// the section head and the work-in-progress line for now.
+  Widget _communicationPlaceholder(BuildContext context) {
+    final tokens = TrustworkTokens.of(context);
+    return Padding(
+      key: const Key('BusinessCommunicationWip'),
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Text(
+        L10n.of(context).featureInFullVersion,
+        textAlign: TextAlign.center,
+        style: tokens.btnNamesTxt.copyWith(
+          color: ContactListRow.secondaryColorFor(tokens),
+          fontSize: ContactListRow.previewFontSize,
+          height: 1.3,
+          letterSpacing: 0,
+        ),
+      ),
+    );
+  }
+
   List<Widget> _regular(BuildContext context, BusinessAccount account) {
     final l10n = L10n.of(context);
-    final tokens = TrustworkTokens.of(context);
     return [
+      const SizedBox(height: 22),
       BusinessIdentityRow(
         name: account.name,
         subtitle: businessRoleLine(l10n, account),
         logoUrl: account.logoUrl,
       ),
-      if (account.description?.isNotEmpty ?? false)
-        BusinessClaim(description: account.description),
-      const SizedBox(height: 16),
+      const SizedBox(height: 14),
       _switchButton(context, account),
-      const SizedBox(height: 8),
+      const SizedBox(height: 9),
       Center(
         child: BusinessDestructiveLink(
           key: const Key('BusinessLeaveLink'),
@@ -501,79 +546,75 @@ class _BusinessAccountDetailPageState extends State<BusinessAccountDetailPage> {
           onPressed: _busy ? null : () => _leave(account),
         ),
       ),
+      const SizedBox(height: 18),
       BusinessSectionHeader(l10n.businessRecentCommunication),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Text(
-          l10n.featureInFullVersion,
-          textAlign: TextAlign.center,
-          style: tokens.btnNamesTxt.copyWith(
-            color: tokens.neutralLight,
-            fontSize: 13,
-            letterSpacing: 0,
-          ),
-        ),
-      ),
+      _communicationPlaceholder(context),
     ];
   }
 
   List<Widget> _admin(BuildContext context, BusinessAccount account) {
     final l10n = L10n.of(context);
-    final tokens = TrustworkTokens.of(context);
     final peoplePath = '$businessAccountsPath/${account.id}/people';
     return [
+      const SizedBox(height: 19),
+      _switchButton(context, account),
+      const SizedBox(height: 23),
+      BusinessSectionHeader(l10n.businessEditInfo),
+      const SizedBox(height: 0),
       BusinessIdentityRow(
         name: account.name,
         subtitle: businessRoleLine(l10n, account),
         logoUrl: account.logoUrl,
-        editableLogo: true,
-        onLogoTap: _busy ? null : () => _editLogo(account),
-        trailing: BusinessTextAction(
-          key: const Key('BusinessEditName'),
-          label: l10n.edit,
-          icon: Icons.edit_outlined,
-          onPressed: _busy ? null : () => _editName(account),
-        ),
       ),
-      BusinessClaim(
-        description: account.description,
-        trailing: BusinessTextAction(
-          key: const Key('BusinessEditClaim'),
-          label: l10n.edit,
-          icon: Icons.edit_outlined,
-          onPressed: _busy ? null : () => _editDescription(account),
-        ),
-      ),
+      const SizedBox(height: 5),
+      BusinessClaim(description: account.description),
       if (account.pendingChanges != null) _pendingChanges(context, account),
       const SizedBox(height: 24),
-      _switchButton(context, account),
+      Center(
+        child: BasicButton(
+          key: const Key('BusinessEditButton'),
+          label: l10n.edit,
+          icon: const Icon(Icons.edit_outlined, size: 27),
+          iconGap: 5,
+          horizontalPadding: 25,
+          onPressed: _busy ? null : () => _openEdit(account),
+        ),
+      ),
+      const SizedBox(height: 22),
       BusinessSectionHeader(l10n.businessPeopleAndComms),
+      const SizedBox(height: 8),
       BusinessMenuRow(
         key: const Key('BusinessPeopleRow'),
         title: l10n.businessPeopleInAccount(account.memberCount ?? 0),
         onTap: () => context.push(peoplePath),
         trailing: BusinessTextAction(
+          key: const Key('BusinessAddNew'),
           label: l10n.businessAddNew,
           icon: Icons.add_circle_outline,
+          iconSize: 16,
           onPressed: () => context.push('$peoplePath/add'),
         ),
       ),
+      const SizedBox(height: 2),
       BusinessMenuRow(
         title: l10n.businessCommunications,
         onTap: () => showWorkInProgress(context),
       ),
+      const SizedBox(height: 20),
       BusinessSectionHeader(l10n.businessManageAccount),
-      BusinessMenuRow(
-        title: l10n.businessTransferAdmin,
-        onTap: () => showWorkInProgress(context),
-      ),
+      const SizedBox(height: 8),
+      BusinessMenuRow(title: l10n.businessTransferAdmin, onTap: _transferAdmin),
+      const SizedBox(height: 2),
       // Last on purpose: the irreversible action sits at the very bottom.
+      // White like its neighbours, as in the design; the confirmation says
+      // what it does.
       BusinessMenuRow(
         key: const Key('BusinessCancelAccountRow'),
         title: l10n.businessCancelAccount,
-        color: tokens.decline,
         onTap: _busy ? null : () => _delete(account),
       ),
     ];
   }
 }
+
+enum _EditField { name, claim, logo }

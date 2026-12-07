@@ -9,11 +9,16 @@ import 'package:go_router/go_router.dart';
 import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
-import 'package:fluffychat/utils/trustwork_identity.dart';
 import 'package:fluffychat/utils/voip/start_voip_call.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
-import 'package:fluffychat/widgets/avatar.dart';
+import 'package:fluffychat/pages/contact_info/contact_info_page.dart';
+import 'package:fluffychat/utils/business/business_accounts_service.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/trustwork/call_button.dart';
+import 'package:fluffychat/widgets/trustwork/chat_start.dart';
+import 'package:fluffychat/widgets/trustwork/contact_list_row.dart';
+import 'package:fluffychat/widgets/trustwork/contact_settings.dart';
+import 'package:fluffychat/widgets/trustwork/message_box.dart';
 import 'business_members_page.dart';
 import 'business_widgets.dart';
 
@@ -73,13 +78,11 @@ class _BusinessMemberPageState extends State<BusinessMemberPage> {
 
   Future<void> _remove(BusinessMember member) async {
     final l10n = L10n.of(context);
-    final confirmed = await showOkCancelAlertDialog(
+    final confirmed = await showMessageBox(
       context: context,
       title: l10n.businessRemoveTitle,
       message: l10n.businessRemoveMessage(businessMemberName(member)),
       okLabel: l10n.businessRemoveYes,
-      cancelLabel: l10n.cancel,
-      isDestructive: true,
     );
     if (confirmed != OkCancelResult.ok || !mounted) return;
     setState(() => _busy = true);
@@ -125,74 +128,42 @@ class _BusinessMemberPageState extends State<BusinessMemberPage> {
         room != null &&
         matrix.contactsCache.isContact(widget.matrixUserId);
 
-    Widget roundAction(IconData icon, String tooltip, VoidCallback onTap) =>
-        IconButton.filled(
-          tooltip: tooltip,
-          onPressed: onTap,
-          iconSize: 26,
-          style: IconButton.styleFrom(
-            backgroundColor: tokens.white,
-            foregroundColor: tokens.infoCall,
-            fixedSize: const Size.square(52),
-          ),
-          icon: Icon(icon),
-        );
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 20),
-        Text(
-          name,
-          textAlign: TextAlign.center,
-          style: tokens.callerName.copyWith(color: tokens.onSurfaceStrong),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          businessMemberRole(l10n, member),
-          textAlign: TextAlign.center,
-          style: tokens.btnNamesTxt.copyWith(color: tokens.neutralLight),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            if (reachable)
-              roundAction(
-                Icons.chat_bubble_outline,
-                l10n.newChat,
-                () => context.go('/rooms/${room.id}'),
-              ),
-            Avatar(
-              name: name,
-              size: AvatarSize.big.dimension,
-              client: client,
-              trustworkBadge: isTrustworkUser(widget.matrixUserId),
-            ),
-            if (reachable)
-              roundAction(
-                Icons.call,
-                l10n.newCall,
-                () => startVoipCall(context, room),
-              ),
-          ],
-        ),
-        const SizedBox(height: 28),
-        Container(
-          padding: const EdgeInsets.only(bottom: 8),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: tokens.infoCall)),
-          ),
-          child: Text(
-            l10n.trustworkIdLabel(formatTrustworkId(widget.matrixUserId)),
-            style: tokens.nameList.copyWith(
-              color: tokens.neutralLight,
-              letterSpacing: 1.1,
-            ),
-          ),
+        const SizedBox(height: 18),
+        ContactSettings(
+          mxid: widget.matrixUserId,
+          name: name,
+          status: businessMemberRole(l10n, member),
+          client: client,
+          idLabel: l10n.businessMemberPhone,
+          // Shown greyed while there is no chat with them (not a contact
+          // yet): the design always has both.
+          leadingAction: isMe
+              ? null
+              : ChatStart(
+                  key: const Key('BusinessMemberMessage'),
+                  tone: reachable ? ChatStartTone.white : ChatStartTone.grey,
+                  size: ContactInfoPage.messageSize,
+                  onPressed: reachable
+                      ? () => context.go('/rooms/${room.id}')
+                      : null,
+                ),
+          trailingAction: isMe
+              ? null
+              : CallButton(
+                  key: const Key('BusinessMemberCall'),
+                  kind: CallButtonKind.start,
+                  diameter: ContactInfoPage.actionSize,
+                  tooltip: l10n.placeCall,
+                  onPressed: reachable
+                      ? () => startVoipCall(context, room)
+                      : null,
+                ),
         ),
         const SizedBox(height: 24),
-        if (!isMe && member.role != 'admin')
+        if (!isMe && member.role != BusinessAccountsService.roleAdmin)
           Center(
             child: BusinessDestructiveButton(
               key: const Key('BusinessRemoveMember'),
@@ -200,15 +171,21 @@ class _BusinessMemberPageState extends State<BusinessMemberPage> {
               onPressed: _busy ? null : () => _remove(member),
             ),
           ),
-        BusinessSectionHeader(l10n.businessCommunicationSection),
+        const SizedBox(height: 40),
         Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: BusinessSectionHeader(l10n.businessCommunicationSection),
+        ),
+        Padding(
+          key: const Key('BusinessCommunicationWip'),
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: Text(
             l10n.featureInFullVersion,
             textAlign: TextAlign.center,
             style: tokens.btnNamesTxt.copyWith(
-              color: tokens.neutralLight,
-              fontSize: 13,
+              color: ContactListRow.secondaryColorFor(tokens),
+              fontSize: ContactListRow.previewFontSize,
+              height: 1.3,
               letterSpacing: 0,
             ),
           ),

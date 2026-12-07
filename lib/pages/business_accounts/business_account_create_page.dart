@@ -82,9 +82,9 @@ class _BusinessAccountCreatePageState extends State<BusinessAccountCreatePage> {
   }
 
   Future<void> _editLogo() async {
-    final url = await pickAndUploadBusinessLogo(context);
-    if (url == null || !mounted) return;
-    setState(() => _logoUrl = url);
+    final change = await changeBusinessLogo(context, hasLogo: _logoUrl != null);
+    if (change == null || !mounted) return;
+    setState(() => _logoUrl = change.logoUrl);
   }
 
   Future<void> _submit() async {

@@ -88,7 +88,8 @@ class ClientChooserButton extends StatelessWidget {
             const PopupMenuDivider(),
             item(
               action,
-              const Icon(Icons.switch_account_outlined),
+              // Figma `Menu` (1630:26326): fluent-mdl2 switch-user.
+              const TwIcon(TwIcons.switchUser, size: 22),
               BusinessAccountsService.instance.active == null
                   ? l10n.businessUseAccount
                   : l10n.businessSwitchToPersonal,

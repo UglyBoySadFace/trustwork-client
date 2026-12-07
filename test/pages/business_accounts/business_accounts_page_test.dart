@@ -14,6 +14,7 @@ import 'package:fluffychat/pages/business_accounts/switch_business_account.dart'
 import 'package:fluffychat/utils/business/business_accounts_service.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/trustwork/message_box.dart';
 import '../../business/business_accounts_service_test.dart' show accountJson;
 import '../../utils/test_client.dart';
 import '../../utils/trustwork_test_helpers.dart';
@@ -189,7 +190,8 @@ void main() {
 
     await tester.tap(find.text('Decline'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Decline').last);
+    // The Message Box confirms with "OK" (Figma 1611:4307).
+    await tester.tap(find.byKey(const Key('MessageBoxOk')));
     await tester.pumpAndSettle();
 
     expect(requests, contains('POST /business-accounts/3/decline'));
@@ -212,6 +214,43 @@ void main() {
     expect(find.text('people-page'), findsOneWidget);
   });
 
+  testWidgets('admin detail: one Edit opens the edit choices', (tester) async {
+    accounts = [accountJson(1, 'Admin Co', myRole: 'admin')];
+    await pump(tester, location: '/business/1');
+
+    // The per-field Edit links and the "Edit logo" tile are gone.
+    expect(find.byKey(const Key('BusinessEditName')), findsNothing);
+    expect(find.text('EDIT BUSINESS INFO'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('BusinessEditButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Company name'), findsOneWidget);
+    expect(find.text('Company logo'), findsOneWidget);
+  });
+
+  testWidgets('admin detail: transfer admin is a work-in-progress notice', (
+    tester,
+  ) async {
+    accounts = [accountJson(1, 'Admin Co', myRole: 'admin')];
+    await pump(tester, location: '/business/1');
+
+    await tester.tap(find.text('Transfer admin privileges'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MessageBox), findsOneWidget);
+    expect(
+      find.text(
+        'This awesome feature will be available in the fully fledged '
+        'version of Trustwork.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('MessageBoxOk')));
+    await tester.pumpAndSettle();
+    expect(find.byType(MessageBox), findsNothing);
+    expect(requests.where((r) => r.startsWith('POST')), isEmpty);
+  });
+
   testWidgets('regular detail: switch in and back, no admin controls', (
     tester,
   ) async {
@@ -221,6 +260,7 @@ void main() {
     expect(find.byKey(const Key('BusinessPeopleRow')), findsNothing);
     expect(find.byKey(const Key('BusinessEditName')), findsNothing);
     expect(find.byKey(const Key('BusinessLeaveLink')), findsOneWidget);
+    expect(find.byKey(const Key('BusinessEditButton')), findsNothing);
     expect(find.text('Switch to business account'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('BusinessSwitchButton')));

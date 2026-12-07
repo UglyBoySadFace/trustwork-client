@@ -4331,7 +4331,7 @@
   "@businessCreateNew": {},
   "businessNoneTitle": "You don't have any business accounts yet",
   "@businessNoneTitle": {},
-  "businessNoneBody": "Create an account for your company or institution, or wait until somebody invites you to one.",
+  "businessNoneBody": "Create an account for your company/institution or wait till somebody invites you to one.",
   "@businessNoneBody": {},
   "businessInvitationsSection": "Invitations to business accounts",
   "@businessInvitationsSection": {},
@@ -4483,7 +4483,7 @@
   },
   "businessCancelInviteYes": "Yes, cancel invitation",
   "@businessCancelInviteYes": {},
-  "businessMemberInvitedLine": "{role}, invited {date}",
+  "businessMemberInvitedLine": "{role}, Invited {date}",
   "@businessMemberInvitedLine": {
     "placeholders": {
       "role": {
@@ -4494,7 +4494,7 @@
       }
     }
   },
-  "businessMemberAddedLine": "{role}, added {date}",
+  "businessMemberAddedLine": "{role}, Added {date}",
   "@businessMemberAddedLine": {
     "placeholders": {
       "role": {
@@ -4632,5 +4632,41 @@
   "businessChooseLogo": "Choose a new logo",
   "@businessChooseLogo": {},
   "businessRemoveLogo": "Remove logo",
-  "@businessRemoveLogo": {}
+  "@businessRemoveLogo": {},
+  "businessCompanyLogo": "Company logo",
+  "@businessCompanyLogo": {},
+  "businessChangeLogo": "Change logo",
+  "@businessChangeLogo": {},
+  "businessRemoveLogoTitle": "Remove company logo?",
+  "@businessRemoveLogoTitle": {},
+  "businessRemoveLogoBody": "You can add a new logo at any time.",
+  "@businessRemoveLogoBody": {},
+  "businessEditInfo": "Edit business info",
+  "@businessEditInfo": {},
+  "businessNotInContacts": "Not in your contacts",
+  "@businessNotInContacts": {},
+  "businessMemberPhone": "Phone: {number}",
+  "@businessMemberPhone": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "businessAccountOf": "Business account – {name}",
+  "@businessAccountOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessCandidateId": "Trustwork ID {id}",
+  "@businessCandidateId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  }
 }

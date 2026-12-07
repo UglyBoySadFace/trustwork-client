@@ -11,6 +11,8 @@ import 'package:fluffychat/utils/business/business_accounts_service.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/trustwork/basic_button.dart';
+import 'package:fluffychat/widgets/trustwork/contact_list_row.dart';
+import 'package:fluffychat/widgets/trustwork/message_box.dart';
 import 'business_widgets.dart';
 
 /// "Linked business accounts" (Figma `Linked Business accounts - v0…v3`):
@@ -55,13 +57,11 @@ class _BusinessAccountsPageState extends State<BusinessAccountsPage> {
   Future<void> _answer(BusinessAccount account, {required bool accept}) async {
     final l10n = L10n.of(context);
     if (!accept) {
-      final confirmed = await showOkCancelAlertDialog(
+      final confirmed = await showMessageBox(
         context: context,
         title: l10n.businessDeclineTitle,
         message: l10n.businessDeclineMessage(account.name),
-        okLabel: l10n.decline,
-        cancelLabel: l10n.cancel,
-        isDestructive: true,
+        okLabel: l10n.ok,
       );
       if (confirmed != OkCancelResult.ok || !mounted) return;
     }
@@ -105,38 +105,44 @@ class _BusinessAccountsPageState extends State<BusinessAccountsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 28),
+        const SizedBox(height: 31),
         Center(
           child: BasicButton(
             key: const Key('BusinessCreateButton'),
             label: l10n.businessCreateNew,
-            icon: const Icon(Icons.add_circle_outline),
+            icon: const Icon(Icons.add_circle_outline, size: 28),
+            horizontalPadding: 21,
             onPressed: () => context.push('$businessAccountsPath/new'),
           ),
         ),
         if (invitations.isEmpty && linked.isEmpty) ...[
-          const SizedBox(height: 40),
+          const SizedBox(height: 41),
           Text(
             l10n.businessNoneTitle.toUpperCase(),
             key: const Key('BusinessAccountsEmpty'),
+            textAlign: TextAlign.center,
             style: tokens.btnNamesTxt.copyWith(
               color: tokens.onSurfaceStrong,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.9,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             l10n.businessNoneBody,
+            textAlign: TextAlign.center,
             style: tokens.btnNamesTxt.copyWith(
-              color: tokens.neutralLight,
-              fontSize: 13,
+              color: ContactListRow.secondaryColorFor(tokens),
+              fontSize: ContactListRow.previewFontSize,
+              height: 1.3,
               letterSpacing: 0,
             ),
           ),
         ],
         if (invitations.isNotEmpty) ...[
+          const SizedBox(height: 33),
           BusinessSectionHeader(l10n.businessInvitationsSection),
+          const SizedBox(height: 4),
           for (final account in invitations)
             _Invitation(
               key: ValueKey('BusinessInvitation-${account.id}'),
@@ -147,7 +153,9 @@ class _BusinessAccountsPageState extends State<BusinessAccountsPage> {
             ),
         ],
         if (linked.isNotEmpty) ...[
+          SizedBox(height: invitations.isEmpty ? 33 : 34),
           BusinessSectionHeader(l10n.linkedBusinessAccounts),
+          const SizedBox(height: 8),
           for (final account in linked)
             _LinkedRow(
               key: ValueKey('BusinessLinked-${account.id}'),
@@ -160,6 +168,15 @@ class _BusinessAccountsPageState extends State<BusinessAccountsPage> {
     );
   }
 }
+
+/// Row hairline of the business lists: `Dark Motif Blue` at 30%.
+BoxDecoration _rowLine(TrustworkTokens tokens) => BoxDecoration(
+  border: Border(
+    bottom: BorderSide(
+      color: tokens.motifBlue.withValues(alpha: ContactListRow.dividerAlpha),
+    ),
+  ),
+);
 
 class _Invitation extends StatelessWidget {
   final BusinessAccount account;
@@ -180,12 +197,8 @@ class _Invitation extends StatelessWidget {
     final l10n = L10n.of(context);
     final tokens = TrustworkTokens.of(context);
     return Container(
-      padding: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: tokens.infoCall.withValues(alpha: 0.4)),
-        ),
-      ),
+      padding: const EdgeInsets.only(bottom: 17),
+      decoration: _rowLine(tokens),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -196,15 +209,15 @@ class _Invitation extends StatelessWidget {
           ),
           Padding(
             // Under the text column: logo tile + gap.
-            padding: const EdgeInsets.only(left: BusinessLogo.listSize + 12),
+            padding: const EdgeInsets.only(
+              left: BusinessLogo.listSize + ContactListRow.avatarGap - 8,
+            ),
             child: Wrap(
-              spacing: 16,
+              spacing: 20,
               runSpacing: 8,
               children: [
-                BasicButton(
+                BusinessAcceptButton(
                   label: l10n.accept,
-                  color: tokens.accept,
-                  icon: const Icon(Icons.check),
                   onPressed: busy ? null : onAccept,
                 ),
                 BusinessDestructiveButton(
@@ -236,11 +249,7 @@ class _LinkedRow extends StatelessWidget {
       _ => businessRoleLine(l10n, account),
     };
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: tokens.infoCall.withValues(alpha: 0.4)),
-        ),
-      ),
+      decoration: _rowLine(tokens),
       child: BusinessIdentityRow(
         name: account.name,
         subtitle: subtitle,

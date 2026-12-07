@@ -3795,7 +3795,7 @@
     "showQrCode": "Zobrazit QR kód",
     "businessCreateNew": "Vytvořit nový firemní účet",
     "businessNoneTitle": "Zatím nemáte žádný firemní účet",
-    "businessNoneBody": "Vytvořte účet pro svou firmu nebo instituci, nebo počkejte, až vás do nějakého někdo pozve.",
+    "businessNoneBody": "Vytvořte účet pro svou firmu či instituci, nebo počkejte, až vás do nějakého někdo pozve.",
     "businessInvitationsSection": "Pozvánky do firemních účtů",
     "businessInvitedToJoin": "Jste pozváni do tohoto účtu. Přijímáte pozvánku?",
     "businessYouAreAdmin": "Máte oprávnění správce",
@@ -3882,5 +3882,14 @@
     "businessResendReview": "Poslat žádost znovu",
     "businessReviewResent": "Žádost byla odeslána znovu",
     "businessChooseLogo": "Vybrat nové logo",
-    "businessRemoveLogo": "Odebrat logo"
+    "businessRemoveLogo": "Odebrat logo",
+    "businessCompanyLogo": "Logo firmy",
+    "businessChangeLogo": "Změnit logo",
+    "businessRemoveLogoTitle": "Odebrat logo firmy?",
+    "businessRemoveLogoBody": "Nové logo můžete kdykoli přidat.",
+    "businessEditInfo": "Upravit údaje o firmě",
+    "businessNotInContacts": "Není ve vašich kontaktech",
+    "businessMemberPhone": "Telefon: {number}",
+    "businessAccountOf": "Firemní účet – {name}",
+    "businessCandidateId": "Trustwork ID {id}"
 }

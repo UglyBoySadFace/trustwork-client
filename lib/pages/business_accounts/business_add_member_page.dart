@@ -15,7 +15,11 @@ import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/layouts/trustwork_background.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/trustwork/contact_list_row.dart';
+import 'package:fluffychat/widgets/trustwork/message_box.dart';
+import 'package:fluffychat/widgets/trustwork/search_field_nav_top.dart';
 import 'package:fluffychat/widgets/trustwork/top_fade.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
+import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import 'business_widgets.dart';
 
 /// Someone the admin can invite: a contact (named), or a bare Trustwork ID.
@@ -121,12 +125,11 @@ class _BusinessAddMemberPageState extends State<BusinessAddMemberPage> {
 
   Future<void> _invite(BusinessCandidate candidate) async {
     final l10n = L10n.of(context);
-    final confirmed = await showOkCancelAlertDialog(
+    final confirmed = await showMessageBox(
       context: context,
       title: l10n.businessAddUserShort,
       message: l10n.businessAddUserConfirm(candidate.label),
       okLabel: l10n.businessAddUserShort,
-      cancelLabel: l10n.cancel,
     );
     if (confirmed != OkCancelResult.ok || !mounted) return;
     setState(() => _inviting = candidate.mxid);
@@ -136,11 +139,10 @@ class _BusinessAddMemberPageState extends State<BusinessAddMemberPage> {
         candidate.mxid,
       );
       if (!mounted) return;
-      await showOkAlertDialog(
+      await showMessageBoxOk(
         context: context,
         title: l10n.businessUserInvitedTitle,
         message: l10n.businessUserInvitedMessage(candidate.label),
-        okLabel: l10n.ok,
       );
       if (mounted) context.pop();
     } catch (e) {
@@ -163,51 +165,24 @@ class _BusinessAddMemberPageState extends State<BusinessAddMemberPage> {
     return TrustworkBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
+        // Figma `Upper NavBar` search variant: the pill with its inline
+        // clear, and the round close that leaves the page.
+        appBar: UpperNavBar(
+          variant: UpperNavBarVariant.search,
+          backgroundColor: TopFade.colorFor(tokens),
+          searchField: SearchFieldNavTop(
+            key: const Key('BusinessAddMemberSearch'),
+            controller: _search,
+            autofocus: true,
+            hintText: l10n.businessSearchHint,
+            onChanged: (_) => setState(() {}),
+            onCancel: () => context.pop(),
+          ),
+        ),
         body: SafeArea(
+          top: false,
           child: Column(
             children: [
-              ColoredBox(
-                color: TopFade.colorFor(tokens),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          key: const Key('BusinessAddMemberSearch'),
-                          controller: _search,
-                          autofocus: true,
-                          onChanged: (_) => setState(() {}),
-                          textInputAction: TextInputAction.search,
-                          decoration: InputDecoration(
-                            hintText: l10n.businessSearchHint,
-                            prefixIcon: const Icon(Icons.search_outlined),
-                            suffixIcon: _search.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    icon: const Icon(Icons.cancel),
-                                    onPressed: () => setState(_search.clear),
-                                  ),
-                            filled: true,
-                            isDense: true,
-                            border: OutlineInputBorder(
-                              borderSide: BorderSide.none,
-                              borderRadius: BorderRadius.circular(
-                                tokens.radiusPill,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: l10n.close,
-                        icon: const Icon(Icons.close),
-                        onPressed: () => context.pop(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
               Expanded(
                 child: candidates.isEmpty
                     ? Center(
@@ -224,6 +199,7 @@ class _BusinessAddMemberPageState extends State<BusinessAddMemberPage> {
                         ),
                       )
                     : ListView.builder(
+                        padding: const EdgeInsets.only(top: 16),
                         itemCount: candidates.length,
                         itemBuilder: (context, i) {
                           final candidate = candidates[i];
@@ -242,14 +218,15 @@ class _BusinessAddMemberPageState extends State<BusinessAddMemberPage> {
                                   ? AvatarIdentity.unknown
                                   : AvatarIdentity.known,
                             ),
-                            preview: l10n.trustworkIdLabel(
+                            preview: l10n.businessCandidateId(
                               formatTrustworkId(candidate.mxid),
                             ),
                             previewMaxLines: 1,
                             trailing: ContactListTrailing.none,
                             trailingAction: BusinessTextAction(
                               label: l10n.businessAddUserShort,
-                              icon: Icons.person_add_alt_1_outlined,
+                              twIcon: TwIcons.userCirclePlus,
+                              iconSize: 25,
                               onPressed: _inviting == null
                                   ? () => _invite(candidate)
                                   : null,

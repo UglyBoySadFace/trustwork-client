@@ -51,9 +51,13 @@ const _preview =
 /// and [ChatList] under a minimal router, with the search bar open and one
 /// pending incoming request that sorts third in the client but is pinned on
 /// top.
+///
+/// [businessRequest] sends the pending request on behalf of a company
+/// (Figma 1745:6051, the business row).
 void chatListGoldenTest({
   required String slug,
   required Brightness brightness,
+  bool businessRequest = false,
 }) {
   late Client client;
 
@@ -102,6 +106,13 @@ void chatListGoldenTest({
         'requester_display_name': 'John Doe',
         'target_matrix_id': client.userID,
         'initial_message': 'Messages from UNKNOWN number',
+        if (businessRequest)
+          'business': {
+            'id': 7,
+            'name': 'Name of the company',
+            'description': null,
+            'logo_url': null,
+          },
       },
       type: contactRequestEventType,
       eventId: r'$request',

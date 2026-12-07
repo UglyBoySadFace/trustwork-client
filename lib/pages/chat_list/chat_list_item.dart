@@ -15,6 +15,7 @@ import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/hover_builder.dart';
 import 'package:fluffychat/widgets/trustwork/contact_list_row.dart';
+import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import '../../config/themes.dart';
 import '../../utils/date_time_extension.dart';
 import '../../widgets/avatar.dart';
@@ -68,7 +69,19 @@ class ChatListItem extends StatelessWidget {
     // Pending incoming contact request from a non-contact: the orange
     // "unknown" row. Its preview is the request itself, never message bodies.
     final pendingRequest = pendingIncomingContactRequest(room, contactsCache);
-    final unknown = pendingRequest != null;
+
+    // From someone acting for a business (Figma 1745:6051): the company
+    // leads — square logo, its name, a teal "Business account – person"
+    // line — instead of the orange unknown styling. A pending request still
+    // previews the request only.
+    final business = roomBusiness(room, contactsCache);
+    final unknown = pendingRequest != null && business == null;
+    final businessPerson = business == null
+        ? null
+        : pendingRequest != null
+        ? pendingRequest.content.tryGet<String>('requester_display_name') ??
+              displayname
+        : contactsCache.label(directChatMatrixId ?? '');
 
     final needLastEventSender =
         lastEvent != null &&
@@ -84,110 +97,121 @@ class ChatListItem extends StatelessWidget {
           onTap: onTap,
           onLongPress: () => onLongPress?.call(context),
           unknown: unknown,
-          name: displayname,
-          avatar: HoverBuilder(
-            builder: (context, hovered) => AnimatedScale(
-              duration: FluffyThemes.animationDuration,
-              curve: FluffyThemes.animationCurve,
-              scale: hovered ? 1.1 : 1.0,
-              child: SizedBox(
-                width: avatarSize,
-                height: avatarSize,
-                child: Stack(
-                  children: [
-                    if (space != null)
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        child: Avatar(
-                          shapeBorder: RoundedSuperellipseBorder(
-                            side: BorderSide(
-                              width: 2,
-                              color:
-                                  backgroundColor ?? theme.colorScheme.surface,
+          name: business?.name ?? displayname,
+          avatar: business != null
+              ? BusinessLogo(
+                  key: const Key('ChatListBusinessLogo'),
+                  logoUrl: business.logoUrl,
+                  size: avatarSize,
+                  client: room.client,
+                )
+              : HoverBuilder(
+                  builder: (context, hovered) => AnimatedScale(
+                    duration: FluffyThemes.animationDuration,
+                    curve: FluffyThemes.animationCurve,
+                    scale: hovered ? 1.1 : 1.0,
+                    child: SizedBox(
+                      width: avatarSize,
+                      height: avatarSize,
+                      child: Stack(
+                        children: [
+                          if (space != null)
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              child: Avatar(
+                                shapeBorder: RoundedSuperellipseBorder(
+                                  side: BorderSide(
+                                    width: 2,
+                                    color:
+                                        backgroundColor ??
+                                        theme.colorScheme.surface,
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    AppConfig.spaceBorderRadius * 0.75,
+                                  ),
+                                ),
+                                borderRadius: BorderRadius.circular(
+                                  AppConfig.spaceBorderRadius * 0.75,
+                                ),
+                                mxContent: space.avatar,
+                                size: avatarSize * 0.75,
+                                name: space.getLocalizedDisplayname(),
+                                onTap: () => onLongPress?.call(context),
+                              ),
                             ),
-                            borderRadius: BorderRadius.circular(
-                              AppConfig.spaceBorderRadius * 0.75,
-                            ),
-                          ),
-                          borderRadius: BorderRadius.circular(
-                            AppConfig.spaceBorderRadius * 0.75,
-                          ),
-                          mxContent: space.avatar,
-                          size: avatarSize * 0.75,
-                          name: space.getLocalizedDisplayname(),
-                          onTap: () => onLongPress?.call(context),
-                        ),
-                      ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Avatar(
-                        shapeBorder: space == null
-                            ? room.isSpace
-                                  ? RoundedSuperellipseBorder(
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: Avatar(
+                              shapeBorder: space == null
+                                  ? room.isSpace
+                                        ? RoundedSuperellipseBorder(
+                                            side: BorderSide(
+                                              width: 1,
+                                              color: theme.dividerColor,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              AppConfig.spaceBorderRadius,
+                                            ),
+                                          )
+                                        : null
+                                  : RoundedRectangleBorder(
                                       side: BorderSide(
-                                        width: 1,
-                                        color: theme.dividerColor,
+                                        width: 2,
+                                        color:
+                                            backgroundColor ??
+                                            theme.colorScheme.surface,
                                       ),
                                       borderRadius: BorderRadius.circular(
-                                        AppConfig.spaceBorderRadius,
+                                        avatarSize,
                                       ),
+                                    ),
+                              borderRadius: room.isSpace
+                                  ? BorderRadius.circular(
+                                      AppConfig.spaceBorderRadius,
                                     )
-                                  : null
-                            : RoundedRectangleBorder(
-                                side: BorderSide(
-                                  width: 2,
-                                  color:
-                                      backgroundColor ??
-                                      theme.colorScheme.surface,
-                                ),
-                                borderRadius: BorderRadius.circular(avatarSize),
-                              ),
-                        borderRadius: room.isSpace
-                            ? BorderRadius.circular(AppConfig.spaceBorderRadius)
-                            : null,
-                        mxContent: room.avatar,
-                        size: space != null ? avatarSize * 0.75 : avatarSize,
-                        name: displayname,
-                        identity: unknown
-                            ? AvatarIdentity.unknown
-                            : AvatarIdentity.known,
-                        unknownStyle: AvatarUnknownStyle.ringed,
-                        presenceUserId: directChatMatrixId,
-                        presenceBackgroundColor: backgroundColor,
-                        onTap: () => onLongPress?.call(context),
-                      ),
-                    ),
-                    Positioned(
-                      top: 0,
-                      right: 0,
-                      child: GestureDetector(
-                        onTap: () => onLongPress?.call(context),
-                        child: AnimatedScale(
-                          duration: FluffyThemes.animationDuration,
-                          curve: FluffyThemes.animationCurve,
-                          scale: listTileHovered ? 1.0 : 0.0,
-                          child: Material(
-                            color: backgroundColor,
-                            borderRadius: BorderRadius.circular(16),
-                            child: const Icon(
-                              Icons.arrow_drop_down_circle_outlined,
-                              size: 18,
+                                  : null,
+                              mxContent: room.avatar,
+                              size: space != null
+                                  ? avatarSize * 0.75
+                                  : avatarSize,
+                              name: displayname,
+                              identity: unknown
+                                  ? AvatarIdentity.unknown
+                                  : AvatarIdentity.known,
+                              unknownStyle: AvatarUnknownStyle.ringed,
+                              presenceUserId: directChatMatrixId,
+                              presenceBackgroundColor: backgroundColor,
+                              onTap: () => onLongPress?.call(context),
                             ),
                           ),
-                        ),
+                          Positioned(
+                            top: 0,
+                            right: 0,
+                            child: GestureDetector(
+                              onTap: () => onLongPress?.call(context),
+                              child: AnimatedScale(
+                                duration: FluffyThemes.animationDuration,
+                                curve: FluffyThemes.animationCurve,
+                                scale: listTileHovered ? 1.0 : 0.0,
+                                child: Material(
+                                  color: backgroundColor,
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: const Icon(
+                                    Icons.arrow_drop_down_circle_outlined,
+                                    size: 18,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          ),
           statusIcons: [
-            if (roomBusiness(room, Matrix.of(context).contactsCache)
-                case final business?)
-              BusinessLabel(businessName: business.name),
             if (isMuted) const Icon(Icons.notifications_off_outlined, size: 16),
             if (room.isFavourite)
               Icon(Icons.push_pin, size: 16, color: theme.colorScheme.primary),
@@ -196,8 +220,28 @@ class ChatListItem extends StatelessWidget {
               ? room.latestEventReceivedTime.localizedTimeShort(context)
               : null,
           unreadCount: unknown ? 1 : 0,
-          unreadBadge: unknown ? null : UnreadBubble(room: room),
-          previewOverride: unknown
+          unreadBadge: unknown
+              ? null
+              : business != null && pendingRequest != null
+              ? const UnreadBubble.count(1, business: true)
+              : UnreadBubble(room: room, business: business != null),
+          previewMaxLines: business != null ? 1 : 2,
+          previewOverride: business != null
+              ? _BusinessPreview(
+                  person: businessPerson!,
+                  preview: pendingRequest != null
+                      ? Text(
+                          _nonEmpty(
+                                pendingRequest.content.tryGet<String>(
+                                  'initial_message',
+                                ),
+                              ) ??
+                              L10n.of(context).contactRequestListPreview,
+                        )
+                      : null,
+                  room: room,
+                )
+              : unknown
               ? Text(
                   _nonEmpty(
                         pendingRequest.content.tryGet<String>(
@@ -419,4 +463,58 @@ class ChatListItem extends StatelessWidget {
 
   static String? _nonEmpty(String? value) =>
       value == null || value.trim().isEmpty ? null : value;
+}
+
+/// Second and third line of a business row: the teal briefcase line, then
+/// [preview] (the pending request) or the last message.
+class _BusinessPreview extends StatelessWidget {
+  final String person;
+  final Widget? preview;
+  final Room room;
+
+  const _BusinessPreview({
+    required this.person,
+    required this.preview,
+    required this.room,
+  });
+
+  /// Figma `Business Account - [Name and Surname]` teal (#5FC8C6).
+  static const Color teal = Color(0xFF5FC8C6);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final lastEvent = room.lastEvent;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          key: const Key('ChatListBusinessLine'),
+          children: [
+            const TwIcon(TwIcons.briefcase, color: teal, size: 14),
+            const SizedBox(width: 3),
+            Flexible(
+              child: Text(
+                l10n.businessAccountOf(person),
+                style: const TextStyle(color: teal),
+              ),
+            ),
+          ],
+        ),
+        preview ??
+            Text(
+              lastEvent == null
+                  ? l10n.noMessagesYet
+                  : lastEvent.calcLocalizedBodyFallback(
+                      MatrixLocals(l10n),
+                      hideReply: true,
+                      hideEdit: true,
+                      plaintextBody: true,
+                      removeMarkdown: true,
+                    ),
+            ),
+      ],
+    );
+  }
 }
