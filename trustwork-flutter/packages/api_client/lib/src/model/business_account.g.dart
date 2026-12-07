@@ -16,6 +16,10 @@ class _$BusinessAccount extends BusinessAccount {
   @override
   final String? logoUrl;
   @override
+  final String? ico;
+  @override
+  final String? dataBoxId;
+  @override
   final String status;
   @override
   final String myRole;
@@ -27,8 +31,6 @@ class _$BusinessAccount extends BusinessAccount {
   final int? memberCount;
   @override
   final DateTime createdAt;
-  @override
-  final BusinessPendingChanges? pendingChanges;
 
   factory _$BusinessAccount([void Function(BusinessAccountBuilder)? updates]) =>
       (BusinessAccountBuilder()..update(updates))._build();
@@ -38,13 +40,14 @@ class _$BusinessAccount extends BusinessAccount {
       required this.name,
       this.description,
       this.logoUrl,
+      this.ico,
+      this.dataBoxId,
       required this.status,
       required this.myRole,
       required this.myStatus,
       this.isActive,
       this.memberCount,
-      required this.createdAt,
-      this.pendingChanges})
+      required this.createdAt})
       : super._();
   @override
   BusinessAccount rebuild(void Function(BusinessAccountBuilder) updates) =>
@@ -61,13 +64,14 @@ class _$BusinessAccount extends BusinessAccount {
         name == other.name &&
         description == other.description &&
         logoUrl == other.logoUrl &&
+        ico == other.ico &&
+        dataBoxId == other.dataBoxId &&
         status == other.status &&
         myRole == other.myRole &&
         myStatus == other.myStatus &&
         isActive == other.isActive &&
         memberCount == other.memberCount &&
-        createdAt == other.createdAt &&
-        pendingChanges == other.pendingChanges;
+        createdAt == other.createdAt;
   }
 
   @override
@@ -77,13 +81,14 @@ class _$BusinessAccount extends BusinessAccount {
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, description.hashCode);
     _$hash = $jc(_$hash, logoUrl.hashCode);
+    _$hash = $jc(_$hash, ico.hashCode);
+    _$hash = $jc(_$hash, dataBoxId.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, myRole.hashCode);
     _$hash = $jc(_$hash, myStatus.hashCode);
     _$hash = $jc(_$hash, isActive.hashCode);
     _$hash = $jc(_$hash, memberCount.hashCode);
     _$hash = $jc(_$hash, createdAt.hashCode);
-    _$hash = $jc(_$hash, pendingChanges.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -95,13 +100,14 @@ class _$BusinessAccount extends BusinessAccount {
           ..add('name', name)
           ..add('description', description)
           ..add('logoUrl', logoUrl)
+          ..add('ico', ico)
+          ..add('dataBoxId', dataBoxId)
           ..add('status', status)
           ..add('myRole', myRole)
           ..add('myStatus', myStatus)
           ..add('isActive', isActive)
           ..add('memberCount', memberCount)
-          ..add('createdAt', createdAt)
-          ..add('pendingChanges', pendingChanges))
+          ..add('createdAt', createdAt))
         .toString();
   }
 }
@@ -125,6 +131,14 @@ class BusinessAccountBuilder
   String? _logoUrl;
   String? get logoUrl => _$this._logoUrl;
   set logoUrl(String? logoUrl) => _$this._logoUrl = logoUrl;
+
+  String? _ico;
+  String? get ico => _$this._ico;
+  set ico(String? ico) => _$this._ico = ico;
+
+  String? _dataBoxId;
+  String? get dataBoxId => _$this._dataBoxId;
+  set dataBoxId(String? dataBoxId) => _$this._dataBoxId = dataBoxId;
 
   String? _status;
   String? get status => _$this._status;
@@ -150,12 +164,6 @@ class BusinessAccountBuilder
   DateTime? get createdAt => _$this._createdAt;
   set createdAt(DateTime? createdAt) => _$this._createdAt = createdAt;
 
-  BusinessPendingChangesBuilder? _pendingChanges;
-  BusinessPendingChangesBuilder get pendingChanges =>
-      _$this._pendingChanges ??= BusinessPendingChangesBuilder();
-  set pendingChanges(BusinessPendingChangesBuilder? pendingChanges) =>
-      _$this._pendingChanges = pendingChanges;
-
   BusinessAccountBuilder() {
     BusinessAccount._defaults(this);
   }
@@ -167,13 +175,14 @@ class BusinessAccountBuilder
       _name = $v.name;
       _description = $v.description;
       _logoUrl = $v.logoUrl;
+      _ico = $v.ico;
+      _dataBoxId = $v.dataBoxId;
       _status = $v.status;
       _myRole = $v.myRole;
       _myStatus = $v.myStatus;
       _isActive = $v.isActive;
       _memberCount = $v.memberCount;
       _createdAt = $v.createdAt;
-      _pendingChanges = $v.pendingChanges?.toBuilder();
       _$v = null;
     }
     return this;
@@ -193,39 +202,27 @@ class BusinessAccountBuilder
   BusinessAccount build() => _build();
 
   _$BusinessAccount _build() {
-    _$BusinessAccount _$result;
-    try {
-      _$result = _$v ??
-          _$BusinessAccount._(
-            id: BuiltValueNullFieldError.checkNotNull(
-                id, r'BusinessAccount', 'id'),
-            name: BuiltValueNullFieldError.checkNotNull(
-                name, r'BusinessAccount', 'name'),
-            description: description,
-            logoUrl: logoUrl,
-            status: BuiltValueNullFieldError.checkNotNull(
-                status, r'BusinessAccount', 'status'),
-            myRole: BuiltValueNullFieldError.checkNotNull(
-                myRole, r'BusinessAccount', 'myRole'),
-            myStatus: BuiltValueNullFieldError.checkNotNull(
-                myStatus, r'BusinessAccount', 'myStatus'),
-            isActive: isActive,
-            memberCount: memberCount,
-            createdAt: BuiltValueNullFieldError.checkNotNull(
-                createdAt, r'BusinessAccount', 'createdAt'),
-            pendingChanges: _pendingChanges?.build(),
-          );
-    } catch (_) {
-      late String _$failedField;
-      try {
-        _$failedField = 'pendingChanges';
-        _pendingChanges?.build();
-      } catch (e) {
-        throw BuiltValueNestedFieldError(
-            r'BusinessAccount', _$failedField, e.toString());
-      }
-      rethrow;
-    }
+    final _$result = _$v ??
+        _$BusinessAccount._(
+          id: BuiltValueNullFieldError.checkNotNull(
+              id, r'BusinessAccount', 'id'),
+          name: BuiltValueNullFieldError.checkNotNull(
+              name, r'BusinessAccount', 'name'),
+          description: description,
+          logoUrl: logoUrl,
+          ico: ico,
+          dataBoxId: dataBoxId,
+          status: BuiltValueNullFieldError.checkNotNull(
+              status, r'BusinessAccount', 'status'),
+          myRole: BuiltValueNullFieldError.checkNotNull(
+              myRole, r'BusinessAccount', 'myRole'),
+          myStatus: BuiltValueNullFieldError.checkNotNull(
+              myStatus, r'BusinessAccount', 'myStatus'),
+          isActive: isActive,
+          memberCount: memberCount,
+          createdAt: BuiltValueNullFieldError.checkNotNull(
+              createdAt, r'BusinessAccount', 'createdAt'),
+        );
     replace(_$result);
     return _$result;
   }

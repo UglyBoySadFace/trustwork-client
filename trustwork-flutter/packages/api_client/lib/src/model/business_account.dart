@@ -3,26 +3,26 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:api_client/src/model/business_pending_changes.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
 part 'business_account.g.dart';
 
-/// A business account as the current user sees it.  `status` is the account's review state (`pending` / `approved` / `rejected`); `my_status` is the caller's membership (`invited` / `joined`) and `my_role` their role (`admin` / `regular`). `is_active` marks the account the caller is currently switched into.
+/// A business account as the current user sees it.  `status` is the account's state: `pending_verification` (waiting for the code sent to the company's Data Box), `approved`, `rejected`, or `pending` (an application from before IČO verification, awaiting staff review). `my_status` is the caller's membership (`invited` / `joined`) and `my_role` their role (`admin` / `regular`). `is_active` marks the account the caller is currently switched into.
 ///
 /// Properties:
 /// * [id] 
 /// * [name] 
 /// * [description] 
 /// * [logoUrl] 
+/// * [ico] 
+/// * [dataBoxId] 
 /// * [status] 
 /// * [myRole] 
 /// * [myStatus] 
 /// * [isActive] 
 /// * [memberCount] 
 /// * [createdAt] 
-/// * [pendingChanges] 
 @BuiltValue()
 abstract class BusinessAccount implements Built<BusinessAccount, BusinessAccountBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -36,6 +36,12 @@ abstract class BusinessAccount implements Built<BusinessAccount, BusinessAccount
 
   @BuiltValueField(wireName: r'logo_url')
   String? get logoUrl;
+
+  @BuiltValueField(wireName: r'ico')
+  String? get ico;
+
+  @BuiltValueField(wireName: r'data_box_id')
+  String? get dataBoxId;
 
   @BuiltValueField(wireName: r'status')
   String get status;
@@ -54,9 +60,6 @@ abstract class BusinessAccount implements Built<BusinessAccount, BusinessAccount
 
   @BuiltValueField(wireName: r'created_at')
   DateTime get createdAt;
-
-  @BuiltValueField(wireName: r'pending_changes')
-  BusinessPendingChanges? get pendingChanges;
 
   BusinessAccount._();
 
@@ -107,6 +110,20 @@ class _$BusinessAccountSerializer implements PrimitiveSerializer<BusinessAccount
         specifiedType: const FullType.nullable(String),
       );
     }
+    if (object.ico != null) {
+      yield r'ico';
+      yield serializers.serialize(
+        object.ico,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.dataBoxId != null) {
+      yield r'data_box_id';
+      yield serializers.serialize(
+        object.dataBoxId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     yield r'status';
     yield serializers.serialize(
       object.status,
@@ -141,13 +158,6 @@ class _$BusinessAccountSerializer implements PrimitiveSerializer<BusinessAccount
       object.createdAt,
       specifiedType: const FullType(DateTime),
     );
-    if (object.pendingChanges != null) {
-      yield r'pending_changes';
-      yield serializers.serialize(
-        object.pendingChanges,
-        specifiedType: const FullType.nullable(BusinessPendingChanges),
-      );
-    }
   }
 
   @override
@@ -201,6 +211,22 @@ class _$BusinessAccountSerializer implements PrimitiveSerializer<BusinessAccount
           if (valueDes == null) continue;
           result.logoUrl = valueDes;
           break;
+        case r'ico':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.ico = valueDes;
+          break;
+        case r'data_box_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.dataBoxId = valueDes;
+          break;
         case r'status':
           final valueDes = serializers.deserialize(
             value,
@@ -242,14 +268,6 @@ class _$BusinessAccountSerializer implements PrimitiveSerializer<BusinessAccount
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.createdAt = valueDes;
-          break;
-        case r'pending_changes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(BusinessPendingChanges),
-          ) as BusinessPendingChanges?;
-          if (valueDes == null) continue;
-          result.pendingChanges.replace(valueDes);
           break;
         default:
           unhandled.add(key);

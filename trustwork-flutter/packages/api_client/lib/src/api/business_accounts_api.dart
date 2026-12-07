@@ -14,6 +14,8 @@ import 'package:api_client/src/model/business_account_create.dart';
 import 'package:api_client/src/model/business_account_update.dart';
 import 'package:api_client/src/model/business_member.dart';
 import 'package:api_client/src/model/business_member_invite.dart';
+import 'package:api_client/src/model/business_verify_code.dart';
+import 'package:api_client/src/model/company_lookup.dart';
 import 'package:api_client/src/model/http_validation_error.dart';
 import 'package:built_collection/built_collection.dart';
 
@@ -106,7 +108,7 @@ class BusinessAccountsApi {
   }
 
   /// Create Business Account
-  /// Submit a business account for approval. The creator becomes its admin.  The account starts &#x60;pending&#x60;: Trustwork staff get an email with a review link, and the account can&#39;t be switched into or have members until approved.
+  /// Apply for a business account for the company with this IČO. The creator becomes its admin.  The name is looked up in the business register. The account starts &#x60;pending_verification&#x60;: a code goes to the company&#39;s Data Box, and the account is approved when the admin enters it (&#x60;POST /{id}/verify&#x60;).  Errors: 403 identity not verified; 422 &#x60;authorization_not_confirmed&#x60; (&#x60;authorized&#x60; not true) or &#x60;invalid_ico&#x60;; 404 &#x60;company_not_found&#x60;; 503 &#x60;registry_unavailable&#x60;; 409 &#x60;ico_already_registered&#x60; (an approved account has this IČO) or &#x60;application_pending&#x60; (I already applied for it).
   ///
   /// Parameters:
   /// * [businessAccountCreate] 
@@ -831,6 +833,91 @@ class BusinessAccountsApi {
     );
   }
 
+  /// Lookup Company
+  /// Look a company up in the Czech business register (ARES) by its IČO.  422 &#x60;invalid_ico&#x60; (not 8 digits / bad check digit), 404 &#x60;company_not_found&#x60;, 503 &#x60;registry_unavailable&#x60; (ARES down or slow). &#x60;data_box_id&#x60; is always null for now — ARES doesn&#39;t publish it.
+  ///
+  /// Parameters:
+  /// * [ico] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CompanyLookup] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CompanyLookup>> lookupCompanyBusinessAccountsCompanyLookupGet({ 
+    required String ico,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/business-accounts/company-lookup';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'oauth2',
+            'name': 'OAuth2PasswordBearer',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'ico': encodeQueryParameter(_serializers, ico, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CompanyLookup? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(CompanyLookup),
+      ) as CompanyLookup;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CompanyLookup>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Remove Business Member
   /// Admin removes a member or cancels a pending invitation.
   ///
@@ -886,7 +973,7 @@ class BusinessAccountsApi {
   }
 
   /// Resend Review Request
-  /// Admin asks for the review link to be sent to Trustwork again.  For an application (or a staged change) that seems stuck. Issues a fresh link — the previous one stops working. 409 when nothing is waiting for review, 429 within 10 minutes of the last request.
+  /// Admin asks for the review link of a legacy application to be sent to Trustwork again.  Only for an application from before IČO verification (status &#x60;pending&#x60;) that seems stuck — a &#x60;pending_verification&#x60; account uses &#x60;resend-code&#x60;. Issues a fresh link; the previous one stops working. 409 when nothing is waiting for review, 429 within 10 minutes of the last request.
   ///
   /// Parameters:
   /// * [accountId] 
@@ -965,8 +1052,88 @@ class BusinessAccountsApi {
     );
   }
 
+  /// Resend Verification Code
+  /// Admin asks for a new Data Box code. The previous code stops working and the attempt count starts over.  409 &#x60;not_awaiting_verification&#x60;; 429 &#x60;resend_too_soon&#x60; within 10 minutes of the last code.
+  ///
+  /// Parameters:
+  /// * [accountId] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BusinessAccount] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BusinessAccount>> resendVerificationCodeBusinessAccountsAccountIdResendCodePost({ 
+    required int accountId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/business-accounts/{account_id}/resend-code'.replaceAll('{' r'account_id' '}', encodeQueryParameter(_serializers, accountId, const FullType(int)).toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'oauth2',
+            'name': 'OAuth2PasswordBearer',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BusinessAccount? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(BusinessAccount),
+      ) as BusinessAccount;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BusinessAccount>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Update Business Account
-  /// Admin edits the name, claim or logo. Only fields present in the body change.  An account that is not approved (yet) changes right away — the reviewer sees the current values on the review page. An **approved** account does not: the edit is staged as &#x60;pending_changes&#x60;, staff get a new review link, and what others see stays the approved name/claim/logo until the change is approved. Editing back to the approved values drops the staged change.
+  /// Admin edits the claim or logo. Only fields present in the body change; null clears.  Applies immediately, also on an approved account. The name and IČO come from the business register and can&#39;t be changed (a body with &#x60;name&#x60; is 422).
   ///
   /// Parameters:
   /// * [accountId] 
@@ -1014,6 +1181,108 @@ class BusinessAccountsApi {
     try {
       const _type = FullType(BusinessAccountUpdate);
       _bodyData = _serializers.serialize(businessAccountUpdate, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BusinessAccount? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(BusinessAccount),
+      ) as BusinessAccount;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BusinessAccount>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Verify Business Account
+  /// Admin enters the code from the company&#39;s Data Box: the account is approved.  Case, spaces and dashes in the code don&#39;t matter. Errors: 400 &#x60;invalid_code&#x60; (counts as an attempt); 410 &#x60;code_expired&#x60;; 429 &#x60;too_many_attempts&#x60; (5 wrong codes — ask for a new one); 409 &#x60;not_awaiting_verification&#x60; or &#x60;ico_already_registered&#x60; (another account for this IČO was approved meanwhile).
+  ///
+  /// Parameters:
+  /// * [accountId] 
+  /// * [businessVerifyCode] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BusinessAccount] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BusinessAccount>> verifyBusinessAccountBusinessAccountsAccountIdVerifyPost({ 
+    required int accountId,
+    required BusinessVerifyCode businessVerifyCode,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/business-accounts/{account_id}/verify'.replaceAll('{' r'account_id' '}', encodeQueryParameter(_serializers, accountId, const FullType(int)).toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'oauth2',
+            'name': 'OAuth2PasswordBearer',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(BusinessVerifyCode);
+      _bodyData = _serializers.serialize(businessVerifyCode, specifiedType: _type);
 
     } catch(error, stackTrace) {
       throw DioException(

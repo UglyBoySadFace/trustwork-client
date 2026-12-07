@@ -6,64 +6,62 @@
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'business_pending_changes.g.dart';
+part 'company_lookup.g.dart';
 
-/// The public face an admin proposed for an approved account, awaiting review.
+/// A company from the Czech business register (ARES), looked up by IČO.
 ///
 /// Properties:
+/// * [ico] 
 /// * [name] 
-/// * [description] 
-/// * [logoUrl] 
+/// * [dataBoxId] 
 @BuiltValue()
-abstract class BusinessPendingChanges implements Built<BusinessPendingChanges, BusinessPendingChangesBuilder> {
+abstract class CompanyLookup implements Built<CompanyLookup, CompanyLookupBuilder> {
+  @BuiltValueField(wireName: r'ico')
+  String get ico;
+
   @BuiltValueField(wireName: r'name')
   String get name;
 
-  @BuiltValueField(wireName: r'description')
-  String? get description;
+  @BuiltValueField(wireName: r'data_box_id')
+  String? get dataBoxId;
 
-  @BuiltValueField(wireName: r'logo_url')
-  String? get logoUrl;
+  CompanyLookup._();
 
-  BusinessPendingChanges._();
-
-  factory BusinessPendingChanges([void updates(BusinessPendingChangesBuilder b)]) = _$BusinessPendingChanges;
+  factory CompanyLookup([void updates(CompanyLookupBuilder b)]) = _$CompanyLookup;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(BusinessPendingChangesBuilder b) => b;
+  static void _defaults(CompanyLookupBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<BusinessPendingChanges> get serializer => _$BusinessPendingChangesSerializer();
+  static Serializer<CompanyLookup> get serializer => _$CompanyLookupSerializer();
 }
 
-class _$BusinessPendingChangesSerializer implements PrimitiveSerializer<BusinessPendingChanges> {
+class _$CompanyLookupSerializer implements PrimitiveSerializer<CompanyLookup> {
   @override
-  final Iterable<Type> types = const [BusinessPendingChanges, _$BusinessPendingChanges];
+  final Iterable<Type> types = const [CompanyLookup, _$CompanyLookup];
 
   @override
-  final String wireName = r'BusinessPendingChanges';
+  final String wireName = r'CompanyLookup';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    BusinessPendingChanges object, {
+    CompanyLookup object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'ico';
+    yield serializers.serialize(
+      object.ico,
+      specifiedType: const FullType(String),
+    );
     yield r'name';
     yield serializers.serialize(
       object.name,
       specifiedType: const FullType(String),
     );
-    if (object.description != null) {
-      yield r'description';
+    if (object.dataBoxId != null) {
+      yield r'data_box_id';
       yield serializers.serialize(
-        object.description,
-        specifiedType: const FullType.nullable(String),
-      );
-    }
-    if (object.logoUrl != null) {
-      yield r'logo_url';
-      yield serializers.serialize(
-        object.logoUrl,
+        object.dataBoxId,
         specifiedType: const FullType.nullable(String),
       );
     }
@@ -72,7 +70,7 @@ class _$BusinessPendingChangesSerializer implements PrimitiveSerializer<Business
   @override
   Object serialize(
     Serializers serializers,
-    BusinessPendingChanges object, {
+    CompanyLookup object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
@@ -83,13 +81,20 @@ class _$BusinessPendingChangesSerializer implements PrimitiveSerializer<Business
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required BusinessPendingChangesBuilder result,
+    required CompanyLookupBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'ico':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.ico = valueDes;
+          break;
         case r'name':
           final valueDes = serializers.deserialize(
             value,
@@ -97,21 +102,13 @@ class _$BusinessPendingChangesSerializer implements PrimitiveSerializer<Business
           ) as String;
           result.name = valueDes;
           break;
-        case r'description':
+        case r'data_box_id':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(String),
           ) as String?;
           if (valueDes == null) continue;
-          result.description = valueDes;
-          break;
-        case r'logo_url':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
-          result.logoUrl = valueDes;
+          result.dataBoxId = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -122,12 +119,12 @@ class _$BusinessPendingChangesSerializer implements PrimitiveSerializer<Business
   }
 
   @override
-  BusinessPendingChanges deserialize(
+  CompanyLookup deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = BusinessPendingChangesBuilder();
+    final result = CompanyLookupBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

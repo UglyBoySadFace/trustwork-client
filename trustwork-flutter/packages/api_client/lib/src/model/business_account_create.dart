@@ -8,16 +8,17 @@ import 'package:built_value/serializer.dart';
 
 part 'business_account_create.g.dart';
 
-/// BusinessAccountCreate
+/// Apply for a business account for the company with this IČO.  The name is taken from the business register, not from the client. `authorized` is the applicant's confirmation that they may represent the company; it must be true.
 ///
 /// Properties:
-/// * [name] 
+/// * [ico] 
 /// * [description] 
 /// * [logoUrl] 
+/// * [authorized] 
 @BuiltValue()
 abstract class BusinessAccountCreate implements Built<BusinessAccountCreate, BusinessAccountCreateBuilder> {
-  @BuiltValueField(wireName: r'name')
-  String get name;
+  @BuiltValueField(wireName: r'ico')
+  String get ico;
 
   @BuiltValueField(wireName: r'description')
   String? get description;
@@ -25,12 +26,16 @@ abstract class BusinessAccountCreate implements Built<BusinessAccountCreate, Bus
   @BuiltValueField(wireName: r'logo_url')
   String? get logoUrl;
 
+  @BuiltValueField(wireName: r'authorized')
+  bool? get authorized;
+
   BusinessAccountCreate._();
 
   factory BusinessAccountCreate([void updates(BusinessAccountCreateBuilder b)]) = _$BusinessAccountCreate;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(BusinessAccountCreateBuilder b) => b;
+  static void _defaults(BusinessAccountCreateBuilder b) => b
+      ..authorized = false;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BusinessAccountCreate> get serializer => _$BusinessAccountCreateSerializer();
@@ -48,9 +53,9 @@ class _$BusinessAccountCreateSerializer implements PrimitiveSerializer<BusinessA
     BusinessAccountCreate object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'name';
+    yield r'ico';
     yield serializers.serialize(
-      object.name,
+      object.ico,
       specifiedType: const FullType(String),
     );
     if (object.description != null) {
@@ -65,6 +70,13 @@ class _$BusinessAccountCreateSerializer implements PrimitiveSerializer<BusinessA
       yield serializers.serialize(
         object.logoUrl,
         specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.authorized != null) {
+      yield r'authorized';
+      yield serializers.serialize(
+        object.authorized,
+        specifiedType: const FullType(bool),
       );
     }
   }
@@ -90,12 +102,12 @@ class _$BusinessAccountCreateSerializer implements PrimitiveSerializer<BusinessA
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'name':
+        case r'ico':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.name = valueDes;
+          result.ico = valueDes;
           break;
         case r'description':
           final valueDes = serializers.deserialize(
@@ -112,6 +124,13 @@ class _$BusinessAccountCreateSerializer implements PrimitiveSerializer<BusinessA
           ) as String?;
           if (valueDes == null) continue;
           result.logoUrl = valueDes;
+          break;
+        case r'authorized':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.authorized = valueDes;
           break;
         default:
           unhandled.add(key);

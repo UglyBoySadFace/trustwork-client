@@ -81,9 +81,12 @@ Class | Method | HTTP request | Description
 [*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**leaveBusinessAccountBusinessAccountsAccountIdLeavePost**](doc/BusinessAccountsApi.md#leavebusinessaccountbusinessaccountsaccountidleavepost) | **POST** /business-accounts/{account_id}/leave | Leave Business Account
 [*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**listBusinessAccountsBusinessAccountsGet**](doc/BusinessAccountsApi.md#listbusinessaccountsbusinessaccountsget) | **GET** /business-accounts | List Business Accounts
 [*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**listBusinessMembersBusinessAccountsAccountIdMembersGet**](doc/BusinessAccountsApi.md#listbusinessmembersbusinessaccountsaccountidmembersget) | **GET** /business-accounts/{account_id}/members | List Business Members
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**lookupCompanyBusinessAccountsCompanyLookupGet**](doc/BusinessAccountsApi.md#lookupcompanybusinessaccountscompanylookupget) | **GET** /business-accounts/company-lookup | Lookup Company
 [*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**removeBusinessMemberBusinessAccountsAccountIdMembersMatrixUserIdDelete**](doc/BusinessAccountsApi.md#removebusinessmemberbusinessaccountsaccountidmembersmatrixuseriddelete) | **DELETE** /business-accounts/{account_id}/members/{matrix_user_id} | Remove Business Member
 [*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**resendReviewRequestBusinessAccountsAccountIdReviewRequestPost**](doc/BusinessAccountsApi.md#resendreviewrequestbusinessaccountsaccountidreviewrequestpost) | **POST** /business-accounts/{account_id}/review-request | Resend Review Request
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**resendVerificationCodeBusinessAccountsAccountIdResendCodePost**](doc/BusinessAccountsApi.md#resendverificationcodebusinessaccountsaccountidresendcodepost) | **POST** /business-accounts/{account_id}/resend-code | Resend Verification Code
 [*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**updateBusinessAccountBusinessAccountsAccountIdPatch**](doc/BusinessAccountsApi.md#updatebusinessaccountbusinessaccountsaccountidpatch) | **PATCH** /business-accounts/{account_id} | Update Business Account
+[*BusinessAccountsApi*](doc/BusinessAccountsApi.md) | [**verifyBusinessAccountBusinessAccountsAccountIdVerifyPost**](doc/BusinessAccountsApi.md#verifybusinessaccountbusinessaccountsaccountidverifypost) | **POST** /business-accounts/{account_id}/verify | Verify Business Account
 [*ContactsApi*](doc/ContactsApi.md) | [**acceptContactRequestContactsRequestsRequestIdAcceptPost**](doc/ContactsApi.md#acceptcontactrequestcontactsrequestsrequestidacceptpost) | **POST** /contacts/requests/{request_id}/accept | Accept Contact Request
 [*ContactsApi*](doc/ContactsApi.md) | [**blockContactRequestContactsRequestsRequestIdBlockPost**](doc/ContactsApi.md#blockcontactrequestcontactsrequestsrequestidblockpost) | **POST** /contacts/requests/{request_id}/block | Block Contact Request
 [*ContactsApi*](doc/ContactsApi.md) | [**createContactRequestContactsRequestsPost**](doc/ContactsApi.md#createcontactrequestcontactsrequestspost) | **POST** /contacts/requests | Create Contact Request
@@ -140,8 +143,9 @@ Class | Method | HTTP request | Description
  - [BusinessAccountUpdate](doc/BusinessAccountUpdate.md)
  - [BusinessMember](doc/BusinessMember.md)
  - [BusinessMemberInvite](doc/BusinessMemberInvite.md)
- - [BusinessPendingChanges](doc/BusinessPendingChanges.md)
  - [BusinessProfile](doc/BusinessProfile.md)
+ - [BusinessVerifyCode](doc/BusinessVerifyCode.md)
+ - [CompanyLookup](doc/CompanyLookup.md)
  - [ContactProfile](doc/ContactProfile.md)
  - [ContactRequestCreate](doc/ContactRequestCreate.md)
  - [ContactSharingPreferences](doc/ContactSharingPreferences.md)

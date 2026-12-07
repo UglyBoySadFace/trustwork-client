@@ -8,17 +8,13 @@ import 'package:built_value/serializer.dart';
 
 part 'business_account_update.g.dart';
 
-/// Admin edit. Only the fields present in the body change; null clears.  On an approved account the edit is not applied directly: it is staged as `pending_changes` until Trustwork reviews it.
+/// Admin edit of the claim and logo. Only the fields present in the body change; null clears. Applies immediately. The name and IČO come from the business register and can't be edited.
 ///
 /// Properties:
-/// * [name] 
 /// * [description] 
 /// * [logoUrl] 
 @BuiltValue()
 abstract class BusinessAccountUpdate implements Built<BusinessAccountUpdate, BusinessAccountUpdateBuilder> {
-  @BuiltValueField(wireName: r'name')
-  String? get name;
-
   @BuiltValueField(wireName: r'description')
   String? get description;
 
@@ -48,13 +44,6 @@ class _$BusinessAccountUpdateSerializer implements PrimitiveSerializer<BusinessA
     BusinessAccountUpdate object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.name != null) {
-      yield r'name';
-      yield serializers.serialize(
-        object.name,
-        specifiedType: const FullType.nullable(String),
-      );
-    }
     if (object.description != null) {
       yield r'description';
       yield serializers.serialize(
@@ -92,14 +81,6 @@ class _$BusinessAccountUpdateSerializer implements PrimitiveSerializer<BusinessA
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
-          result.name = valueDes;
-          break;
         case r'description':
           final valueDes = serializers.deserialize(
             value,

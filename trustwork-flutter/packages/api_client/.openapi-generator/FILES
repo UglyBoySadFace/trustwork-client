@@ -10,8 +10,9 @@ doc/BusinessAccountUpdate.md
 doc/BusinessAccountsApi.md
 doc/BusinessMember.md
 doc/BusinessMemberInvite.md
-doc/BusinessPendingChanges.md
 doc/BusinessProfile.md
+doc/BusinessVerifyCode.md
+doc/CompanyLookup.md
 doc/ContactProfile.md
 doc/ContactRequestCreate.md
 doc/ContactSharingPreferences.md
@@ -79,8 +80,9 @@ lib/src/model/business_account_create.dart
 lib/src/model/business_account_update.dart
 lib/src/model/business_member.dart
 lib/src/model/business_member_invite.dart
-lib/src/model/business_pending_changes.dart
 lib/src/model/business_profile.dart
+lib/src/model/business_verify_code.dart
+lib/src/model/company_lookup.dart
 lib/src/model/contact_profile.dart
 lib/src/model/contact_request_create.dart
 lib/src/model/contact_sharing_preferences.dart
@@ -119,3 +121,5 @@ lib/src/model/user_profile.dart
 lib/src/model/validation_error.dart
 lib/src/serializers.dart
 pubspec.yaml
+test/business_verify_code_test.dart
+test/company_lookup_test.dart

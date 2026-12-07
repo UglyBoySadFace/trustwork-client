@@ -8,8 +8,6 @@ part of 'business_account_update.dart';
 
 class _$BusinessAccountUpdate extends BusinessAccountUpdate {
   @override
-  final String? name;
-  @override
   final String? description;
   @override
   final String? logoUrl;
@@ -18,8 +16,7 @@ class _$BusinessAccountUpdate extends BusinessAccountUpdate {
           [void Function(BusinessAccountUpdateBuilder)? updates]) =>
       (BusinessAccountUpdateBuilder()..update(updates))._build();
 
-  _$BusinessAccountUpdate._({this.name, this.description, this.logoUrl})
-      : super._();
+  _$BusinessAccountUpdate._({this.description, this.logoUrl}) : super._();
   @override
   BusinessAccountUpdate rebuild(
           void Function(BusinessAccountUpdateBuilder) updates) =>
@@ -33,7 +30,6 @@ class _$BusinessAccountUpdate extends BusinessAccountUpdate {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is BusinessAccountUpdate &&
-        name == other.name &&
         description == other.description &&
         logoUrl == other.logoUrl;
   }
@@ -41,7 +37,6 @@ class _$BusinessAccountUpdate extends BusinessAccountUpdate {
   @override
   int get hashCode {
     var _$hash = 0;
-    _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, description.hashCode);
     _$hash = $jc(_$hash, logoUrl.hashCode);
     _$hash = $jf(_$hash);
@@ -51,7 +46,6 @@ class _$BusinessAccountUpdate extends BusinessAccountUpdate {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'BusinessAccountUpdate')
-          ..add('name', name)
           ..add('description', description)
           ..add('logoUrl', logoUrl))
         .toString();
@@ -61,10 +55,6 @@ class _$BusinessAccountUpdate extends BusinessAccountUpdate {
 class BusinessAccountUpdateBuilder
     implements Builder<BusinessAccountUpdate, BusinessAccountUpdateBuilder> {
   _$BusinessAccountUpdate? _$v;
-
-  String? _name;
-  String? get name => _$this._name;
-  set name(String? name) => _$this._name = name;
 
   String? _description;
   String? get description => _$this._description;
@@ -81,7 +71,6 @@ class BusinessAccountUpdateBuilder
   BusinessAccountUpdateBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _name = $v.name;
       _description = $v.description;
       _logoUrl = $v.logoUrl;
       _$v = null;
@@ -105,7 +94,6 @@ class BusinessAccountUpdateBuilder
   _$BusinessAccountUpdate _build() {
     final _$result = _$v ??
         _$BusinessAccountUpdate._(
-          name: name,
           description: description,
           logoUrl: logoUrl,
         );

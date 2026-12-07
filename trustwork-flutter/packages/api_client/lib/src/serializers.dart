@@ -21,8 +21,9 @@ import 'package:api_client/src/model/business_account_create.dart';
 import 'package:api_client/src/model/business_account_update.dart';
 import 'package:api_client/src/model/business_member.dart';
 import 'package:api_client/src/model/business_member_invite.dart';
-import 'package:api_client/src/model/business_pending_changes.dart';
 import 'package:api_client/src/model/business_profile.dart';
+import 'package:api_client/src/model/business_verify_code.dart';
+import 'package:api_client/src/model/company_lookup.dart';
 import 'package:api_client/src/model/contact_profile.dart';
 import 'package:api_client/src/model/contact_request_create.dart';
 import 'package:api_client/src/model/contact_sharing_preferences.dart';
@@ -69,8 +70,9 @@ part 'serializers.g.dart';
   BusinessAccountUpdate,
   BusinessMember,
   BusinessMemberInvite,
-  BusinessPendingChanges,
   BusinessProfile,
+  BusinessVerifyCode,
+  CompanyLookup,
   ContactProfile,
   ContactRequestCreate,
   ContactSharingPreferences,

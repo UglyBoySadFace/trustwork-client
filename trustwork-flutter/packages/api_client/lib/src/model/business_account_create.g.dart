@@ -8,18 +8,20 @@ part of 'business_account_create.dart';
 
 class _$BusinessAccountCreate extends BusinessAccountCreate {
   @override
-  final String name;
+  final String ico;
   @override
   final String? description;
   @override
   final String? logoUrl;
+  @override
+  final bool? authorized;
 
   factory _$BusinessAccountCreate(
           [void Function(BusinessAccountCreateBuilder)? updates]) =>
       (BusinessAccountCreateBuilder()..update(updates))._build();
 
   _$BusinessAccountCreate._(
-      {required this.name, this.description, this.logoUrl})
+      {required this.ico, this.description, this.logoUrl, this.authorized})
       : super._();
   @override
   BusinessAccountCreate rebuild(
@@ -34,17 +36,19 @@ class _$BusinessAccountCreate extends BusinessAccountCreate {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is BusinessAccountCreate &&
-        name == other.name &&
+        ico == other.ico &&
         description == other.description &&
-        logoUrl == other.logoUrl;
+        logoUrl == other.logoUrl &&
+        authorized == other.authorized;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
-    _$hash = $jc(_$hash, name.hashCode);
+    _$hash = $jc(_$hash, ico.hashCode);
     _$hash = $jc(_$hash, description.hashCode);
     _$hash = $jc(_$hash, logoUrl.hashCode);
+    _$hash = $jc(_$hash, authorized.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -52,9 +56,10 @@ class _$BusinessAccountCreate extends BusinessAccountCreate {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'BusinessAccountCreate')
-          ..add('name', name)
+          ..add('ico', ico)
           ..add('description', description)
-          ..add('logoUrl', logoUrl))
+          ..add('logoUrl', logoUrl)
+          ..add('authorized', authorized))
         .toString();
   }
 }
@@ -63,9 +68,9 @@ class BusinessAccountCreateBuilder
     implements Builder<BusinessAccountCreate, BusinessAccountCreateBuilder> {
   _$BusinessAccountCreate? _$v;
 
-  String? _name;
-  String? get name => _$this._name;
-  set name(String? name) => _$this._name = name;
+  String? _ico;
+  String? get ico => _$this._ico;
+  set ico(String? ico) => _$this._ico = ico;
 
   String? _description;
   String? get description => _$this._description;
@@ -75,6 +80,10 @@ class BusinessAccountCreateBuilder
   String? get logoUrl => _$this._logoUrl;
   set logoUrl(String? logoUrl) => _$this._logoUrl = logoUrl;
 
+  bool? _authorized;
+  bool? get authorized => _$this._authorized;
+  set authorized(bool? authorized) => _$this._authorized = authorized;
+
   BusinessAccountCreateBuilder() {
     BusinessAccountCreate._defaults(this);
   }
@@ -82,9 +91,10 @@ class BusinessAccountCreateBuilder
   BusinessAccountCreateBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _name = $v.name;
+      _ico = $v.ico;
       _description = $v.description;
       _logoUrl = $v.logoUrl;
+      _authorized = $v.authorized;
       _$v = null;
     }
     return this;
@@ -106,10 +116,11 @@ class BusinessAccountCreateBuilder
   _$BusinessAccountCreate _build() {
     final _$result = _$v ??
         _$BusinessAccountCreate._(
-          name: BuiltValueNullFieldError.checkNotNull(
-              name, r'BusinessAccountCreate', 'name'),
+          ico: BuiltValueNullFieldError.checkNotNull(
+              ico, r'BusinessAccountCreate', 'ico'),
           description: description,
           logoUrl: logoUrl,
+          authorized: authorized,
         );
     replace(_$result);
     return _$result;
