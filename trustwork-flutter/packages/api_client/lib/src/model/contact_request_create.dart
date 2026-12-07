@@ -13,6 +13,7 @@ part 'contact_request_create.g.dart';
 /// Properties:
 /// * [targetMatrixId] 
 /// * [initialMessage] 
+/// * [extraId] 
 @BuiltValue()
 abstract class ContactRequestCreate implements Built<ContactRequestCreate, ContactRequestCreateBuilder> {
   @BuiltValueField(wireName: r'target_matrix_id')
@@ -20,6 +21,9 @@ abstract class ContactRequestCreate implements Built<ContactRequestCreate, Conta
 
   @BuiltValueField(wireName: r'initial_message')
   String? get initialMessage;
+
+  @BuiltValueField(wireName: r'extra_id')
+  int? get extraId;
 
   ContactRequestCreate._();
 
@@ -54,6 +58,13 @@ class _$ContactRequestCreateSerializer implements PrimitiveSerializer<ContactReq
       yield serializers.serialize(
         object.initialMessage,
         specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.extraId != null) {
+      yield r'extra_id';
+      yield serializers.serialize(
+        object.extraId,
+        specifiedType: const FullType.nullable(int),
       );
     }
   }
@@ -93,6 +104,14 @@ class _$ContactRequestCreateSerializer implements PrimitiveSerializer<ContactReq
           ) as String?;
           if (valueDes == null) continue;
           result.initialMessage = valueDes;
+          break;
+        case r'extra_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.extraId = valueDes;
           break;
         default:
           unhandled.add(key);

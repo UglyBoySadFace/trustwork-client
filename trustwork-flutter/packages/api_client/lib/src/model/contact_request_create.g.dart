@@ -11,12 +11,15 @@ class _$ContactRequestCreate extends ContactRequestCreate {
   final String targetMatrixId;
   @override
   final String? initialMessage;
+  @override
+  final int? extraId;
 
   factory _$ContactRequestCreate(
           [void Function(ContactRequestCreateBuilder)? updates]) =>
       (ContactRequestCreateBuilder()..update(updates))._build();
 
-  _$ContactRequestCreate._({required this.targetMatrixId, this.initialMessage})
+  _$ContactRequestCreate._(
+      {required this.targetMatrixId, this.initialMessage, this.extraId})
       : super._();
   @override
   ContactRequestCreate rebuild(
@@ -32,7 +35,8 @@ class _$ContactRequestCreate extends ContactRequestCreate {
     if (identical(other, this)) return true;
     return other is ContactRequestCreate &&
         targetMatrixId == other.targetMatrixId &&
-        initialMessage == other.initialMessage;
+        initialMessage == other.initialMessage &&
+        extraId == other.extraId;
   }
 
   @override
@@ -40,6 +44,7 @@ class _$ContactRequestCreate extends ContactRequestCreate {
     var _$hash = 0;
     _$hash = $jc(_$hash, targetMatrixId.hashCode);
     _$hash = $jc(_$hash, initialMessage.hashCode);
+    _$hash = $jc(_$hash, extraId.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -48,7 +53,8 @@ class _$ContactRequestCreate extends ContactRequestCreate {
   String toString() {
     return (newBuiltValueToStringHelper(r'ContactRequestCreate')
           ..add('targetMatrixId', targetMatrixId)
-          ..add('initialMessage', initialMessage))
+          ..add('initialMessage', initialMessage)
+          ..add('extraId', extraId))
         .toString();
   }
 }
@@ -67,6 +73,10 @@ class ContactRequestCreateBuilder
   set initialMessage(String? initialMessage) =>
       _$this._initialMessage = initialMessage;
 
+  int? _extraId;
+  int? get extraId => _$this._extraId;
+  set extraId(int? extraId) => _$this._extraId = extraId;
+
   ContactRequestCreateBuilder() {
     ContactRequestCreate._defaults(this);
   }
@@ -76,6 +86,7 @@ class ContactRequestCreateBuilder
     if ($v != null) {
       _targetMatrixId = $v.targetMatrixId;
       _initialMessage = $v.initialMessage;
+      _extraId = $v.extraId;
       _$v = null;
     }
     return this;
@@ -100,6 +111,7 @@ class ContactRequestCreateBuilder
           targetMatrixId: BuiltValueNullFieldError.checkNotNull(
               targetMatrixId, r'ContactRequestCreate', 'targetMatrixId'),
           initialMessage: initialMessage,
+          extraId: extraId,
         );
     replace(_$result);
     return _$result;

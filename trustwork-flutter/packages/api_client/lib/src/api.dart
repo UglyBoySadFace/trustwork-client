@@ -13,6 +13,7 @@ import 'package:api_client/src/api/auth_api.dart';
 import 'package:api_client/src/api/business_accounts_api.dart';
 import 'package:api_client/src/api/contacts_api.dart';
 import 'package:api_client/src/api/email_auth_api.dart';
+import 'package:api_client/src/api/extra_ids_api.dart';
 import 'package:api_client/src/api/groups_api.dart';
 import 'package:api_client/src/api/health_api.dart';
 import 'package:api_client/src/api/phone_auth_api.dart';
@@ -95,6 +96,12 @@ class ApiClient {
   /// by doing that all interceptors will not be executed
   EmailAuthApi getEmailAuthApi() {
     return EmailAuthApi(dio, serializers);
+  }
+
+  /// Get ExtraIdsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ExtraIdsApi getExtraIdsApi() {
+    return ExtraIdsApi(dio, serializers);
   }
 
   /// Get GroupsApi instance, base route and serializer can be overridden by a given but be careful,

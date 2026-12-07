@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:api_client/src/model/sharing_preferences.dart';
+import 'package:api_client/src/model/extra_id_stamp.dart';
 import 'package:api_client/src/model/contact_profile.dart';
 import 'package:api_client/src/model/business_profile.dart';
 import 'package:built_value/built_value.dart';
@@ -21,6 +22,7 @@ part 'incoming_contact_request.g.dart';
 /// * [requesterSharingPreferences] 
 /// * [initialMessage] 
 /// * [business] 
+/// * [extraId] 
 @BuiltValue()
 abstract class IncomingContactRequest implements Built<IncomingContactRequest, IncomingContactRequestBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -43,6 +45,9 @@ abstract class IncomingContactRequest implements Built<IncomingContactRequest, I
 
   @BuiltValueField(wireName: r'business')
   BusinessProfile? get business;
+
+  @BuiltValueField(wireName: r'extra_id')
+  ExtraIdStamp? get extraId;
 
   IncomingContactRequest._();
 
@@ -104,6 +109,13 @@ class _$IncomingContactRequestSerializer implements PrimitiveSerializer<Incoming
       yield serializers.serialize(
         object.business,
         specifiedType: const FullType.nullable(BusinessProfile),
+      );
+    }
+    if (object.extraId != null) {
+      yield r'extra_id';
+      yield serializers.serialize(
+        object.extraId,
+        specifiedType: const FullType.nullable(ExtraIdStamp),
       );
     }
   }
@@ -179,6 +191,14 @@ class _$IncomingContactRequestSerializer implements PrimitiveSerializer<Incoming
           ) as BusinessProfile?;
           if (valueDes == null) continue;
           result.business.replace(valueDes);
+          break;
+        case r'extra_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(ExtraIdStamp),
+          ) as ExtraIdStamp?;
+          if (valueDes == null) continue;
+          result.extraId.replace(valueDes);
           break;
         default:
           unhandled.add(key);

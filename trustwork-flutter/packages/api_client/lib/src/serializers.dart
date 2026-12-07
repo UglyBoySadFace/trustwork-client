@@ -35,6 +35,10 @@ import 'package:api_client/src/model/data_sharing_approve_response.dart';
 import 'package:api_client/src/model/email_start_request.dart';
 import 'package:api_client/src/model/email_start_response.dart';
 import 'package:api_client/src/model/email_verify_request.dart';
+import 'package:api_client/src/model/extra_id.dart';
+import 'package:api_client/src/model/extra_id_create.dart';
+import 'package:api_client/src/model/extra_id_stamp.dart';
+import 'package:api_client/src/model/extra_id_update.dart';
 import 'package:api_client/src/model/group_admin_transfer.dart';
 import 'package:api_client/src/model/group_create.dart';
 import 'package:api_client/src/model/group_detail.dart';
@@ -84,6 +88,10 @@ part 'serializers.g.dart';
   EmailStartRequest,
   EmailStartResponse,
   EmailVerifyRequest,
+  ExtraId,
+  ExtraIdCreate,
+  ExtraIdStamp,
+  ExtraIdUpdate,
   GroupAdminTransfer,
   GroupCreate,
   GroupDetail,
@@ -129,6 +137,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(GroupSummary)]),
         () => ListBuilder<GroupSummary>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(ExtraId)]),
+        () => ListBuilder<ExtraId>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(OutgoingContactRequest)]),

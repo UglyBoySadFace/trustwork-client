@@ -21,6 +21,8 @@ class _$IncomingContactRequest extends IncomingContactRequest {
   final String? initialMessage;
   @override
   final BusinessProfile? business;
+  @override
+  final ExtraIdStamp? extraId;
 
   factory _$IncomingContactRequest(
           [void Function(IncomingContactRequestBuilder)? updates]) =>
@@ -33,7 +35,8 @@ class _$IncomingContactRequest extends IncomingContactRequest {
       required this.requester,
       required this.requesterSharingPreferences,
       this.initialMessage,
-      this.business})
+      this.business,
+      this.extraId})
       : super._();
   @override
   IncomingContactRequest rebuild(
@@ -54,7 +57,8 @@ class _$IncomingContactRequest extends IncomingContactRequest {
         requester == other.requester &&
         requesterSharingPreferences == other.requesterSharingPreferences &&
         initialMessage == other.initialMessage &&
-        business == other.business;
+        business == other.business &&
+        extraId == other.extraId;
   }
 
   @override
@@ -67,6 +71,7 @@ class _$IncomingContactRequest extends IncomingContactRequest {
     _$hash = $jc(_$hash, requesterSharingPreferences.hashCode);
     _$hash = $jc(_$hash, initialMessage.hashCode);
     _$hash = $jc(_$hash, business.hashCode);
+    _$hash = $jc(_$hash, extraId.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -80,7 +85,8 @@ class _$IncomingContactRequest extends IncomingContactRequest {
           ..add('requester', requester)
           ..add('requesterSharingPreferences', requesterSharingPreferences)
           ..add('initialMessage', initialMessage)
-          ..add('business', business))
+          ..add('business', business)
+          ..add('extraId', extraId))
         .toString();
   }
 }
@@ -124,6 +130,10 @@ class IncomingContactRequestBuilder
       _$this._business ??= BusinessProfileBuilder();
   set business(BusinessProfileBuilder? business) => _$this._business = business;
 
+  ExtraIdStampBuilder? _extraId;
+  ExtraIdStampBuilder get extraId => _$this._extraId ??= ExtraIdStampBuilder();
+  set extraId(ExtraIdStampBuilder? extraId) => _$this._extraId = extraId;
+
   IncomingContactRequestBuilder() {
     IncomingContactRequest._defaults(this);
   }
@@ -138,6 +148,7 @@ class IncomingContactRequestBuilder
       _requesterSharingPreferences = $v.requesterSharingPreferences.toBuilder();
       _initialMessage = $v.initialMessage;
       _business = $v.business?.toBuilder();
+      _extraId = $v.extraId?.toBuilder();
       _$v = null;
     }
     return this;
@@ -171,6 +182,7 @@ class IncomingContactRequestBuilder
             requesterSharingPreferences: requesterSharingPreferences.build(),
             initialMessage: initialMessage,
             business: _business?.build(),
+            extraId: _extraId?.build(),
           );
     } catch (_) {
       late String _$failedField;
@@ -182,6 +194,8 @@ class IncomingContactRequestBuilder
 
         _$failedField = 'business';
         _business?.build();
+        _$failedField = 'extraId';
+        _extraId?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'IncomingContactRequest', _$failedField, e.toString());

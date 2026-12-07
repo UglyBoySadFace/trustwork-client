@@ -26,6 +26,11 @@ doc/EmailAuthApi.md
 doc/EmailStartRequest.md
 doc/EmailStartResponse.md
 doc/EmailVerifyRequest.md
+doc/ExtraId.md
+doc/ExtraIdCreate.md
+doc/ExtraIdStamp.md
+doc/ExtraIdUpdate.md
+doc/ExtraIdsApi.md
 doc/GroupAdminTransfer.md
 doc/GroupCreate.md
 doc/GroupDetail.md
@@ -61,6 +66,7 @@ lib/src/api/auth_api.dart
 lib/src/api/business_accounts_api.dart
 lib/src/api/contacts_api.dart
 lib/src/api/email_auth_api.dart
+lib/src/api/extra_ids_api.dart
 lib/src/api/groups_api.dart
 lib/src/api/health_api.dart
 lib/src/api/phone_auth_api.dart
@@ -95,6 +101,10 @@ lib/src/model/date.dart
 lib/src/model/email_start_request.dart
 lib/src/model/email_start_response.dart
 lib/src/model/email_verify_request.dart
+lib/src/model/extra_id.dart
+lib/src/model/extra_id_create.dart
+lib/src/model/extra_id_stamp.dart
+lib/src/model/extra_id_update.dart
 lib/src/model/group_admin_transfer.dart
 lib/src/model/group_create.dart
 lib/src/model/group_detail.dart
@@ -121,5 +131,8 @@ lib/src/model/user_profile.dart
 lib/src/model/validation_error.dart
 lib/src/serializers.dart
 pubspec.yaml
-test/business_verify_code_test.dart
-test/company_lookup_test.dart
+test/extra_id_create_test.dart
+test/extra_id_stamp_test.dart
+test/extra_id_test.dart
+test/extra_id_update_test.dart
+test/extra_ids_api_test.dart

@@ -102,6 +102,10 @@ Class | Method | HTTP request | Description
 [*EmailAuthApi*](doc/EmailAuthApi.md) | [**emailStartAuthEmailStartPost**](doc/EmailAuthApi.md#emailstartauthemailstartpost) | **POST** /auth/email/start | Email Start
 [*EmailAuthApi*](doc/EmailAuthApi.md) | [**emailVerifyAuthEmailVerifyPost**](doc/EmailAuthApi.md#emailverifyauthemailverifypost) | **POST** /auth/email/verify | Email Verify
 [*EmailAuthApi*](doc/EmailAuthApi.md) | [**emailVerifyLinkAuthEmailVerifyLinkGet**](doc/EmailAuthApi.md#emailverifylinkauthemailverifylinkget) | **GET** /auth/email/verify-link | Email Verify Link
+[*ExtraIdsApi*](doc/ExtraIdsApi.md) | [**createExtraIdMeExtraIdsPost**](doc/ExtraIdsApi.md#createextraidmeextraidspost) | **POST** /me/extra-ids | Create Extra Id
+[*ExtraIdsApi*](doc/ExtraIdsApi.md) | [**deleteExtraIdMeExtraIdsExtraIdDelete**](doc/ExtraIdsApi.md#deleteextraidmeextraidsextraiddelete) | **DELETE** /me/extra-ids/{extra_id} | Delete Extra Id
+[*ExtraIdsApi*](doc/ExtraIdsApi.md) | [**listExtraIdsMeExtraIdsGet**](doc/ExtraIdsApi.md#listextraidsmeextraidsget) | **GET** /me/extra-ids | List Extra Ids
+[*ExtraIdsApi*](doc/ExtraIdsApi.md) | [**updateExtraIdMeExtraIdsExtraIdPatch**](doc/ExtraIdsApi.md#updateextraidmeextraidsextraidpatch) | **PATCH** /me/extra-ids/{extra_id} | Update Extra Id
 [*GroupsApi*](doc/GroupsApi.md) | [**addMemberGroupsGroupIdMembersPost**](doc/GroupsApi.md#addmembergroupsgroupidmemberspost) | **POST** /groups/{group_id}/members | Add Member
 [*GroupsApi*](doc/GroupsApi.md) | [**createGroupGroupsPost**](doc/GroupsApi.md#creategroupgroupspost) | **POST** /groups | Create Group
 [*GroupsApi*](doc/GroupsApi.md) | [**declineGroupGroupsGroupIdDeclinePost**](doc/GroupsApi.md#declinegroupgroupsgroupiddeclinepost) | **POST** /groups/{group_id}/decline | Decline Group
@@ -157,6 +161,10 @@ Class | Method | HTTP request | Description
  - [EmailStartRequest](doc/EmailStartRequest.md)
  - [EmailStartResponse](doc/EmailStartResponse.md)
  - [EmailVerifyRequest](doc/EmailVerifyRequest.md)
+ - [ExtraId](doc/ExtraId.md)
+ - [ExtraIdCreate](doc/ExtraIdCreate.md)
+ - [ExtraIdStamp](doc/ExtraIdStamp.md)
+ - [ExtraIdUpdate](doc/ExtraIdUpdate.md)
  - [GroupAdminTransfer](doc/GroupAdminTransfer.md)
  - [GroupCreate](doc/GroupCreate.md)
  - [GroupDetail](doc/GroupDetail.md)
