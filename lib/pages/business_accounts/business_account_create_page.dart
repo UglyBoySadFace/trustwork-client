@@ -91,6 +91,16 @@ class _BusinessAccountCreatePageState extends State<BusinessAccountCreatePage> {
     );
   }
 
+  /// Asks the registry again after it failed (outage or network); a company
+  /// that wasn't found would only be not found again.
+  void _retryLookup() {
+    final ico = _ico.text.replaceAll(' ', '');
+    if (_lookup != BusinessLookupState.failed || ico.length != 8) return;
+    _debounce?.cancel();
+    setState(() => _lookup = BusinessLookupState.loading);
+    unawaited(_lookUp(ico));
+  }
+
   Future<void> _lookUp(String ico) async {
     _lookingUp = ico;
     try {
@@ -132,6 +142,7 @@ class _BusinessAccountCreatePageState extends State<BusinessAccountCreatePage> {
       final description = _description.text.trim();
       final account = await TrustworkApiService.instance.createBusinessAccount(
         ico: company.ico,
+        authorized: _authorized,
         description: description.isEmpty ? null : description,
         logoUrl: _logoUrl,
       );
@@ -172,6 +183,8 @@ class _BusinessAccountCreatePageState extends State<BusinessAccountCreatePage> {
             ],
             enabled: !_submitting,
             onChanged: _onIcoChanged,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _retryLookup(),
           ),
           const SizedBox(height: 22),
           BusinessFieldLabel(l10n.businessCompanyDetails),
@@ -269,7 +282,7 @@ class _BusinessAccountCreatePageState extends State<BusinessAccountCreatePage> {
         );
       case BusinessLookupState.notFound:
       case BusinessLookupState.failed:
-        return withIcon(
+        final message = withIcon(
           const Icon(
             Icons.error_outline,
             size: 10,
@@ -282,6 +295,31 @@ class _BusinessAccountCreatePageState extends State<BusinessAccountCreatePage> {
             weight: FontWeight.w700,
             color: BusinessFormColors.notFound.withValues(alpha: 0.6),
           ),
+        );
+        if (_lookup == BusinessLookupState.notFound) return message;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            message,
+            // Under the text, past the 10 icon and its 2 gap.
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: InkWell(
+                key: const Key('BusinessLookupRetry'),
+                onTap: _submitting ? null : _retryLookup,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    l10n.tryAgain,
+                    style: style(
+                      weight: FontWeight.w700,
+                      color: BusinessFormColors.link,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
       case BusinessLookupState.found:
         final company = _company!;

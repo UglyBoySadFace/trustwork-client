@@ -171,12 +171,18 @@ class _BusinessAccountEditPageState extends State<BusinessAccountEditPage> {
           onEdit: _saving ? null : _editLogo,
         ),
         const SizedBox(height: 31),
-        BusinessWideButton(
-          key: const Key('BusinessSaveChanges'),
-          label: l10n.businessSaveChanges,
-          icon: const Icon(Icons.save_outlined),
-          busy: _saving,
-          onPressed: () => _save(account),
+        // An older claim over the limit must be shortened before saving.
+        ValueListenableBuilder(
+          valueListenable: _description,
+          builder: (context, value, _) => BusinessWideButton(
+            key: const Key('BusinessSaveChanges'),
+            label: l10n.businessSaveChanges,
+            icon: const Icon(Icons.save_outlined),
+            busy: _saving,
+            onPressed: businessDescriptionTooLong(value.text)
+                ? null
+                : () => _save(account),
+          ),
         ),
         const SizedBox(height: 25),
         Center(

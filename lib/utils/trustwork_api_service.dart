@@ -437,10 +437,13 @@ class TrustworkApiService {
 
   /// Registers the company with IČO [ico]; the caller becomes its admin. The
   /// name comes from the registry and the account waits for the code sent to
-  /// the company's Data Box (`pending_verification`). [logoUrl] is the
-  /// `mxc://` URI of an already uploaded logo.
+  /// the company's Data Box (`pending_verification`). [authorized] is the
+  /// user's "I am authorized to represent this company" confirmation; the
+  /// server refuses `false`. [logoUrl] is the `mxc://` URI of an already
+  /// uploaded logo.
   Future<BusinessAccount> createBusinessAccount({
     required String ico,
+    required bool authorized,
     String? description,
     String? logoUrl,
   }) async {
@@ -451,7 +454,7 @@ class TrustworkApiService {
             ..ico = ico
             ..description = description
             ..logoUrl = logoUrl
-            ..authorized = true,
+            ..authorized = authorized,
         ),
         headers: _authHeader(token),
       ),
