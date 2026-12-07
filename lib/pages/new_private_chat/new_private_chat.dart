@@ -12,6 +12,7 @@ import 'package:fluffychat/pages/new_private_chat/new_private_chat_view.dart';
 import 'package:fluffychat/utils/call_to_connect.dart';
 import 'package:fluffychat/utils/restricted_user_search.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
+import 'package:fluffychat/utils/trustwork_identity.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import '../../widgets/adaptive_dialogs/user_dialog.dart';
 
@@ -55,6 +56,9 @@ class NewPrivateChatController extends State<NewPrivateChat> {
   /// MXID of an unknown Trustwork number picked on the dialpad.
   String? pickedMxid;
 
+  /// The Extra ID suffix when the picked number was one of their Extra IDs.
+  int? pickedExtraId;
+
   /// Who the contact request goes to: the dialpad pick, else a typed MXID.
   String? get targetMxid =>
       pickedMxid ?? (looksLikeMxid ? controller.text.trim() : null);
@@ -62,10 +66,13 @@ class NewPrivateChatController extends State<NewPrivateChat> {
   /// "Start a chat with an unknown Trustwork ID": the number comes back from
   /// the dialpad page unless it belongs to a contact (that page opens it).
   void startChatWithNumber() async {
-    final mxid = await context.push<String>('/rooms/newprivatechat/number');
-    if (mxid == null || !mounted) return;
+    final target = await context.push<TrustworkDialTarget>(
+      '/rooms/newprivatechat/number',
+    );
+    if (target == null || !mounted) return;
     setState(() {
-      pickedMxid = mxid;
+      pickedMxid = target.mxid;
+      pickedExtraId = target.extraId;
       sendRequestStatus = null;
       sendRequestError = null;
     });
@@ -88,7 +95,7 @@ class NewPrivateChatController extends State<NewPrivateChat> {
       _searchCoolDown?.cancel();
       setState(() {
         searchResponse = _searchCoolDown = null;
-        pickedMxid = null;
+        pickedMxid = pickedExtraId = null;
         sendRequestStatus = null;
         sendRequestError = null;
       });
@@ -96,7 +103,7 @@ class NewPrivateChatController extends State<NewPrivateChat> {
     }
 
     setState(() {
-      pickedMxid = null;
+      pickedMxid = pickedExtraId = null;
       sendRequestStatus = null;
       sendRequestError = null;
     });
@@ -126,6 +133,7 @@ class NewPrivateChatController extends State<NewPrivateChat> {
       await TrustworkApiService.instance.createContactRequest(
         mxid,
         initialMessage: msg.isEmpty ? null : msg,
+        extraId: pickedMxid == null ? null : pickedExtraId,
       );
       if (!mounted) return;
       setState(() => isSendingRequest = false);
@@ -212,6 +220,7 @@ class NewPrivateChatController extends State<NewPrivateChat> {
         matrix: Matrix.of(context),
         mxid: mxid,
         initialMessage: msg,
+        extraId: pickedMxid == null ? null : pickedExtraId,
       );
       if (!mounted) return;
       switch (outcome) {

@@ -28,7 +28,8 @@ class CallToConnectBusy extends CallToConnectOutcome {
 /// Shared call-to-connect flow used by both entry points (the new-private-chat
 /// page and the user dialog): create the contact request, open the 1:1 DM
 /// room, stamp it with the request id so the callee-side auto-accept can find
-/// it, then place a voice call.
+/// it, then place a voice call. [extraId] is set when the user dialled one
+/// of the callee's Extra IDs: the callee sees why they're being called.
 ///
 /// Returns a [CallToConnectOutcome] describing what happened. Throws
 /// (`DioException` / other) on API or Matrix failures so each caller keeps its
@@ -38,6 +39,7 @@ Future<CallToConnectOutcome> startCallToConnect({
   required MatrixState matrix,
   required String mxid,
   String? initialMessage,
+  int? extraId,
 }) async {
   final voip = matrix.voipPlugin;
   // Don't stack a second call on top of a live one. Bail before creating any
@@ -53,6 +55,7 @@ Future<CallToConnectOutcome> startCallToConnect({
   final outgoing = await TrustworkApiService.instance.createContactRequest(
     mxid,
     initialMessage: message,
+    extraId: extraId,
   );
 
   // The backend creates a contact-request room where the caller is not a

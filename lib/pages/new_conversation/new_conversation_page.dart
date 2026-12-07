@@ -31,7 +31,13 @@ enum NewConversationMode { chat, call }
 /// [NewConversationMode.call] (`/calls/new`) calls a contact, or starts
 /// call-to-connect with an unknown number. [NewConversationMode.chat]
 /// (`/rooms/newprivatechat/number`) opens a contact's chat, or pops with the
-/// unknown number's MXID so the new-chat page can send the contact request.
+/// unknown number's [TrustworkDialTarget] so the new-chat page can send the
+/// contact request.
+///
+/// A dialled Extra ID (number + two-digit suffix) reaches the same account;
+/// the request and the call-to-connect carry the suffix so the callee sees
+/// why. A contact reached through one of their Extra IDs just opens as the
+/// contact.
 class NewConversationPage extends StatefulWidget {
   final NewConversationMode mode;
 
@@ -91,8 +97,9 @@ class _NewConversationPageState extends State<NewConversationPage> {
   Future<void> _onAction() async {
     final l10n = L10n.of(context);
     final matrix = Matrix.of(context);
-    final mxid = trustworkMxidFromNumber(_dialpad.value);
-    if (mxid == null || mxid == matrix.client.userID) {
+    final target = trustworkDialTarget(_dialpad.value);
+    final mxid = target?.mxid;
+    if (target == null || mxid == null || mxid == matrix.client.userID) {
       _snack(l10n.invalidTrustworkNumber);
       return;
     }
@@ -103,7 +110,7 @@ class _NewConversationPageState extends State<NewConversationPage> {
     if (!_call) {
       // The new-chat page sends the contact request (with a first message).
       if (context.canPop()) {
-        context.pop(mxid);
+        context.pop(target);
       } else {
         context.go('/rooms/newprivatechat');
       }
@@ -111,7 +118,11 @@ class _NewConversationPageState extends State<NewConversationPage> {
     }
     setState(() => _busy = true);
     try {
-      final outcome = await startCallToConnect(matrix: matrix, mxid: mxid);
+      final outcome = await startCallToConnect(
+        matrix: matrix,
+        mxid: mxid,
+        extraId: target.extraId,
+      );
       if (!mounted) return;
       switch (outcome) {
         case CallToConnectStarted(:final roomId):

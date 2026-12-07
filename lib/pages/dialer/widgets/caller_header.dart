@@ -6,6 +6,7 @@ import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/business_accounts/business_widgets.dart';
 import 'package:fluffychat/pages/dialer/view_model/caller_identity_view_model.dart';
+import 'package:fluffychat/pages/extra_ids/extra_id_widgets.dart';
 import 'package:fluffychat/pages/onboarding/phone/model/country_prefix.dart';
 import 'package:fluffychat/utils/trustwork_identity.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -44,6 +45,10 @@ enum CallerHeaderStatus {
 /// Caller block of the call screen (Figma `caller_info_incoming` + `Call
 /// Indicator`): direction pill, avatar, name, "CALLER IS NOT YOUR CONTACT",
 /// TRUSTWORK ID, optional country and the status line.
+///
+/// A caller who dialled one of my Extra IDs (Figma 1738:4694) gets that
+/// Extra ID's picture and "CALLING BECAUSE: <LABEL>" on top, and a smaller
+/// avatar, so the ID line stays where it is on the plain frame.
 class CallerHeader extends StatelessWidget {
   final CallerIdentity identity;
   final CallerHeaderStatus status;
@@ -83,6 +88,14 @@ class CallerHeader extends StatelessWidget {
   static const double badgeToId = 13;
   static const double idToCountry = 5;
   static const double badgeHeight = 17;
+
+  // Extra ID frame 1738:4694 (y: pill 126, picture 151, label 273, avatar
+  // 303, name 361 — the ID line lands at 430 as on Dark-2).
+  static const double pillToExtraId = 6;
+  static const double extraIdPictureToLabel = 6;
+  static const double extraIdLabelToAvatar = 16;
+  static const double extraIdAvatarSize = 48;
+  static const double extraIdAvatarToName = 10;
 
   /// `Inter 700 8px` (pill, badge) and `Inter 600 8px` (status): no named
   /// text style in the snapshot.
@@ -188,9 +201,32 @@ class CallerHeader extends StatelessWidget {
     };
 
     final business = identity.business;
+    final extraId = identity.extraId;
     final details = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        // Reached through one of my Extra IDs: why they are calling.
+        if (extraId != null) ...[
+          ExtraIdPicture(
+            key: const Key('CallerHeaderExtraIdPicture'),
+            pictureUrl: extraId.pictureUrl,
+            size: ExtraIdPicture.callSize,
+            client: client,
+          ),
+          const SizedBox(height: extraIdPictureToLabel),
+          Text(
+            l10n.extraIdCallingBecause(extraId.label).toUpperCase(),
+            key: const Key('CallerHeaderExtraIdLabel'),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.nameList.copyWith(
+              color: secondary,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: extraIdLabelToAvatar),
+        ],
         // Business call (Figma `Receiving a call from a business account`):
         // the company leads, the person is "Calling by".
         if (business != null) ...[
@@ -244,13 +280,17 @@ class CallerHeader extends StatelessWidget {
               mxContent: identity.isContact ? avatarUrl : null,
               name: identity.isContact ? identity.name : null,
               client: client,
-              size: AvatarSize.big.dimension,
+              size: extraId != null
+                  ? extraIdAvatarSize
+                  : AvatarSize.big.dimension,
               identity: identity.isContact
                   ? AvatarIdentity.known
                   : AvatarIdentity.unknown,
               trustworkBadge: peer != null && isTrustworkUser(peer),
             ),
-            const SizedBox(height: avatarToName),
+            SizedBox(
+              height: extraId != null ? extraIdAvatarToName : avatarToName,
+            ),
           ],
           name,
         ],
@@ -313,7 +353,9 @@ class CallerHeader extends StatelessWidget {
         rejected
             ? const _RejectedPill()
             : _DirectionPill(outgoing: identity.isOutgoing),
-        const SizedBox(height: pillToContent),
+        SizedBox(
+          height: identity.extraId != null ? pillToExtraId : pillToContent,
+        ),
         contentOpacity < 1
             ? Opacity(opacity: contentOpacity, child: details)
             : details,

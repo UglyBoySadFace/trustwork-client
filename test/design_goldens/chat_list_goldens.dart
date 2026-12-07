@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'package:api_client/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
@@ -16,6 +17,7 @@ import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/my_info/my_info_page.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
+import 'package:fluffychat/utils/extra_id_stamps.dart';
 import 'package:fluffychat/widgets/layouts/trustwork_tab_shell.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import '../utils/test_client.dart';
@@ -53,11 +55,13 @@ const _preview =
 /// top.
 ///
 /// [businessRequest] sends the pending request on behalf of a company
-/// (Figma 1745:6051, the business row).
+/// (Figma 1745:6051, the business row). [extraId] is the Extra ID of mine
+/// the pending request came through (Figma 1739:4774, "Via Extra ID").
 void chatListGoldenTest({
   required String slug,
   required Brightness brightness,
   bool businessRequest = false,
+  ExtraIdStamp? extraId,
 }) {
   late Client client;
 
@@ -73,6 +77,8 @@ void chatListGoldenTest({
 
   testWidgets(slug, (tester) async {
     ContactRequestEventIndex.reset();
+    ExtraIdStamps.instance.value = {1: ?extraId};
+    addTearDown(ExtraIdStamps.instance.clear);
     client.rooms.clear();
     final direct = <String, List<String>>{};
     for (final (i, (mxid, _, unread)) in _contacts.indexed) {

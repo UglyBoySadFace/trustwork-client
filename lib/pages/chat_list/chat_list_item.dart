@@ -8,6 +8,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/business_accounts/business_widgets.dart';
 import 'package:fluffychat/pages/chat_list/unread_bubble.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
+import 'package:fluffychat/utils/extra_id_stamps.dart';
 import 'package:fluffychat/utils/groups/groups_service.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/room_status_extension.dart';
@@ -242,13 +243,16 @@ class ChatListItem extends StatelessWidget {
                   room: room,
                 )
               : unknown
-              ? Text(
-                  _nonEmpty(
-                        pendingRequest.content.tryGet<String>(
-                          'initial_message',
-                        ),
-                      ) ??
-                      L10n.of(context).contactRequestListPreview,
+              ? _ExtraIdPreview(
+                  requestId: pendingRequest.content.tryGet<int>('request_id'),
+                  preview: Text(
+                    _nonEmpty(
+                          pendingRequest.content.tryGet<String>(
+                            'initial_message',
+                          ),
+                        ) ??
+                        L10n.of(context).contactRequestListPreview,
+                  ),
                 )
               : Row(
                   crossAxisAlignment: .start,
@@ -463,6 +467,60 @@ class ChatListItem extends StatelessWidget {
 
   static String? _nonEmpty(String? value) =>
       value == null || value.trim().isEmpty ? null : value;
+}
+
+/// Preview of a pending request from an unknown number: "Via Extra ID:
+/// <label>" (Figma 1739:4774) above [preview] when they reached me through
+/// one of my Extra IDs, else just [preview].
+class _ExtraIdPreview extends StatelessWidget {
+  final int? requestId;
+  final Widget preview;
+
+  const _ExtraIdPreview({required this.requestId, required this.preview});
+
+  /// Figma `Via Extra ID` blue (#8CA5DF).
+  static const Color blue = Color(0xFF8CA5DF);
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: ExtraIdStamps.instance,
+      builder: (context, _, _) {
+        final stamp = ExtraIdStamps.instance[requestId];
+        if (stamp == null) return preview;
+        return DefaultTextStyle.merge(
+          maxLines: 1,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                key: const Key('ChatListExtraIdLine'),
+                children: [
+                  const Icon(
+                    Icons.add_photo_alternate_outlined,
+                    color: blue,
+                    size: 14,
+                  ),
+                  const SizedBox(width: 3),
+                  Flexible(
+                    child: Text(
+                      L10n.of(context).extraIdVia(stamp.label),
+                      style: const TextStyle(
+                        color: blue,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              preview,
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// Second and third line of a business row: the teal briefcase line, then

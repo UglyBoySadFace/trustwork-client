@@ -3950,5 +3950,7 @@
     "extraIdRemovePicture": "Odebrat obrázek",
     "extraIdRemovePictureTitle": "Odebrat obrázek Extra ID?",
     "extraIdRemovePictureMessage": "Nový obrázek můžete kdykoli přidat.",
-    "extraIdCopied": "Extra ID {number} zkopírováno"
+    "extraIdCopied": "Extra ID {number} zkopírováno",
+    "extraIdCallingBecause": "Volá kvůli: {label}",
+    "extraIdVia": "Přes Extra ID: {label}"
 }

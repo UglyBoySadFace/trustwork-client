@@ -74,4 +74,32 @@ void main() {
       expect(trustworkMxidFromNumber('420 776 abc 170'), isNull);
     });
   });
+
+  group('trustworkDialTarget', () {
+    const car = TrustworkDialTarget(
+      '@u420776836170:trustwork.onmatrix.chat',
+      extraId: 1,
+    );
+
+    test('an Extra ID reaches the account with its suffix', () {
+      expect(trustworkDialTarget('420 776 836 170 01'), car);
+      expect(trustworkDialTarget('+42077683617001'), car);
+      expect(trustworkDialTarget('420776836170 99')?.extraId, 99);
+    });
+
+    test('a plain number or suffix 00 has no Extra ID', () {
+      const plain = TrustworkDialTarget(
+        '@u420776836170:trustwork.onmatrix.chat',
+      );
+      expect(trustworkDialTarget('420 776 836 170'), plain);
+      expect(trustworkDialTarget('420 776 836 170 00'), plain);
+    });
+
+    test('the MXID of an Extra ID is its account', () {
+      expect(
+        trustworkMxidFromNumber('420 776 836 170 07'),
+        '@u420776836170:trustwork.onmatrix.chat',
+      );
+    });
+  });
 }

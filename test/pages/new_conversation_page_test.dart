@@ -3,12 +3,16 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fluffychat/pages/new_conversation/new_conversation_page.dart';
+import 'package:fluffychat/config/themes.dart';
+import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
+import 'package:fluffychat/utils/trustwork_identity.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import '../design_goldens/golden_harness.dart';
 import '../utils/test_client.dart';
@@ -72,5 +76,63 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Adam Cipro'), findsNothing);
+  });
+
+  testWidgets('a dialled Extra ID comes back to the new-chat page', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await tester.runAsync(SharedPreferences.getInstance);
+    final matrixState = TestMatrixState(client: client, store: prefs);
+    Object? picked;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => TextButton(
+            onPressed: () async =>
+                picked = await context.push<TrustworkDialTarget>('/number'),
+            child: const Text('open'),
+          ),
+          routes: [
+            GoRoute(
+              path: 'number',
+              builder: (_, _) =>
+                  const NewConversationPage(mode: NewConversationMode.chat),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    tester.view.physicalSize = const Size(393, 852) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) => MaterialApp.router(
+          theme: FluffyThemes.buildTheme(context, Brightness.dark),
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          routerConfig: router,
+          builder: (context, child) =>
+              Provider<MatrixState>.value(value: matrixState, child: child!),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    for (final key in '42077683617007'.split('')) {
+      await tester.tap(find.byKey(Key('DialpadKey-$key')));
+    }
+    await tester.tap(find.byKey(const Key('DialpadAction')));
+    await tester.pumpAndSettle();
+
+    expect(
+      picked,
+      TrustworkDialTarget('@u420776836170:$trustworkServerName', extraId: 7),
+    );
   });
 }

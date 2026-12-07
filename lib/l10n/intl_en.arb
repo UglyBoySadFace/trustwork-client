@@ -4782,5 +4782,9 @@
   "extraIdRemovePictureMessage": "You can add a new picture at any time.",
   "@extraIdRemovePictureMessage": {},
   "extraIdCopied": "Extra ID {number} copied",
-  "@extraIdCopied": {"placeholders": {"number": {"type": "String"}}}
+  "@extraIdCopied": {"placeholders": {"number": {"type": "String"}}},
+  "extraIdCallingBecause": "Calling because: {label}",
+  "@extraIdCallingBecause": {"placeholders": {"label": {"type": "String"}}},
+  "extraIdVia": "Via Extra ID: {label}",
+  "@extraIdVia": {"placeholders": {"label": {"type": "String"}}}
 }

@@ -67,16 +67,20 @@ class TrustworkApiService {
   /// Sends a contact request to the user behind [targetMatrixId].
   /// [initialMessage] is an optional greeting (max 2000 chars) shown to the
   /// recipient before they decide. Stored plaintext, not E2EE.
+  /// [extraId] is the suffix when the user dialled one of the target's Extra
+  /// IDs: the target then sees that Extra ID's label; 404 once it's deleted.
   Future<OutgoingContactRequest> createContactRequest(
     String targetMatrixId, {
     String? initialMessage,
+    int? extraId,
   }) async {
     final response = await authedRequest(
       (token) => contacts.createContactRequestContactsRequestsPost(
         contactRequestCreate: ContactRequestCreate(
           (b) => b
             ..targetMatrixId = targetMatrixId
-            ..initialMessage = initialMessage,
+            ..initialMessage = initialMessage
+            ..extraId = extraId,
         ),
         headers: _authHeader(token),
       ),

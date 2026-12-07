@@ -24,6 +24,7 @@ import 'package:fluffychat/utils/business/business_accounts_service.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
+import 'package:fluffychat/utils/extra_id_stamps.dart';
 import 'package:fluffychat/utils/full_screen_intent_helper.dart';
 import 'package:fluffychat/utils/groups/group_room_extension.dart';
 import 'package:fluffychat/utils/groups/groups_service.dart';
@@ -198,6 +199,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
   final _roomLeaveSubs = <String, StreamSubscription>{};
   final _contactAcceptedSubs = <String, StreamSubscription>{};
   final _groupMemberJoinSubs = <String, StreamSubscription>{};
+  final _contactRequestArrivedSubs = <String, StreamSubscription>{};
   final _groupInviteArrivedSubs = <String, StreamSubscription>{};
   Timer? _groupJoinRefreshDebounce;
   final contactsCache = ContactsCache();
@@ -445,6 +447,17 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
               e.type == EventTypes.Encrypted,
         )
         .listen((e) => unawaited(_handleMaybeContactAccepted(c, e)));
+    // A new contact request card for me: the middleware knows which of my
+    // Extra IDs it came through (the card can't say — the requester posts
+    // it), so refetch the incoming list for the chat list's "Via Extra ID".
+    _contactRequestArrivedSubs[name] ??= c.onTimelineEvent.stream
+        .where(
+          (e) =>
+              e.type == 'com.trustwork.contact_request' &&
+              e.senderId != c.userID &&
+              e.content['target_matrix_id'] == c.userID,
+        )
+        .listen((_) => unawaited(refreshIncomingRequestCount()));
     // Someone new joining a Trustwork group means the middleware just
     // created a contact between them and every member — refresh so their
     // real name replaces the raw Matrix ID without waiting for app resume.
@@ -500,6 +513,8 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     _contactAcceptedSubs.remove(name);
     _groupMemberJoinSubs[name]?.cancel();
     _groupMemberJoinSubs.remove(name);
+    _contactRequestArrivedSubs[name]?.cancel();
+    _contactRequestArrivedSubs.remove(name);
     _groupInviteArrivedSubs[name]?.cancel();
     _groupInviteArrivedSubs.remove(name);
     dataSharingServices[name]?.dispose();
@@ -655,6 +670,8 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     // Retried: which account the user acts for lives on the server, and a
     // failed first fetch must not leave the app looking personal.
     unawaited(BusinessAccountsService.instance.refreshWithRetry());
+    // Also refills the Extra ID stamps of pending requests.
+    unawaited(refreshIncomingRequestCount());
     await contactsCache.refresh(store);
     _markContactRoomsAsDm(c);
   }
@@ -750,6 +767,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
       final requests =
           await TrustworkApiService.instance.getIncomingContactRequests();
       incomingContactRequestCount.value = requests.length;
+      ExtraIdStamps.instance.absorb(requests);
     } catch (_) {
       // Best-effort — badge stays stale on error.
     }
@@ -799,6 +817,10 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
       s.cancel();
     }
     _groupMemberJoinSubs.clear();
+    for (final s in _contactRequestArrivedSubs.values) {
+      s.cancel();
+    }
+    _contactRequestArrivedSubs.clear();
     for (final s in _groupInviteArrivedSubs.values) {
       s.cancel();
     }

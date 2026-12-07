@@ -6,6 +6,7 @@ import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/extra_ids/extra_id_widgets.dart';
 import 'package:fluffychat/pages/new_private_chat/new_private_chat.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/trustwork_identity.dart';
@@ -296,7 +297,12 @@ class NewPrivateChatView extends StatelessWidget {
         children: [
           if (controller.pickedMxid case final picked?) ...[
             Text(
-              l10n.trustworkIdLabel(formatTrustworkId(picked)),
+              l10n.trustworkIdLabel(switch (controller.pickedExtraId) {
+                final extraId? =>
+                  '${formatTrustworkId(picked)} '
+                      '${formatExtraIdNumber(extraId)}',
+                null => formatTrustworkId(picked),
+              }),
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 8),

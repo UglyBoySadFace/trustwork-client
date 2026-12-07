@@ -33,6 +33,11 @@ class CallerIdentity {
   /// company and shows [name] as "Calling by". Never set for outgoing calls.
   final ContactBusiness? business;
 
+  /// The Extra ID of mine the peer dialled (Figma 1738:4694 "CALLING
+  /// BECAUSE: <label>" + its picture). Only I ever see it. Never set for
+  /// outgoing calls.
+  final ExtraIdStamp? extraId;
+
   const CallerIdentity({
     required this.peerMxid,
     required this.name,
@@ -41,6 +46,7 @@ class CallerIdentity {
     required this.isOutgoing,
     this.loading = false,
     this.business,
+    this.extraId,
   });
 
   /// A known peer that isn't an accepted contact.
@@ -57,6 +63,7 @@ class CallerIdentity {
     bool? isContact,
     bool? loading,
     ContactBusiness? business,
+    ExtraIdStamp? extraId,
   }) => CallerIdentity(
     peerMxid: peerMxid,
     name: name ?? this.name,
@@ -65,6 +72,7 @@ class CallerIdentity {
     isOutgoing: isOutgoing,
     loading: loading ?? this.loading,
     business: business ?? this.business,
+    extraId: extraId ?? this.extraId,
   );
 
   @override
@@ -76,7 +84,8 @@ class CallerIdentity {
       other.isContact == isContact &&
       other.isOutgoing == isOutgoing &&
       other.loading == loading &&
-      other.business == business;
+      other.business == business &&
+      other.extraId == extraId;
 
   @override
   int get hashCode => Object.hash(
@@ -87,6 +96,7 @@ class CallerIdentity {
     isOutgoing,
     loading,
     business,
+    extraId,
   );
 }
 
@@ -106,6 +116,7 @@ class CallerIdentityViewModel extends ValueNotifier<CallerIdentity> {
   bool _lookupStarted = false;
   String? _requesterName;
   ContactBusiness? _requesterBusiness;
+  ExtraIdStamp? _extraId;
 
   CallerIdentityViewModel({
     required String? peerMxid,
@@ -189,17 +200,20 @@ class CallerIdentityViewModel extends ValueNotifier<CallerIdentity> {
           logoUrl: business.logoUrl,
         );
       }
+      // They dialled one of my Extra IDs.
+      _extraId = match?.extraId;
     } catch (e, s) {
       Logs().w('[VOIP] caller name lookup failed for $peer', e, s);
     }
     if (_disposed) return;
     final current = value;
     value = current.isContact
-        ? current.copyWith(loading: false)
+        ? current.copyWith(loading: false, extraId: _extraId)
         : current.copyWith(
             name: _requesterName ?? opaqueNameFor(peer),
             loading: false,
             business: _requesterBusiness,
+            extraId: _extraId,
           );
   }
 

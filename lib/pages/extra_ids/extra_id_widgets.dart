@@ -103,6 +103,9 @@ class ExtraIdPicture extends StatelessWidget {
   static const double listSize = 36;
   static const double formSize = 96;
 
+  /// Incoming call through an Extra ID (Figma 1738:4694).
+  static const double callSize = 116;
+
   @override
   Widget build(BuildContext context) {
     final tokens = TrustworkTokens.of(context);

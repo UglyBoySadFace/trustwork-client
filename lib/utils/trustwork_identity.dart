@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:fluffychat/config/app_config.dart';
 
 /// Matrix server name of the Trustwork homeserver, derived from
@@ -33,12 +35,56 @@ String formatTrustworkId(String mxid) {
 /// A typed Trustwork number: digits, spaces, dashes and a leading `+`.
 final RegExp _typedNumber = RegExp(r'^\+?[\d \-]+$');
 
-/// `420 776 836 170` → `@u420776836170:<server>`: the MXID behind a Trustwork
-/// number typed on the dialpad. Null unless it has 9 to 15 digits (E.164).
-String? trustworkMxidFromNumber(String input, {String? serverName}) {
+/// Digits of a Trustwork number (`420 776 836 170`).
+const int trustworkNumberLength = 12;
+
+/// Digits of an Extra ID: a Trustwork number plus a two-digit suffix
+/// (`420 776 836 170 01`).
+const int extraIdLength = trustworkNumberLength + 2;
+
+/// Who a number typed on the dialpad reaches: the account behind it and,
+/// when it was one of their Extra IDs, the suffix (1–99).
+@immutable
+class TrustworkDialTarget {
+  final String mxid;
+  final int? extraId;
+
+  const TrustworkDialTarget(this.mxid, {this.extraId});
+
+  @override
+  bool operator ==(Object other) =>
+      other is TrustworkDialTarget &&
+      other.mxid == mxid &&
+      other.extraId == extraId;
+
+  @override
+  int get hashCode => Object.hash(mxid, extraId);
+
+  @override
+  String toString() => 'TrustworkDialTarget($mxid, extraId: $extraId)';
+}
+
+/// `420 776 836 170` → `@u420776836170:<server>`; an Extra ID
+/// `420 776 836 170 01` → the same account with `extraId` 1 (suffix `00` is
+/// the number itself). Null unless it has 9 to 15 digits (E.164).
+TrustworkDialTarget? trustworkDialTarget(String input, {String? serverName}) {
   final text = input.trim();
   if (!_typedNumber.hasMatch(text)) return null;
-  final digits = text.replaceAll(RegExp(r'\D'), '');
+  var digits = text.replaceAll(RegExp(r'\D'), '');
   if (digits.length < 9 || digits.length > 15) return null;
-  return '@u$digits:${serverName ?? trustworkServerName}';
+  int? extraId;
+  if (digits.length == extraIdLength) {
+    extraId = int.parse(digits.substring(trustworkNumberLength));
+    digits = digits.substring(0, trustworkNumberLength);
+    if (extraId == 0) extraId = null;
+  }
+  return TrustworkDialTarget(
+    '@u$digits:${serverName ?? trustworkServerName}',
+    extraId: extraId,
+  );
 }
+
+/// The MXID behind a Trustwork number (or one of its Extra IDs) typed on the
+/// dialpad. See [trustworkDialTarget].
+String? trustworkMxidFromNumber(String input, {String? serverName}) =>
+    trustworkDialTarget(input, serverName: serverName)?.mxid;
