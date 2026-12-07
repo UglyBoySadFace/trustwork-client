@@ -59,6 +59,7 @@ class TrustworkApiService {
   ContactsApi get contacts => _apiClient.getContactsApi();
   GroupsApi get groups => _apiClient.getGroupsApi();
   BusinessAccountsApi get business => _apiClient.getBusinessAccountsApi();
+  ExtraIdsApi get extraIds => _apiClient.getExtraIdsApi();
 
   Map<String, String> _authHeader(String token) =>
       <String, String>{'Authorization': 'Bearer $token'};
@@ -581,6 +582,70 @@ class TrustworkApiService {
   Future<void> leaveBusinessAccount(int accountId) => authedRequest(
     (token) => business.leaveBusinessAccountBusinessAccountsAccountIdLeavePost(
       accountId: accountId,
+      headers: _authHeader(token),
+    ),
+  );
+
+  /// My Extra IDs (Trustwork number + 2-digit suffix), by number.
+  Future<BuiltList<ExtraId>> listExtraIds() async {
+    final response = await authedRequest(
+      (token) => extraIds.listExtraIdsMeExtraIdsGet(headers: _authHeader(token)),
+    );
+    return response.data ?? BuiltList();
+  }
+
+  /// Generates a new Extra ID. [pictureUrl] is the `mxc://` URI of an already
+  /// uploaded picture.
+  Future<ExtraId> createExtraId({
+    required String label,
+    String? note,
+    String? pictureUrl,
+  }) async {
+    final response = await authedRequest(
+      (token) => extraIds.createExtraIdMeExtraIdsPost(
+        extraIdCreate: ExtraIdCreate(
+          (b) => b
+            ..label = label
+            ..note = note
+            ..pictureUrl = pictureUrl,
+        ),
+        headers: _authHeader(token),
+      ),
+    );
+    return response.data!;
+  }
+
+  /// Saves the whole form: [note] and [pictureUrl] null clear them.
+  Future<ExtraId> updateExtraId(
+    int id, {
+    required String label,
+    String? note,
+    String? pictureUrl,
+  }) async {
+    // Built by hand: the generated serializer leaves null fields out, and an
+    // explicit null is how the note / picture are cleared.
+    final response = await authedRequest(
+      (token) => _dio.patch<Object>(
+        '/me/extra-ids/$id',
+        data: <String, Object?>{
+          'label': label,
+          'note': note,
+          'picture_url': pictureUrl,
+        },
+        options: Options(headers: _authHeader(token)),
+      ),
+    );
+    return standardSerializers.deserialize(
+          response.data,
+          specifiedType: const FullType(ExtraId),
+        )!
+        as ExtraId;
+  }
+
+  /// Deletes an Extra ID: it can no longer be used to contact me.
+  Future<void> deleteExtraId(int id) => authedRequest(
+    (token) => extraIds.deleteExtraIdMeExtraIdsExtraIdDelete(
+      extraId: id,
       headers: _authHeader(token),
     ),
   );

@@ -32,6 +32,9 @@ import 'package:fluffychat/pages/chat_search/chat_search_page.dart';
 import 'package:fluffychat/pages/contact_info/contact_info_page.dart';
 import 'package:fluffychat/pages/contact_requests/contact_requests_page.dart';
 import 'package:fluffychat/pages/device_settings/device_settings.dart';
+import 'package:fluffychat/pages/extra_ids/extra_id_form_page.dart';
+import 'package:fluffychat/pages/extra_ids/extra_id_widgets.dart';
+import 'package:fluffychat/pages/extra_ids/extra_ids_page.dart';
 import 'package:fluffychat/pages/group_invite/group_invite_page.dart';
 import 'package:fluffychat/pages/group_manage/group_manage_page.dart';
 import 'package:fluffychat/pages/group_suggestions/group_suggestions_page.dart';
@@ -341,6 +344,37 @@ abstract class AppRoutes {
               ],
             ),
           ],
+        ),
+      ],
+    ),
+    // Extra IDs open OVER the My Info tab (`context.push`), like business
+    // accounts. Each pops `true` back to the list when something changed.
+    GoRoute(
+      path: extraIdsPath,
+      redirect: loggedOutRedirect,
+      pageBuilder: (context, state) =>
+          defaultPageBuilder(context, state, const ExtraIdsPage()),
+      routes: [
+        GoRoute(
+          path: 'new',
+          redirect: loggedOutRedirect,
+          pageBuilder: (context, state) =>
+              defaultPageBuilder(context, state, const ExtraIdFormPage()),
+        ),
+        GoRoute(
+          path: ':extraId',
+          redirect: (context, state) =>
+              int.tryParse(state.pathParameters['extraId'] ?? '') == null
+              ? extraIdsPath
+              : loggedOutRedirect(context, state),
+          pageBuilder: (context, state) => defaultPageBuilder(
+            context,
+            state,
+            ExtraIdFormPage(
+              extraId: int.parse(state.pathParameters['extraId']!),
+              initial: state.extra is ExtraId ? state.extra as ExtraId : null,
+            ),
+          ),
         ),
       ],
     ),

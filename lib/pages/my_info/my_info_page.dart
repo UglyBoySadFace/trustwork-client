@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/extra_ids/extra_id_widgets.dart';
 import 'package:fluffychat/pages/my_info/view_model/my_info_view_model.dart';
 import 'package:fluffychat/pages/settings/change_own_avatar.dart';
 import 'package:fluffychat/utils/call_history/call_history_service.dart';
@@ -184,6 +185,22 @@ class MyInfoPage extends StatelessWidget {
                             icon: Icons.qr_code_2_outlined,
                             tooltip: l10n.showQrCode,
                             onTap: () => showQrCodeViewer(context, state.mxid),
+                          ),
+                        ],
+                      ),
+                      _AboutRow(
+                        key: const Key('MyInfoExtraIds'),
+                        title: l10n.extraIdRowTitle,
+                        value: l10n.extraIdRowSubtitle,
+                        onTap: () => context.push(extraIdsPath),
+                        actions: [
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: TwIcon(
+                              TwIcons.chevronRight,
+                              color: tokens.onSurfaceStrong,
+                              size: 14,
+                            ),
                           ),
                         ],
                       ),

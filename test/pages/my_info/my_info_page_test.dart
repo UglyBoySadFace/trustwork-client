@@ -90,6 +90,14 @@ void main() {
         .data!;
     expect(valueOf('MyInfoAboutName'), 'Leoš Václavík');
     expect(valueOf('MyInfoAboutNumber'), '420 776 836 170');
+    // Figma `Extra ID 00`: the Extra IDs entry sits under the number.
+    expect(valueOf('MyInfoExtraIds'), 'Create IDs for any purpose');
+    expect(
+      tester.getTopLeft(find.byKey(const Key('MyInfoExtraIds'))).dy,
+      greaterThan(
+        tester.getTopLeft(find.byKey(const Key('MyInfoAboutNumber'))).dy,
+      ),
+    );
     expect(valueOf('MyInfoAboutCountry'), 'Czech Republic');
     expect(valueOf('MyInfoAboutStatus'), 'I love using Trustwork');
     expect(valueOf('MyInfoAboutPhone'), '+420 776 836 170');
