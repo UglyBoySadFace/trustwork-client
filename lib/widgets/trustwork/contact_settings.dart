@@ -35,6 +35,11 @@ class ContactSettings extends StatelessWidget {
   /// more / less chip).
   final Widget? underlineChip;
 
+  /// Full variant only: the ID line's text for the formatted number.
+  /// Defaults to "TRUSTWORK ID: …"; the business member page says
+  /// "Phone: …".
+  final String Function(String formattedId)? idLabel;
+
   const ContactSettings({
     required this.mxid,
     required this.name,
@@ -47,6 +52,7 @@ class ContactSettings extends StatelessWidget {
     this.leadingAction,
     this.trailingAction,
     this.underlineChip,
+    this.idLabel,
     super.key,
   });
 
@@ -164,7 +170,9 @@ class ContactSettings extends StatelessWidget {
                     key: const Key('ContactSettingsCopyId'),
                     onTap: () => copyId(context, mxid),
                     child: Text(
-                      l10n.trustworkIdLabel(formatTrustworkId(mxid)),
+                      (idLabel ?? l10n.trustworkIdLabel)(
+                        formatTrustworkId(mxid),
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: tokens.nameList.copyWith(

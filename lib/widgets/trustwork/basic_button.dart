@@ -43,6 +43,10 @@ class BasicButton extends StatelessWidget {
   /// width of a pill that hugs its content.
   final double horizontalPadding;
 
+  /// Icon → label gap of the [BasicButtonVariant.filled] pill (the
+  /// component's 12; some instances tighten it, e.g. 8 or 5).
+  final double iconGap;
+
   static const double height = 44.5;
 
   /// Figma `BASIC_Button` component padding.
@@ -71,6 +75,7 @@ class BasicButton extends StatelessWidget {
     this.variant = BasicButtonVariant.filled,
     this.color,
     this.horizontalPadding = defaultHorizontalPadding,
+    this.iconGap = 12,
     super.key,
   });
 
@@ -201,7 +206,7 @@ class BasicButton extends StatelessWidget {
                             size: 20,
                           ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(width: iconGap),
                   ],
                   Flexible(
                     child: Text(

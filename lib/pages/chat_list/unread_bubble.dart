@@ -8,17 +8,34 @@ import 'package:fluffychat/config/trustwork_tokens.dart';
 /// Unread pill of `CONTACT_list`. Bound to a [room] (highlight = error,
 /// notifications / marked unread = primary, unread without count = dot), or a
 /// fixed [count] via [UnreadBubble.count]. [orange] paints the unknown
-/// (pending request) tone.
+/// (pending request) tone, [business] the teal one of a row from a business
+/// account (Figma 1745:6051).
 class UnreadBubble extends StatelessWidget {
   final Room? room;
   final int? count;
   final bool orange;
+  final bool business;
 
-  const UnreadBubble({required Room this.room, this.orange = false, super.key})
-    : count = null;
+  const UnreadBubble({
+    required Room this.room,
+    this.orange = false,
+    this.business = false,
+    super.key,
+  }) : count = null;
 
-  const UnreadBubble.count(int this.count, {this.orange = false, super.key})
-    : room = null;
+  const UnreadBubble.count(
+    int this.count, {
+    this.orange = false,
+    this.business = false,
+    super.key,
+  }) : room = null;
+
+  /// Teal of the business row (`count_no` #9AD6D5 → #5FC8C6).
+  static const LinearGradient businessGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFF9AD6D5), Color(0xFF5FC8C6)],
+  );
 
   /// Pill with the count (Figma 9 high / 7px, enlarged with the list rows).
   static const double height = 20;
@@ -51,8 +68,12 @@ class UnreadBubble extends StatelessWidget {
       constraints: BoxConstraints(minWidth: size),
       padding: EdgeInsets.symmetric(horizontal: size > 0 ? 6 : 0),
       decoration: BoxDecoration(
-        gradient: orange ? tokens.orangeGrad : null,
-        color: orange
+        gradient: orange
+            ? tokens.orangeGrad
+            : business
+            ? businessGradient
+            : null,
+        color: orange || business
             ? null
             : highlight
             ? theme.colorScheme.error
@@ -69,7 +90,7 @@ class UnreadBubble extends StatelessWidget {
                 textScaler: TextScaler.noScaling,
                 style: TextStyle(
                   fontFamily: TrustworkTokens.uiFontFamily,
-                  color: orange
+                  color: orange || business
                       ? tokens.white
                       : highlight
                       ? theme.colorScheme.onError

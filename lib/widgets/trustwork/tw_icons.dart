@@ -101,6 +101,16 @@ abstract final class TwIcons {
   /// 456:2634. Its resume counterpart is [microphone].
   static const pauseCircle = TwIconData('assets/icons/pause_circle.svg');
 
+  /// Business switch (`fluent-mdl2:switch-user`): person with two arrows.
+  /// From Iconify, as the business frames (1585:25905, 1630:26326) use it.
+  static const switchUser = TwIconData('assets/icons/switch_user.svg');
+
+  /// "Add a new user" / "Add user" (`ph:user-circle-plus-light`, 1594:24944).
+  static const userCirclePlus = TwIconData('assets/icons/user_circle_plus.svg');
+
+  /// Business row subtitle (`coolicons:briefcase`, 1745:6051), stroked.
+  static const briefcase = TwIconData('assets/icons/briefcase.svg');
+
   static const List<TwIconData> values = [
     backArrow,
     settings,
@@ -140,5 +150,8 @@ abstract final class TwIcons {
     brushArrow,
     bin,
     pauseCircle,
+    switchUser,
+    userCirclePlus,
+    briefcase,
   ];
 }
