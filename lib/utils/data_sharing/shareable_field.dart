@@ -160,6 +160,35 @@ enum ShareableField {
     ShareableField.nationalities => l10n.shareableFieldNationalities,
   };
 
+  /// Whether [data] carries a value for this field.
+  bool isSharedIn(SharedData data) => switch (this) {
+    ShareableField.country => data.country != null,
+    ShareableField.state => data.state != null,
+    ShareableField.street => data.street != null,
+    ShareableField.streetFull => data.streetFull != null,
+    ShareableField.fullAge => data.fullAge != null,
+    ShareableField.decadeOfAge => data.decadeOfAge != null,
+    ShareableField.isAdult => data.isAdult != null,
+    ShareableField.nationalities => data.nationalities != null,
+  };
+
+  /// [base] with every field [extra] carries laid over it. Either may be null.
+  static SharedData? merge(SharedData? base, SharedData? extra) {
+    if (base == null || extra == null) return extra ?? base;
+    return base.rebuild(
+      (b) => b
+        ..country = extra.country ?? base.country
+        ..state = extra.state ?? base.state
+        ..street = extra.street ?? base.street
+        ..streetFull = extra.streetFull ?? base.streetFull
+        ..fullAge = extra.fullAge ?? base.fullAge
+        ..decadeOfAge = extra.decadeOfAge ?? base.decadeOfAge
+        ..isAdult = extra.isAdult ?? base.isAdult
+        ..nationalities = (extra.nationalities ?? base.nationalities)
+            ?.toBuilder(),
+    );
+  }
+
   /// Returns the human-readable value of this field on [data], or `null` if
   /// the caller didn't share it.
   String? formatValue(SharedData data, L10n l10n) => switch (this) {

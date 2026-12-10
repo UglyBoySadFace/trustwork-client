@@ -1,47 +1,26 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/pages/dialer/data_sharing_request_sheet.dart';
-import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
 import '../../design_goldens/golden_harness.dart';
 
-/// Requester side of an incoming call-to-connect call: the other side
-/// declines the info request.
+/// Requester side of an incoming call: the sheet only picks the fields. The
+/// result shows on the call screen, so the sheet closes on "Send request".
 void main() {
-  const ownId = '@me:trustwork.onmatrix.chat';
-  const callerId = '@u420776836170:trustwork.onmatrix.chat';
-
-  testWidgets('decline reports the fields, closes the sheet, no snackbar', (
-    tester,
-  ) async {
-    final incoming = StreamController<ToDeviceEvent>.broadcast();
-    final requestIds = <String>[];
-    final service = DataSharingService.forTesting(
-      toDeviceEvents: incoming.stream,
-      ownUserId: ownId,
-      sendOverride: (_, _, message) async =>
-          requestIds.add(message['request_id'] as String),
-    );
-    final declined = <Set<ShareableField>>[];
-
+  Future<List<Set<ShareableField>?>> openSheet(WidgetTester tester) async {
+    final results = <Set<ShareableField>?>[];
     await pumpDesignFrame(
       tester,
       Scaffold(
         body: Builder(
           builder: (context) => TextButton(
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              builder: (_) => DataSharingRequestSheet(
-                callerDisplayName: '420 776 836 170',
-                callerMatrixId: callerId,
-                service: service,
-                onDeclined: declined.add,
+            onPressed: () async => results.add(
+              await showModalBottomSheet<Set<ShareableField>>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => const DataSharingRequestSheet(),
               ),
             ),
             child: const Text('open'),
@@ -52,32 +31,36 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    return results;
+  }
+
+  testWidgets('send pops the picked fields and closes the sheet', (
+    tester,
+  ) async {
+    final results = await openSheet(tester);
+    final send = find.widgetWithText(FilledButton, 'Send request');
+    expect(tester.widget<FilledButton>(send).onPressed, isNull);
 
     await tester.tap(find.text('Full address'));
     await tester.pump();
-    await tester.tap(find.text('Send request'));
-    await tester.pump();
-    await tester.pump();
-    expect(requestIds, hasLength(1));
-
-    incoming.add(
-      ToDeviceEvent(
-        sender: callerId,
-        type: DataSharingService.eventTypeDecline,
-        content: {'request_id': requestIds.single},
-      ),
-    );
-    await tester.pump();
-    await tester.pump();
+    await tester.tap(send);
     await tester.pumpAndSettle();
 
-    expect(declined, [
+    expect(results, [
       {ShareableField.streetFull},
     ]);
     expect(find.byType(DataSharingRequestSheet), findsNothing);
+    // Nothing is shown in a popup: no waiting or result state in the sheet.
+    expect(find.text('Shared details'), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
+  });
 
-    service.dispose();
-    await incoming.close();
+  testWidgets('cancel pops null', (tester) async {
+    final results = await openSheet(tester);
+    await tester.tap(find.text('Full address'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(results, [null]);
   });
 }

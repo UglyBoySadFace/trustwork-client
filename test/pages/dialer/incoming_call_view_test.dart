@@ -4,7 +4,9 @@ import 'package:api_client/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:fluffychat/pages/dialer/view_model/caller_identity_view_model.dart';
+import 'package:fluffychat/pages/dialer/view_model/info_request_view_model.dart';
 import 'package:fluffychat/pages/dialer/widgets/incoming_call_view.dart';
+import 'package:fluffychat/widgets/trustwork/basic_button.dart';
 import 'package:fluffychat/widgets/trustwork/call_button.dart';
 import 'package:fluffychat/widgets/trustwork/chat_start.dart';
 import '../../design_goldens/golden_harness.dart';
@@ -109,5 +111,86 @@ void main() {
         .firstWhere((b) => b.kind == CallButtonKind.accept);
     expect(accept.onPressed, isNull);
     expect(find.byKey(const Key('IncomingCallRequestInfo')), findsNothing);
+  });
+
+  testWidgets('waiting for the caller: pill disabled, status on the screen', (
+    tester,
+  ) async {
+    var infos = 0;
+    await pumpDesignFrame(
+      tester,
+      Scaffold(
+        body: IncomingCallView(
+          identity: _identity(isContact: false),
+          onDecline: () {},
+          onAnswer: () {},
+          onRequestInfo: () => infos++,
+          infoRequestStatus: InfoRequestStatus.waiting,
+        ),
+      ),
+      frame: const Size(393, 852),
+    );
+    final pill = tester.widget<BasicButton>(
+      find.byKey(const Key('IncomingCallRequestInfo')),
+    );
+    expect(pill.onPressed, isNull);
+    expect(pill.label, 'Waiting for response…');
+    expect(
+      find.text('The caller is being asked to share these details.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('IncomingCallRequestInfo')));
+    expect(infos, 0);
+  });
+
+  testWidgets('requested details show in the call screen card', (
+    tester,
+  ) async {
+    await pumpDesignFrame(
+      tester,
+      Scaffold(
+        body: IncomingCallView(
+          identity: _identity(isContact: false),
+          onDecline: () {},
+          onAnswer: () {},
+          onRequestInfo: () {},
+          sharedData: SharedData(
+            (b) => b
+              ..fullAge = 47
+              ..state = 'Smíchov',
+          ),
+        ),
+      ),
+      frame: const Size(393, 852),
+    );
+    expect(find.byKey(const Key('CallerSharesCard')), findsOneWidget);
+    expect(find.textContaining('47', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('Smíchov', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('IncomingCallRequestStatus')), findsNothing);
+  });
+
+  testWidgets('a timed-out request says so on the screen', (tester) async {
+    await pumpDesignFrame(
+      tester,
+      Scaffold(
+        body: IncomingCallView(
+          identity: _identity(isContact: false),
+          onDecline: () {},
+          onAnswer: () {},
+          onRequestInfo: () {},
+          infoRequestStatus: InfoRequestStatus.timedOut,
+        ),
+      ),
+      frame: const Size(393, 852),
+    );
+    expect(find.text('No response from the caller.'), findsOneWidget);
+    final pill = tester.widget<BasicButton>(
+      find.byKey(const Key('IncomingCallRequestInfo')),
+    );
+    expect(pill.onPressed, isNotNull);
+    expect(pill.label, 'Request more info');
   });
 }

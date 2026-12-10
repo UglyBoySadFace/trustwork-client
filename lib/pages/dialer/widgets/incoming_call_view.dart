@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:api_client/api_client.dart';
 import 'package:matrix/matrix.dart';
 
+import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/dialer/view_model/caller_identity_view_model.dart';
+import 'package:fluffychat/pages/dialer/view_model/info_request_view_model.dart';
 import 'package:fluffychat/pages/dialer/widgets/call_screen_layout.dart';
 import 'package:fluffychat/pages/dialer/widgets/caller_header.dart';
 import 'package:fluffychat/pages/dialer/widgets/caller_shares_card.dart';
@@ -26,6 +28,11 @@ class IncomingCallView extends StatelessWidget {
   /// Null hides "Request more info".
   final VoidCallback? onRequestInfo;
 
+  /// Where "Request more info" stands. While waiting the pill is disabled;
+  /// the status line under it says what happened. The returned details
+  /// arrive through [sharedData].
+  final InfoRequestStatus infoRequestStatus;
+
   /// Decline with message. Rendered only when [offersMessage] also holds
   /// (decision C2 (a): never for strangers).
   final VoidCallback? onMessage;
@@ -42,6 +49,7 @@ class IncomingCallView extends StatelessWidget {
     required this.onAnswer,
     this.sharedData,
     this.onRequestInfo,
+    this.infoRequestStatus = InfoRequestStatus.idle,
     this.onMessage,
     this.onMinimize,
     this.belowHeader = const [],
@@ -57,6 +65,18 @@ class IncomingCallView extends StatelessWidget {
   /// around a 22.5pt icon, a 14pt gap and the label. With BasicButton's
   /// 20pt icon and 12pt gap, 29 gives the same outer width.
   static const double requestInfoPadding = 29;
+
+  /// Gap between the pill and the request status line.
+  static const double statusGap = 8;
+
+  static String? statusText(InfoRequestStatus status, L10n l10n) =>
+      switch (status) {
+        InfoRequestStatus.idle => null,
+        InfoRequestStatus.waiting => l10n.dataSharingWaitingSubtitle,
+        InfoRequestStatus.timedOut => l10n.dataSharingTimedOut,
+        InfoRequestStatus.errored => l10n.dataSharingErrored,
+        InfoRequestStatus.nothingShared => l10n.dataSharingNoData,
+      };
 
   static bool offersMessage(CallerIdentity identity) =>
       identity.peerMxid != null && identity.isContact && !identity.isOutgoing;
@@ -82,12 +102,7 @@ class IncomingCallView extends StatelessWidget {
           : null,
       primaryAction: onRequestInfo == null
           ? null
-          : BasicButton(
-              key: const Key('IncomingCallRequestInfo'),
-              label: l10n.requestMoreInfo,
-              onPressed: onRequestInfo,
-              horizontalPadding: requestInfoPadding,
-            ),
+          : _buildRequestInfo(context, l10n),
       secondaryAction: onMessage != null && offersMessage(identity)
           ? Tooltip(
               message: l10n.declineWithMessage,
@@ -111,6 +126,40 @@ class IncomingCallView extends StatelessWidget {
         width: CallScreenLayout.controlsWidth,
         child: DeclineAnswer(onDecline: onDecline, onAnswer: onAnswer),
       ),
+    );
+  }
+
+  Widget _buildRequestInfo(BuildContext context, L10n l10n) {
+    final waiting = infoRequestStatus == InfoRequestStatus.waiting;
+    final status = statusText(infoRequestStatus, l10n);
+    final failed =
+        infoRequestStatus == InfoRequestStatus.timedOut ||
+        infoRequestStatus == InfoRequestStatus.errored;
+    final tokens = TrustworkTokens.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        BasicButton(
+          key: const Key('IncomingCallRequestInfo'),
+          label: waiting ? l10n.dataSharingWaitingTitle : l10n.requestMoreInfo,
+          onPressed: waiting ? null : onRequestInfo,
+          horizontalPadding: requestInfoPadding,
+        ),
+        if (status != null) ...[
+          const SizedBox(height: statusGap),
+          SizedBox(
+            width: CallScreenLayout.sharesWidth,
+            child: Text(
+              status,
+              key: const Key('IncomingCallRequestStatus'),
+              textAlign: TextAlign.center,
+              style: tokens.btnNamesTxt.copyWith(
+                color: failed ? tokens.red : tokens.onSurfaceStrong,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

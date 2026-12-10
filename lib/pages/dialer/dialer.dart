@@ -37,6 +37,7 @@ import 'package:fluffychat/pages/dialer/data_sharing_request_sheet.dart';
 import 'package:fluffychat/pages/dialer/decline_with_message_sheet.dart';
 import 'package:fluffychat/pages/dialer/view_model/call_consent_view_model.dart';
 import 'package:fluffychat/pages/dialer/view_model/caller_identity_view_model.dart';
+import 'package:fluffychat/pages/dialer/view_model/info_request_view_model.dart';
 import 'package:fluffychat/pages/dialer/view_model/post_call_summary_view_model.dart';
 import 'package:fluffychat/pages/dialer/widgets/call_controls.dart';
 import 'package:fluffychat/pages/dialer/widgets/call_screen_layout.dart';
@@ -219,6 +220,7 @@ class MyCallingPage extends State<Calling> {
   /// Caller-side data requests while ringing, shown inline as the consent
   /// card (queue, ringing-window gate, decline ends the call).
   late final CallConsentViewModel _consent;
+  late final InfoRequestViewModel _infoRequest;
 
   BuildContext? _calleeSheetContext;
   BuildContext? _declineMsgSheetContext;
@@ -302,6 +304,18 @@ class MyCallingPage extends State<Calling> {
         if (!call.callHasEnded) _hangUp();
       },
       readPreferences: () => _cachedSharingPrefs,
+    );
+    _infoRequest = InfoRequestViewModel(
+      request: (fields) async {
+        final mxId = call.room.directChatMatrixID;
+        final service =
+            Matrix.of(context).dataSharingServices[widget.client.clientName];
+        if (mxId == null || service == null) {
+          return DataSharingErrored(StateError('No data-sharing service'));
+        }
+        return service.request(callerMatrixId: mxId, fields: fields);
+      },
+      onDeclined: _onRequestDeclined,
     );
     initialize();
     if (_isOutgoing) {
@@ -446,6 +460,7 @@ class MyCallingPage extends State<Calling> {
 
   void _abortDataSharingPrompts() {
     _consent.close();
+    _infoRequest.close();
     _dismissCalleeSheet();
   }
 
@@ -498,26 +513,26 @@ class MyCallingPage extends State<Calling> {
     if (mxId == null) return;
     final service =
         Matrix.of(context).dataSharingServices[widget.client.clientName];
-    if (service == null) return;
+    if (service == null || _infoRequest.value.isWaiting) return;
+    Set<ShareableField>? fields;
     try {
-      await showModalBottomSheet<void>(
+      // The sheet only picks the fields; the waiting state, the shared
+      // details and errors show on the call screen.
+      fields = await showModalBottomSheet<Set<ShareableField>>(
         context: _sheetHostContext,
         isScrollControlled: true,
         useSafeArea: true,
         builder: (sheetCtx) {
           _calleeSheetContext = sheetCtx;
-          return DataSharingRequestSheet(
-            // Header name: requester-provided name or formatted ID.
-            callerDisplayName: displayName,
-            callerMatrixId: mxId,
-            service: service,
-            onDeclined: _onRequestDeclined,
-          );
+          return const DataSharingRequestSheet();
         },
       );
     } finally {
       _calleeSheetContext = null;
     }
+    if (fields == null || !mounted) return;
+    if (!CallConsentViewModel.inDataSharingWindow(_state)) return;
+    await _infoRequest.send(fields);
   }
 
   /// The other side declined our info request; they end the call next.
@@ -637,6 +652,7 @@ class MyCallingPage extends State<Calling> {
     _proactiveShareSub = null;
     _abortDataSharingPrompts();
     _consent.dispose();
+    _infoRequest.dispose();
     _dismissDeclineMsgSheet();
     super.dispose();
     // Only tear down the call's media/peer connection when the call is
@@ -909,7 +925,12 @@ class MyCallingPage extends State<Calling> {
     // requires identity.isContact (decision C2 (a)).
     final canDeclineWithMessage = callerMxId != null &&
         Matrix.of(context).contactsCache.isContact(callerMxId);
-    final shareData = _proactiveShareData;
+    // What the caller shared up front plus what they handed over on request:
+    // both show on the call screen, never in a sheet.
+    final shareData = ShareableField.merge(
+      _proactiveShareData,
+      _infoRequest.value.data,
+    );
     final peer = identity.peerMxid;
     final avatarUrl = peer == null || !identity.isContact
         ? null
@@ -942,6 +963,7 @@ class MyCallingPage extends State<Calling> {
         onAnswer: _answerPressed ? null : _answerCall,
         onRequestInfo:
             canRequestInfo ? () => unawaited(_showRequestInfoSheet()) : null,
+        infoRequestStatus: _infoRequest.value.status,
         onMessage: canDeclineWithMessage
             ? () => unawaited(_declineWithMessage())
             : null,
@@ -1153,7 +1175,11 @@ class MyCallingPage extends State<Calling> {
                     if (!isFloating)
                       Positioned.fill(
                         child: ListenableBuilder(
-                          listenable: Listenable.merge([_identity, _consent]),
+                          listenable: Listenable.merge([
+                            _identity,
+                            _consent,
+                            _infoRequest,
+                          ]),
                           builder: (context, _) => _buildCallLayout(
                             context,
                             _identity.value,
