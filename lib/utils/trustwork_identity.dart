@@ -66,12 +66,16 @@ class TrustworkDialTarget {
 
 /// `420 776 836 170` → `@u420776836170:<server>`; an Extra ID
 /// `420 776 836 170 01` → the same account with `extraId` 1 (suffix `00` is
-/// the number itself). Null unless it has 9 to 15 digits (E.164).
+/// the number itself). Null unless it has exactly 12 digits (a Trustwork
+/// number) or 14 (an Extra ID), so a mistyped one is refused on the spot.
 TrustworkDialTarget? trustworkDialTarget(String input, {String? serverName}) {
   final text = input.trim();
   if (!_typedNumber.hasMatch(text)) return null;
   var digits = text.replaceAll(RegExp(r'\D'), '');
-  if (digits.length < 9 || digits.length > 15) return null;
+  if (digits.length != trustworkNumberLength &&
+      digits.length != extraIdLength) {
+    return null;
+  }
   int? extraId;
   if (digits.length == extraIdLength) {
     extraId = int.parse(digits.substring(trustworkNumberLength));

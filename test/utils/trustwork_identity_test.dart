@@ -70,6 +70,11 @@ void main() {
       expect(trustworkMxidFromNumber(''), isNull);
       expect(trustworkMxidFromNumber('42077'), isNull);
       expect(trustworkMxidFromNumber('4207768361701234'), isNull);
+      // Trustwork numbers have 12 digits, Extra IDs 14: a digit too few or
+      // too many is refused instead of dialling a non-existent account.
+      expect(trustworkMxidFromNumber('420776836'), isNull);
+      expect(trustworkMxidFromNumber('420 776 836 170 1'), isNull);
+      expect(trustworkMxidFromNumber('420 776 836 170 011'), isNull);
       expect(trustworkMxidFromNumber('alice'), isNull);
       expect(trustworkMxidFromNumber('420 776 abc 170'), isNull);
     });

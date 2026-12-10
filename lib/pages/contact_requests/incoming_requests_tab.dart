@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/contact_requests/contact_request_data_sheet.dart';
+import 'package:fluffychat/utils/extra_id_stamps.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 
@@ -36,8 +37,10 @@ class _IncomingRequestsTabState extends State<IncomingRequestsTab> {
       _error = null;
     });
     try {
+      final ticket = ExtraIdStamps.instance.ticket();
       final requests =
           await TrustworkApiService.instance.getIncomingContactRequests();
+      ExtraIdStamps.instance.absorb(requests, ticket: ticket);
       if (!mounted) return;
       Matrix.of(context).incomingContactRequestCount.value =
           requests.where((r) => r.status == 'pending').length;

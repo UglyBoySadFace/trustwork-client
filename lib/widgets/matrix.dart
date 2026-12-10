@@ -392,6 +392,9 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
         // The next user must not see (or appear to act for) this one's
         // business accounts while their own list loads.
         BusinessAccountsService.instance.clear();
+        // Nor the previous user's Extra ID labels and pending-request count.
+        ExtraIdStamps.instance.clear();
+        incomingContactRequestCount.value = 0;
         // One device per user: if another phone signed in, the middleware
         // deleted this Matrix device and the SDK already wiped local data.
         // Find out whether that's why, and drop the Trustwork tokens too.
@@ -762,15 +765,12 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     }
   }
 
+  /// Refetches the incoming requests for the badge and the Extra ID stamps.
+  /// Calls that overlap share one fetch (see [ExtraIdStamps.refresh]).
   Future<void> refreshIncomingRequestCount() async {
-    try {
-      final requests =
-          await TrustworkApiService.instance.getIncomingContactRequests();
-      incomingContactRequestCount.value = requests.length;
-      ExtraIdStamps.instance.absorb(requests);
-    } catch (_) {
-      // Best-effort — badge stays stale on error.
-    }
+    final requests = await ExtraIdStamps.instance.refresh();
+    // Best-effort — badge stays stale on error.
+    if (requests != null) incomingContactRequestCount.value = requests.length;
   }
 
   @override

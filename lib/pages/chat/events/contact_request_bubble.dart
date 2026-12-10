@@ -11,6 +11,7 @@ import 'package:fluffychat/pages/business_accounts/business_widgets.dart';
 import 'package:fluffychat/pages/contact_requests/contact_request_data_sheet.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
+import 'package:fluffychat/utils/extra_id_stamps.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'bubble_meta.dart';
@@ -139,8 +140,10 @@ class ContactRequestActions extends ChangeNotifier {
     _loadingSheet = true;
     notifyListeners();
     try {
+      final ticket = ExtraIdStamps.instance.ticket();
       final requests = await TrustworkApiService.instance
           .getIncomingContactRequests();
+      ExtraIdStamps.instance.absorb(requests, ticket: ticket);
       final request = requests.where((r) => r.id == id).firstOrNull;
       if (!context.mounted) return;
       if (request == null) {
