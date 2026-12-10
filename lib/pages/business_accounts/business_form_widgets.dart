@@ -99,20 +99,22 @@ class BusinessInputField extends StatelessWidget {
   final String hintText;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
-  final int? maxLength;
   final int maxLines;
   final bool enabled;
   final ValueChanged<String>? onChanged;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
 
   const BusinessInputField({
     required this.controller,
     required this.hintText,
     this.keyboardType,
     this.inputFormatters,
-    this.maxLength,
     this.maxLines = 1,
     this.enabled = true,
     this.onChanged,
+    this.textInputAction,
+    this.onSubmitted,
     super.key,
   });
 
@@ -137,18 +139,17 @@ class BusinessInputField extends StatelessWidget {
       enabled: enabled,
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
-      maxLength: maxLength,
       minLines: 1,
       maxLines: maxLines,
       onChanged: onChanged,
+      textInputAction: textInputAction,
+      onSubmitted: onSubmitted,
       style: text,
       cursorColor: tokens.onSurfaceStrong,
       decoration: InputDecoration(
         isDense: true,
         hintText: hintText,
         hintStyle: text.copyWith(color: BusinessFormColors.input),
-        // The page draws its own `0/180` under the box.
-        counterText: '',
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 15,
           vertical: (height - 20.16 - 2) / 2,
@@ -164,7 +165,35 @@ class BusinessInputField extends StatelessWidget {
   }
 }
 
-/// The description box with its right-aligned `n/180` counter.
+/// Whether [text] is over the server's description limit. Only an older
+/// account's claim can be: new text is held to the limit as it is typed.
+bool businessDescriptionTooLong(String text) =>
+    text.characters.length > businessDescriptionMaxLength;
+
+/// Holds the description to [businessDescriptionMaxLength] without cutting
+/// text that is already longer (a claim saved under the old 255 limit): such
+/// text may be edited but not grown, so the user sees all of it and shortens
+/// it. `maxLength` on the field would instead truncate it at the first edit.
+class BusinessDescriptionLengthFormatter extends TextInputFormatter {
+  BusinessDescriptionLengthFormatter();
+
+  final _limit = LengthLimitingTextInputFormatter(businessDescriptionMaxLength);
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final oldLength = oldValue.text.characters.length;
+    if (oldLength <= businessDescriptionMaxLength) {
+      return _limit.formatEditUpdate(oldValue, newValue);
+    }
+    return newValue.text.characters.length <= oldLength ? newValue : oldValue;
+  }
+}
+
+/// The description box with its right-aligned `n/180` counter, red with a
+/// hint to shorten it while the text is over the limit.
 class BusinessDescriptionField extends StatelessWidget {
   final TextEditingController controller;
   final bool enabled;
@@ -187,25 +216,48 @@ class BusinessDescriptionField extends StatelessWidget {
           key: const Key('BusinessDescriptionField'),
           controller: controller,
           hintText: l10n.businessDescriptionHint,
-          maxLength: businessDescriptionMaxLength,
+          inputFormatters: [BusinessDescriptionLengthFormatter()],
           maxLines: 4,
           enabled: enabled,
         ),
         const SizedBox(height: 10),
         ValueListenableBuilder(
           valueListenable: controller,
-          builder: (context, value, _) => Text(
-            '${value.text.characters.length}/$businessDescriptionMaxLength',
-            key: const Key('BusinessDescriptionCounter'),
-            textAlign: TextAlign.right,
-            style: businessFormText(
+          builder: (context, value, _) {
+            final tooLong = businessDescriptionTooLong(value.text);
+            final style = businessFormText(
               context,
               size: 12,
               lineHeight: 15.12,
               weight: FontWeight.w300,
-              color: BusinessFormColors.input,
-            ),
-          ),
+              color: tooLong
+                  ? BusinessFormColors.codeError
+                  : BusinessFormColors.input,
+            );
+            final counter = Text(
+              '${value.text.characters.length}/$businessDescriptionMaxLength',
+              key: const Key('BusinessDescriptionCounter'),
+              textAlign: TextAlign.right,
+              style: style,
+            );
+            if (!tooLong) return counter;
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.businessDescriptionTooLong(
+                      businessDescriptionMaxLength,
+                    ),
+                    key: const Key('BusinessDescriptionTooLong'),
+                    style: style,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                counter,
+              ],
+            );
+          },
         ),
       ],
     );

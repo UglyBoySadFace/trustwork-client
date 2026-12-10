@@ -4661,6 +4661,12 @@
   "@businessDescriptionLabel": {},
   "businessDescriptionHint": "Tell people more about you",
   "@businessDescriptionHint": {},
+  "businessDescriptionTooLong": "Too long. Please shorten it to {max} characters.",
+  "@businessDescriptionTooLong": {
+    "placeholders": {
+      "max": {"type": "int"}
+    }
+  },
   "businessLogoOptional": "Company logo (optional)",
   "@businessLogoOptional": {},
   "businessAddLogo": "Add logo",

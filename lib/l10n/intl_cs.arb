@@ -3890,6 +3890,7 @@
     "businessCompanyIco": "IČO: {ico}",
     "businessDescriptionLabel": "Popis firmy (nepovinné)",
     "businessDescriptionHint": "Řekněte lidem víc o sobě",
+    "businessDescriptionTooLong": "Příliš dlouhé. Zkraťte prosím popis na {max} znaků.",
     "businessLogoOptional": "Logo firmy (nepovinné)",
     "businessAddLogo": "Přidat logo",
     "businessAuthorizedConfirm": "Potvrzuji, že jsem oprávněn(a) jednat za tuto firmu.",

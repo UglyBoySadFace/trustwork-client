@@ -44,6 +44,9 @@ void main() {
   late GoRouter router;
   late int resends;
 
+  /// Whether the registry answers [_registryDown] again.
+  late bool registryBack;
+
   setUpAll(() async => client = await prepareTestClient(loggedIn: true));
 
   setUp(() {
@@ -54,6 +57,7 @@ void main() {
     lookups = [];
     accounts = [];
     resends = 0;
+    registryBack = false;
     service = BusinessAccountsService.forTesting();
     TrustworkApiService.instance.dio.httpClientAdapter = MockAdapter((
       options,
@@ -70,13 +74,16 @@ void main() {
         final ico = options.queryParameters['ico'] as String;
         lookups.add(ico);
         return switch (ico) {
-          _found || _taken => jsonBody(200, {
+          _registryDown when !registryBack => jsonBody(
+            503,
+            detail('registry_unavailable'),
+          ),
+          _found || _taken || _registryDown => jsonBody(200, {
             'ico': ico,
             'name': 'Acme s.r.o.',
             'data_box_id': null,
           }),
           _badChecksum => jsonBody(422, detail('invalid_ico')),
-          _registryDown => jsonBody(503, detail('registry_unavailable')),
           _ => jsonBody(404, detail('company_not_found')),
         };
       }
@@ -278,9 +285,12 @@ void main() {
 
       await enterIco(tester, _notFound);
       expect(lookupText(tester), 'Company not found. Please check the ID.');
+      // Asking again would not find it either.
+      expect(find.byKey(const Key('BusinessLookupRetry')), findsNothing);
 
       await enterIco(tester, _badChecksum);
       expect(lookupText(tester), 'Company not found. Please check the ID.');
+      expect(find.byKey(const Key('BusinessLookupRetry')), findsNothing);
 
       await enterIco(tester, _registryDown);
       expect(
@@ -289,6 +299,66 @@ void main() {
         'later.',
       );
       expect(sendEnabled(tester), isFalse);
+    });
+
+    testWidgets('a failed lookup can be tried again', (tester) async {
+      await openCreate(tester);
+      await enterIco(tester, _registryDown);
+      expect(find.byKey(const Key('BusinessLookupRetry')), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+
+      registryBack = true;
+      await tester.tap(find.byKey(const Key('BusinessLookupRetry')));
+      await tester.pump();
+      expect(lookupText(tester), 'Looking up your company...');
+      await tester.pumpAndSettle();
+
+      expect(lookups, [_registryDown, _registryDown]);
+      expect(lookupText(tester), contains('Acme s.r.o.'));
+      expect(find.byKey(const Key('BusinessLookupRetry')), findsNothing);
+      await tester.tap(find.byKey(const Key('BusinessAuthorizedCheckbox')));
+      await tester.pump();
+      expect(sendEnabled(tester), isTrue);
+    });
+
+    testWidgets('submitting the field asks again after a failure', (
+      tester,
+    ) async {
+      await openCreate(tester);
+      await enterIco(tester, _registryDown);
+      expect(lookups, [_registryDown]);
+
+      registryBack = true;
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(lookups, [_registryDown, _registryDown]);
+      expect(lookupText(tester), contains('Acme s.r.o.'));
+
+      // Once found, submitting doesn't ask again.
+      await tester.showKeyboard(find.byKey(const Key('BusinessIcoField')));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(lookups, [_registryDown, _registryDown]);
+    });
+
+    testWidgets('the create call sends the checkbox value', (tester) async {
+      await openCreate(tester);
+      await enterIco(tester, _found);
+      await tester.tap(find.byKey(const Key('BusinessAuthorizedCheckbox')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('BusinessSendCodeButton')));
+      await tester.pumpAndSettle();
+      expect((bodies.single as Map)['authorized'], isTrue);
+
+      // The wrapper sends what it is given, not a fixed `true`.
+      final created = TrustworkApiService.instance.createBusinessAccount(
+        ico: _found,
+        authorized: false,
+      );
+      await tester.pumpAndSettle();
+      await created;
+      expect((bodies.last as Map)['authorized'], isFalse);
     });
 
     testWidgets('sending needs a found company and the confirmation', (
@@ -590,6 +660,78 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(bodies.single, {'description': null});
+    });
+
+    testWidgets('an older claim over the limit must be shortened to save', (
+      tester,
+    ) async {
+      accounts = [
+        {...admin(), 'description': 'x' * 220},
+      ];
+      await openEdit(tester);
+
+      Text counter() => tester.widget<Text>(
+        find.byKey(const Key('BusinessDescriptionCounter')),
+      );
+      bool saveEnabled() =>
+          tester
+              .widget<BusinessWideButton>(
+                find.byKey(const Key('BusinessSaveChanges')),
+              )
+              .onPressed !=
+          null;
+      String fieldText() => tester
+          .widget<TextField>(
+            find.descendant(
+              of: find.byKey(const Key('BusinessDescriptionField')),
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller!
+          .text;
+
+      // Loaded whole, counted red, with a hint; save is off.
+      expect(fieldText(), 'x' * 220);
+      expect(counter().data, '220/180');
+      expect(counter().style!.color, BusinessFormColors.codeError);
+      expect(
+        find.text('Too long. Please shorten it to 180 characters.'),
+        findsOneWidget,
+      );
+      expect(saveEnabled(), isFalse);
+
+      // Deleting one character keeps the rest (no cut to 180) ...
+      await tester.enterText(
+        find.byKey(const Key('BusinessDescriptionField')),
+        'x' * 219,
+      );
+      await tester.pump();
+      expect(fieldText(), 'x' * 219);
+      expect(counter().data, '219/180');
+      expect(saveEnabled(), isFalse);
+
+      // ... and it can't grow back.
+      await tester.enterText(
+        find.byKey(const Key('BusinessDescriptionField')),
+        'x' * 225,
+      );
+      await tester.pump();
+      expect(fieldText(), 'x' * 219);
+
+      // Shortened to the limit: plain counter, no hint, save is on.
+      await tester.enterText(
+        find.byKey(const Key('BusinessDescriptionField')),
+        'x' * 180,
+      );
+      await tester.pump();
+      expect(counter().data, '180/180');
+      expect(counter().style!.color, BusinessFormColors.input);
+      expect(find.byKey(const Key('BusinessDescriptionTooLong')), findsNothing);
+      expect(saveEnabled(), isTrue);
+
+      await tester.tap(find.byKey(const Key('BusinessSaveChanges')));
+      await tester.pumpAndSettle();
+      expect(bodies.single, {'description': 'x' * 180});
     });
 
     testWidgets('nothing changed: save sends nothing, discard leaves', (
