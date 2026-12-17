@@ -174,6 +174,15 @@ class BackgroundPush {
     return instance;
   }
 
+  /// Handles pushes for [client] from now on, after a login. The chat list
+  /// calls [setupPush] when it opens, which registers the pusher.
+  void switchClient(Client client) {
+    if (identical(client, this.client)) return;
+    this.client = client;
+    // It was true for the pusher of the previous client.
+    upAction = false;
+  }
+
   Future<void> cancelNotification(String roomId) async {
     Logs().v('Cancel notification for room', roomId);
     await _flutterLocalNotificationsPlugin.cancel(id: roomId.hashCode);

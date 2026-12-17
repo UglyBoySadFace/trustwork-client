@@ -178,6 +178,8 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
                   store,
                 );
                 _registerSubs(_loginClientCandidate!.clientName);
+                // _registerSubs listens too late for this very login.
+                _onLoggedIn(_loginClientCandidate!);
                 _loginClientCandidate = null;
                 FluffyChatApp.router.go('/backup');
               });
@@ -336,6 +338,15 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     _sessionReplacedDialogShown = false;
   }
 
+  /// A login always comes with a new [Client], while calls and pushes are
+  /// still bound to the one from the app start or the previous login.
+  void _onLoggedIn(Client c) {
+    unawaited(_refreshContactsAndMarkDms(c));
+    unawaited(ensureTrustworkPushRules(c));
+    createVoipPlugin();
+    backgroundPush?.switchClient(client);
+  }
+
   void _registerSubs(String name) {
     final c = getClientByName(name);
     if (c == null) {
@@ -379,10 +390,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
           );
         });
     onLoginStateChanged[name] ??= c.onLoginStateChanged.stream.listen((state) {
-      if (state == LoginState.loggedIn) {
-        unawaited(_refreshContactsAndMarkDms(c));
-        unawaited(ensureTrustworkPushRules(c));
-      }
+      if (state == LoginState.loggedIn) _onLoggedIn(c);
       final loggedInWithMultipleClients = widget.clients.length > 1;
       if (state == LoginState.loggedOut) {
         _cancelSubs(c.clientName);
@@ -395,6 +403,11 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
         // Nor the previous user's Extra ID labels and pending-request count.
         ExtraIdStamps.instance.clear();
         incomingContactRequestCount.value = 0;
+        if (voipPlugin?.voip.client == c) {
+          voipPlugin?.dispose();
+          voipPlugin = null;
+          if (widget.clients.isNotEmpty) createVoipPlugin();
+        }
         // One device per user: if another phone signed in, the middleware
         // deleted this Matrix device and the SDK already wiped local data.
         // Find out whether that's why, and drop the Trustwork tokens too.
@@ -642,6 +655,9 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
   }
 
   void createVoipPlugin() {
+    // The SDK's VoIP cannot be stopped: a second one for the same client would
+    // handle every call twice.
+    if (voipPlugin?.voip.client == client) return;
     voipPlugin?.dispose();
     voipPlugin = VoipPlugin(this);
   }
