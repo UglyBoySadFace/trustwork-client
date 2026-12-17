@@ -3722,6 +3722,7 @@
     "contactSharesWithYou": "KONTAKT S VÁMI SDÍLÍ",
     "ringing": "Vyzvání",
     "callConnecting": "Připojování…",
+    "callNeedsMicrophone": "Hovory nejde přijímat, protože Trustwork nemá povolený přístup k mikrofonu. Povolte ho v nastavení telefonu.",
     "incomingCallIndicator": "PŘÍCHOZÍ HOVOR",
     "outgoingCallIndicator": "ODCHOZÍ HOVOR",
     "minimizeCall": "Minimalizovat hovor",

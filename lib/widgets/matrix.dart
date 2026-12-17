@@ -13,6 +13,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:matrix/encryption.dart';
 import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
+import 'package:record/record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_html/html.dart' as html;
 import 'package:url_launcher/url_launcher_string.dart';
@@ -623,7 +624,27 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
                 .currentContext ??
             context;
         await checkAndPromptFullScreenIntent(ctx);
+        await _requestMicrophone();
       });
+    }
+  }
+
+  /// Asks for the microphone once the user is logged in. The SDK needs it
+  /// while a call is still ringing, so the first call would otherwise ring
+  /// behind the permission dialog, and can't be answered without it.
+  Future<void> _requestMicrophone() async {
+    if (!client.isLogged()) {
+      await client.onLoginStateChanged.stream.firstWhere(
+        (state) => state == LoginState.loggedIn,
+      );
+    }
+    final recorder = AudioRecorder();
+    try {
+      await recorder.hasPermission();
+    } catch (e, s) {
+      Logs().w('Asking for the microphone failed', e, s);
+    } finally {
+      unawaited(recorder.dispose());
     }
   }
 

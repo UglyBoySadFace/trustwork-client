@@ -4116,6 +4116,10 @@
   "@callConnecting": {
     "description": "Status line on the call screen after answering, before the call connects"
   },
+  "callNeedsMicrophone": "You can't answer calls because Trustwork isn't allowed to use the microphone. Allow it in your phone's settings.",
+  "@callNeedsMicrophone": {
+    "description": "Shown after an incoming call was lost because the microphone permission is missing"
+  },
   "incomingCallIndicator": "INCOMING CALL",
   "@incomingCallIndicator": {
     "description": "Pill at the top of the call screen for an incoming call"

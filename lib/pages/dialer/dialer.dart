@@ -560,7 +560,8 @@ class MyCallingPage extends State<Calling> {
     _callStateSub = call.onCallStateChanged.stream.listen(_handleCallState);
     _callEventSub = call.onCallEventChanged.stream.listen((event) {
       if (event == CallStateChange.kFeedsChanged) {
-        setState(call.tryRemoveStopedStreams);
+        unawaited(call.tryRemoveStopedStreams());
+        setState(() {});
       } else if (event == CallStateChange.kLocalHoldUnhold ||
           event == CallStateChange.kRemoteHoldUnhold) {
         setState(() {});
@@ -683,6 +684,9 @@ class MyCallingPage extends State<Calling> {
 
   void _handleCallState(CallState state) {
     Logs().v('CallingPage::handleCallState: ${state.toString()}');
+    // The SDK may go on setting up a call that ended meanwhile (see
+    // VoipPlugin.handleNewCall) and then report it as ringing again.
+    if (_state == CallState.kEnded) return;
     if ({CallState.kConnected, CallState.kEnded}.contains(state)) {
       HapticFeedback.heavyImpact();
     }
@@ -724,6 +728,18 @@ class MyCallingPage extends State<Calling> {
     }
   }
 
+  /// An incoming call that already rings while the SDK still opens the
+  /// microphone (possibly with a permission dialog). It can be declined, but
+  /// not answered yet.
+  bool get _isIncomingSetup =>
+      !_isOutgoing && call.state == CallState.kFledgling;
+
+  /// Accepted here or in callkit, before the call has left the ringing state.
+  bool get _isAnswering =>
+      !_isOutgoing &&
+      (_state == CallState.kRinging || _state == CallState.kFledgling) &&
+      (_answerPressed || (_voipPlugin?.isAnswering(callId) ?? false));
+
   void _answerCall() {
     if (_answerPressed) return;
     setState(() => _answerPressed = true);
@@ -760,7 +776,7 @@ class MyCallingPage extends State<Calling> {
     _stopCallSound();
     UserMediaManager().stopRingingTone();
     unawaited(RingerVibration.stop());
-    final future = call.isRinging
+    final future = call.isRinging || _isIncomingSetup
         ? call.reject()
         : call.hangup(reason: CallErrorCode.userHangup);
     unawaited(
@@ -844,6 +860,7 @@ class MyCallingPage extends State<Calling> {
       children: children,
     );
 
+    if (_isAnswering) return hangupButton(l10n.decline);
     switch (_state) {
       case CallState.kRinging:
         // Incoming ringing is IncomingCallView (Decline / Accept).
@@ -875,6 +892,7 @@ class MyCallingPage extends State<Calling> {
   }
 
   CallerHeaderStatus _headerStatus() => switch (_state) {
+    _ when _isAnswering => CallerHeaderStatus.connecting,
     CallState.kRinging || CallState.kInviteSent =>
       _isOutgoing ? CallerHeaderStatus.ringing : CallerHeaderStatus.incoming,
     CallState.kConnected => CallerHeaderStatus.connected,
@@ -954,13 +972,16 @@ class MyCallingPage extends State<Calling> {
       );
     }
 
-    if (_state == CallState.kRinging && !_isOutgoing) {
+    if (!_isOutgoing &&
+        !_isAnswering &&
+        (_state == CallState.kRinging || _state == CallState.kFledgling)) {
       return IncomingCallView(
         identity: identity,
         sharedData: shareData,
         onMinimize: onMinimize,
         onDecline: _hangUp,
-        onAnswer: _answerPressed ? null : _answerCall,
+        // answer() needs the microphone, which is open from kRinging on.
+        onAnswer: _state == CallState.kRinging ? _answerCall : null,
         onRequestInfo:
             canRequestInfo ? () => unawaited(_showRequestInfoSheet()) : null,
         infoRequestStatus: _infoRequest.value.status,

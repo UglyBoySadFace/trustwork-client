@@ -12,6 +12,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart' as webrtc_impl;
 import 'package:matrix/matrix.dart';
 import 'package:webrtc_interface/webrtc_interface.dart' hide Navigator;
 
+import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/dialer/dialer.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/ringer_vibration.dart';
@@ -584,13 +585,30 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
     }
   }
 
+  /// Whether an incoming call is waiting to be answered.
+  bool get _incomingCallRings {
+    final call = voip.currentCID == null ? null : voip.calls[voip.currentCID];
+    return call != null &&
+        !call.isOutgoing &&
+        _isWaiting(call) &&
+        !isAnswering(call.callId);
+  }
+
+  static bool _isWaiting(CallSession call) =>
+      call.state == CallState.kFledgling || call.isRinging;
+
+  // Also in background: the tone started while the app was open and loops
+  // until it is stopped.
+  //
+  // The SDK doesn't say which call this is for. Turning a second caller away
+  // as busy ends up here too, and must not silence the call that still rings;
+  // that one stops its tone itself, see [registerListeners].
   @override
   Future<void> stopRingtone() async {
-    if (!background) {
-      try {
-        await UserMediaManager().stopRingingTone();
-      } catch (_) {}
-    }
+    if (_incomingCallRings) return;
+    try {
+      await UserMediaManager().stopRingingTone();
+    } catch (_) {}
   }
 
   @override
@@ -606,6 +624,18 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       } catch (_) {}
     }
     Logs().i('[VOIP] handleNewCall after-restore id=${call.callId} acceptedId=$_callkitAcceptedId coldStartAccepted=$_callkitAcceptedOnColdStart');
+
+    // The SDK finishes setting a call up (microphone, kRinging) even when it
+    // ended in the meantime, e.g. the caller gave up while the microphone
+    // dialog was open. Nothing would ever end such a call again.
+    if (!voip.calls.containsValue(call)) {
+      Logs().i('[VOIP] handleNewCall: ${call.callId} is already over');
+      _answeredCallIds.remove(call.callId);
+      await call.terminate(CallParty.kLocal, CallErrorCode.userHangup, false);
+      // terminate() leaves the microphone open while another call is current.
+      await call.cleanUp();
+      return;
+    }
 
     // The user already declined this call from the lock screen before the
     // invite was synced — reject it instead of ringing in-app. (Cold-start
@@ -708,6 +738,16 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       );
       return;
     }
+    unawaited(stopRingtone());
+    // Accepted through callkit: the call screen may already be up and ringing.
+    if (_overlayCallId == call.callId) overlayEntry?.markNeedsBuild();
+    // answer() needs the microphone, which the SDK opens before kRinging.
+    if (call.state == CallState.kFledgling) {
+      await call.onCallStateChanged.stream.firstWhere(
+        (state) => state != CallState.kFledgling,
+      );
+      if (!call.isRinging) return;
+    }
     await call.answer();
   }
 
@@ -802,7 +842,31 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       unawaited(RingerVibration.stop());
       await callkit.FlutterCallkitIncoming.endCall(session.callId);
     }
+    if (!session.isOutgoing &&
+        session.hangupReason == CallErrorCode.userMediaFailed) {
+      // The SDK gives up silently and the caller would go on ringing.
+      _sendReject(session, CallErrorCode.userMediaFailed);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.of(context).callNeedsMicrophone)),
+      );
+    }
   }
+
+  /// `m.call.reject` with a [reason], which the SDK can read but not send.
+  void _sendReject(CallSession call, CallErrorCode reason) => unawaited(
+    call.room
+        .sendEvent({
+          'call_id': call.callId,
+          'party_id': call.localPartyId,
+          'version': voipProtoVersion,
+          'reason': reason.reason,
+        }, type: EventTypes.CallReject)
+        .then(
+          (_) {},
+          onError: (Object e, StackTrace s) =>
+              Logs().w('[VOIP] sending reject failed', e, s),
+        ),
+  );
 
   @override
   Future<void> handleGroupCallEnded(GroupCallSession groupCall) async {
@@ -821,6 +885,18 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
 
   @override
   Future<void> handleMissedCall(CallSession session) async {
+    // Turned away because we are in another call: the SDK never removes such
+    // a call, nor does it tell the caller. Nothing here may touch the other
+    // call, which may itself still be ringing.
+    if (voip.currentCID != null && voip.calls.containsValue(session)) {
+      voip.calls.removeWhere((_, call) => identical(call, session));
+      _sendReject(session, CallErrorCode.userBusy);
+      if (PlatformInfos.isMobile) {
+        // Does nothing unless a push made callkit ring for this call as well.
+        await callkit.FlutterCallkitIncoming.endCall(session.callId);
+      }
+      return;
+    }
     _answeredCallIds.remove(session.callId);
     _contactAcceptedCallIds.remove(session.callId);
     if (PlatformInfos.isMobile) {
@@ -833,7 +909,41 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   EncryptionKeyProvider? get keyProvider => null;
 
   @override
-  Future<void> registerListeners(CallSession session) async {}
+  Future<void> registerListeners(CallSession session) async {
+    // The microphone was granted after the call had ended.
+    session.onStreamAdd.stream.listen((_) {
+      if (session.callHasEnded) unawaited(session.cleanUp());
+    });
+    if (session.isOutgoing) return;
+    session.onCallStateChanged.stream.listen((_) {
+      if (!_isWaiting(session)) unawaited(stopRingtone());
+    });
+    unawaited(_showIncomingCall(session));
+  }
+
+  /// Shows an incoming call before the SDK opens the microphone for it: the
+  /// user may first have to answer the permission dialog, and has to see what
+  /// rings. [handleNewCall] only comes after that.
+  Future<void> _showIncomingCall(CallSession call) async {
+    // The dialog used on web can't be added twice; handleNewCall opens it.
+    if (kIsWeb) return;
+    try {
+      await _callkitRestoreFuture;
+    } catch (_) {}
+    if (!_isWaiting(call) ||
+        isAnswering(call.callId) ||
+        _settledInCallkit(call.callId)) {
+      return;
+    }
+    addCallingOverlay(call.callId, call);
+  }
+
+  /// Whether the user already accepted or declined this call in callkit, so
+  /// [handleNewCall] answers or rejects it and the call must not ring in-app.
+  bool _settledInCallkit(String callId) =>
+      _callkitAcceptedId == callId ||
+      _callkitDeclinedId == callId ||
+      _callkitAcceptedOnColdStart;
 
   void dispose() {
     _callkitSubscription?.cancel();
