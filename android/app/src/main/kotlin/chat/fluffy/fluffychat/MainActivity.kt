@@ -6,6 +6,8 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -111,6 +113,7 @@ class MainActivity : FlutterActivity() {
                     "show" -> {
                         val data = Data(call.arguments() ?: emptyMap())
                         data.from = "notification"
+                        shownCalls.add(data.id)
                         appContext.sendBroadcast(
                             CallkitIncomingBroadcastReceiver.getIntentIncoming(
                                 appContext,
@@ -120,23 +123,7 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "end" -> {
-                        val id = call.arguments<String>()
-                        val data = getDataActiveCalls(appContext).firstOrNull { it.id == id }
-                        if (data != null) {
-                            appContext.sendBroadcast(
-                                if (data.isAccepted) {
-                                    CallkitIncomingBroadcastReceiver.getIntentEnded(
-                                        appContext,
-                                        data.toBundle(),
-                                    )
-                                } else {
-                                    CallkitIncomingBroadcastReceiver.getIntentDecline(
-                                        appContext,
-                                        data.toBundle(),
-                                    )
-                                },
-                            )
-                        }
+                        call.arguments<String>()?.let { endCall(appContext, it) }
                         result.success(null)
                     }
                     "activeCalls" ->
@@ -144,6 +131,41 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        }
+
+        private val shownCalls = mutableSetOf<String>()
+
+        private fun endCall(
+            appContext: Context,
+            id: String,
+            attempts: Int = 10,
+        ) {
+            val data = getDataActiveCalls(appContext).firstOrNull { it.id == id }
+            if (data == null) {
+                // "show" is a broadcast as well. If the plugin hasn't received
+                // it yet, the call would start to ring after its end.
+                if (id in shownCalls && attempts > 0) {
+                    Handler(Looper.getMainLooper()).postDelayed(
+                        { endCall(appContext, id, attempts - 1) },
+                        200,
+                    )
+                }
+                return
+            }
+            shownCalls.remove(id)
+            appContext.sendBroadcast(
+                if (data.isAccepted) {
+                    CallkitIncomingBroadcastReceiver.getIntentEnded(
+                        appContext,
+                        data.toBundle(),
+                    )
+                } else {
+                    CallkitIncomingBroadcastReceiver.getIntentDecline(
+                        appContext,
+                        data.toBundle(),
+                    )
+                },
+            )
         }
 
         // Repeating ringtone-class vibration. Owned by the engine so it works in

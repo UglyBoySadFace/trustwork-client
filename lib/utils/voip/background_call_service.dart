@@ -164,6 +164,9 @@ class BackgroundCallService {
     return CallkitDecision.none;
   }
 
+  /// The call the user accepted last on the system UI, until it is over.
+  String? get acceptedCallId => _accepted.keys.lastOrNull;
+
   bool get hasActiveCall =>
       _ringing.isNotEmpty ||
       _accepted.isNotEmpty ||
@@ -404,19 +407,7 @@ class BackgroundCallService {
       case fci.Event.actionCallDecline:
         if (_buffer?.isOver(callId) ?? false) break;
         Logs().i('[VOIP] callkit decline $callId');
-        final roomId =
-            _stopRinging(callId)?.roomId ??
-            extra.roomId ??
-            _buffer?.roomIdOf(callId);
-        _accepted.remove(callId)?.cancel();
-        unawaited(RingerVibration.stop());
-        _declined.add(callId);
-        _buffer?.markOver(callId);
-        if (_hasSession(callId)) {
-          _inApp?.onCallkitDecline(callId);
-        } else {
-          unawaited(_sendReject(callId, roomId));
-        }
+        _decline(callId, extra);
       case fci.Event.actionCallTimeout:
         // Not if the app has taken over, or the user answered there.
         if (_stopRinging(callId) == null) break;
@@ -426,12 +417,34 @@ class BackgroundCallService {
         _buffer?.markOver(callId, missed: true);
       case fci.Event.actionCallEnded:
         // "Hang up" on callkit's ongoing-call notification. When we end a call
-        // there, its session is already gone.
-        if (_hasSession(callId)) _inApp?.onCallkitHangup(callId);
+        // there, its session is already gone and it is marked as over.
+        if (_hasSession(callId)) {
+          _inApp?.onCallkitHangup(callId);
+        } else if (!(_buffer?.isOver(callId) ?? false)) {
+          // Accepted, but the app was still starting. It must not answer now.
+          Logs().i('[VOIP] callkit hangup of $callId before it was answered');
+          _decline(callId, extra);
+        }
       default:
         return;
     }
     refreshSync();
+  }
+
+  void _decline(String callId, _CallExtra extra) {
+    final roomId =
+        _stopRinging(callId)?.roomId ??
+        extra.roomId ??
+        _buffer?.roomIdOf(callId);
+    _accepted.remove(callId)?.cancel();
+    unawaited(RingerVibration.stop());
+    _declined.add(callId);
+    _buffer?.markOver(callId);
+    if (_hasSession(callId)) {
+      _inApp?.onCallkitDecline(callId);
+    } else {
+      unawaited(_sendReject(callId, roomId));
+    }
   }
 
   /// Declines a call the SDK does not know (yet), so the caller's phone stops.

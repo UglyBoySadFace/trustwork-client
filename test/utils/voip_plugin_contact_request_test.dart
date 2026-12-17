@@ -30,8 +30,10 @@ void main() {
     client.backgroundSync = false;
     await client.abortSync();
     final me = Uri.encodeComponent(client.userID!);
-    FakeMatrixApi.currentApi!.api['PUT']!['/client/v3/user/$me/account_data/m.direct'] =
-        (_) => <String, Object?>{};
+    FakeMatrixApi
+        .currentApi!
+        .api['PUT']!['/client/v3/user/$me/account_data/m.direct'] = (_) =>
+        <String, Object?>{};
   });
 
   setUp(() async {
@@ -61,6 +63,7 @@ void main() {
   Future<CallSession> callIn({
     required String requester,
     int earlierCallEvents = 0,
+    bool accepted = false,
   }) async {
     final roomId = '!delivery${n++}:server';
     await client.handleSync(
@@ -73,11 +76,22 @@ void main() {
                 events: [
                   MatrixEvent(
                     type: 'com.trustwork.contact_request',
-                    content: {'request_id': 7, 'requester_matrix_id': requester},
+                    content: {
+                      'request_id': 7,
+                      'requester_matrix_id': requester,
+                    },
                     senderId: requester,
                     eventId: '\$card$n',
                     originServerTs: DateTime(2026, 12, 17),
                   ),
+                  if (accepted)
+                    MatrixEvent(
+                      type: 'com.trustwork.contact_accepted',
+                      content: const {},
+                      senderId: client.userID!,
+                      eventId: '\$accepted$n',
+                      originServerTs: DateTime(2026, 12, 17),
+                    ),
                   for (var i = 0; i < earlierCallEvents; i++)
                     MatrixEvent(
                       type: EventTypes.CallCandidates,
@@ -127,6 +141,17 @@ void main() {
   test('finds the request behind several unanswered calls', () async {
     final call = await callIn(requester: peer, earlierCallEvents: 60);
     expect(await plugin.contactRequestIdForCall(call), 7);
+  });
+
+  test('does not accept a request again at the next call', () async {
+    final call = await callIn(requester: peer, accepted: true);
+    // The call screen still finds it.
+    expect(await plugin.contactRequestIdForCall(call), 7);
+
+    await plugin.acceptContactRequestForCall(call);
+    await pumpEventQueue();
+
+    expect(requests, isEmpty);
   });
 
   test('being called back does not accept my own request', () async {

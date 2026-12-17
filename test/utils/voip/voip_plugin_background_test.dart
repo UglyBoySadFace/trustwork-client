@@ -13,6 +13,7 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/utils/call_history/call_history_service.dart';
 import 'package:fluffychat/utils/voip/background_call_service.dart';
 import 'package:fluffychat/utils/voip/call_event_buffer.dart';
+import 'package:fluffychat/utils/voip/start_voip_call.dart';
 import 'package:fluffychat/utils/voip_plugin.dart';
 import '../trustwork_test_helpers.dart';
 import 'call_test_helpers.dart';
@@ -22,8 +23,12 @@ import 'fake_webrtc.dart';
 class TestVoipPlugin extends VoipPlugin {
   TestVoipPlugin(super.matrix);
 
-  final connection = FakePeerConnection();
+  final connections = <FakePeerConnection>[];
+  FakePeerConnection get connection => connections.last;
   final media = FakeMediaDevices();
+
+  /// Set to keep the TURN servers from answering.
+  Completer<void>? turn;
 
   /// The calls whose screen was opened, and whether it opened `ringing` (the
   /// SDK may still be opening the microphone) or in which other state.
@@ -40,11 +45,19 @@ class TestVoipPlugin extends VoipPlugin {
   Future<RTCPeerConnection> createPeerConnection(
     Map<String, dynamic> configuration, [
     Map<String, dynamic> constraints = const {},
-  ]) async => connection;
+  ]) async {
+    await turn?.future;
+    connections.add(FakePeerConnection());
+    return connection;
+  }
+
+  /// How long it takes to load the ringtone.
+  Duration toneDelay = Duration.zero;
 
   @override
-  Future<void> playRingtone() async {
-    if (!background) tones++;
+  Future<void> startTone() async {
+    tones++;
+    if (toneDelay > Duration.zero) await Future<void>.delayed(toneDelay);
   }
 
   @override
@@ -76,9 +89,10 @@ void main() {
 
   Future<void> settle() => Future<void>.delayed(const Duration(seconds: 1));
 
-  TestVoipPlugin openApp() {
+  TestVoipPlugin openApp({Duration toneDelay = Duration.zero}) {
     setLifecycle(AppLifecycleState.resumed);
-    final plugin = TestVoipPlugin(TestMatrixState(client: client));
+    final plugin = TestVoipPlugin(TestMatrixState(client: client))
+      ..toneDelay = toneDelay;
     addTearDown(plugin.dispose);
     return plugin;
   }
@@ -109,10 +123,10 @@ void main() {
   });
 
   /// A push has started the killed app, without a GUI, and callkit rings.
-  Future<void> ringWithoutGui(String callId) async {
+  Future<void> ringWithoutGui(String callId, {String sender = callPeer}) async {
     setLifecycle(AppLifecycleState.detached);
     BackgroundCallService.instance.start(client);
-    final invite = callEvent(EventTypes.CallInvite, callId);
+    final invite = callEvent(EventTypes.CallInvite, callId, sender: sender);
     await BackgroundCallService.instance.onInvitePush(
       Event.fromMatrixEvent(invite, room),
       callerName: 'Bob',
@@ -199,6 +213,80 @@ void main() {
     expect(plugin.screens, isEmpty);
     expect(sentCallEvents(), ['m.call.reject call']);
   });
+
+  test('hanging up before the app could answer declines the call', () async {
+    await ringWithoutGui('call');
+    await callkit.accept('call');
+    await callkit.hangUp('call');
+
+    final plugin = openApp();
+    await settle();
+
+    expect(sentCallEvents(), ['m.call.reject call']);
+    expect(plugin.screens, isEmpty);
+    expect(plugin.voip.calls, isEmpty);
+  });
+
+  // How long the ringtone takes decides when the SDK sees the second call.
+  for (final toneDelay in const [Duration.zero, Duration(milliseconds: 30)]) {
+    group('two callers rang before the GUI (tone: $toneDelay)', () {
+      const carol = '@carol:example.invalid';
+
+      for (final (accepted, other) in [('bob', 'carol'), ('carol', 'bob')]) {
+        test('$accepted is answered, $other hears busy', () async {
+          await ringWithoutGui('bob');
+          await ringWithoutGui('carol', sender: carol);
+          await callkit.accept(accepted);
+
+          final plugin = openApp(toneDelay: toneDelay);
+          await settle();
+
+          expect(
+            sentCallEvents(),
+            unorderedEquals([
+              'm.call.answer $accepted',
+              'm.call.reject $other',
+            ]),
+          );
+          expect(plugin.voip.calls.values.single.callId, accepted);
+          expect(plugin.currentCallId, accepted);
+          expect(plugin.screens, ['$accepted kConnecting']);
+          expect(callkit.active.keys, [accepted]);
+
+          await receive(room, [
+            callEvent(
+              EventTypes.CallHangup,
+              accepted,
+              sender: accepted == 'carol' ? carol : callPeer,
+            ),
+          ]);
+          await settle();
+          expect(plugin.voip.calls, isEmpty);
+          expect(plugin.currentCallId, isNull);
+
+          // Nothing is stuck: the next call rings.
+          await receive(room, [callEvent(EventTypes.CallInvite, 'next')]);
+          await settle();
+          expect(plugin.screens, ['$accepted kConnecting', 'next ringing']);
+        });
+      }
+
+      test('only one of them rings in the app', () async {
+        await ringWithoutGui('bob');
+        await ringWithoutGui('carol', sender: carol);
+
+        final plugin = openApp(toneDelay: toneDelay);
+        await settle();
+
+        expect(plugin.screens, ['bob ringing']);
+        expect(sentCallEvents(), ['m.call.reject carol']);
+        expect(plugin.voip.calls.values.single.callId, 'bob');
+        expect(callkit.count('hideCallkitIncoming', 'bob'), 1);
+        expect(callkit.ringing, isNot(contains('carol')));
+        expect(callkit.count('showMissCallNotification', 'carol'), 0);
+      });
+    });
+  }
 
   group('in the background', () {
     /// The process is alive, and both the SDK and callkit ring.
@@ -304,7 +392,8 @@ void main() {
   });
 
   test('a hangup during the microphone prompt does not ring later', () async {
-    final plugin = openApp();
+    // The SDK doesn't catch that the connection is closed by then.
+    final plugin = runZonedGuarded(openApp, (_, _) {})!;
     plugin.media.prompt = Completer();
     await receive(room, [callEvent(EventTypes.CallInvite, 'call')]);
     await settle();
@@ -448,6 +537,99 @@ void main() {
       ]);
       expect(plugin.voip.calls.values.single.state, CallState.kRinging);
       expect(plugin.tones, 1);
+    });
+
+    group('while ours is still being set up', () {
+      for (final step in ['TURN servers', 'the microphone']) {
+        /// Both calls cross while ours waits for [step].
+        Future<(TestVoipPlugin, CallSession, Completer<void>)> cross(
+          String theirs,
+        ) async {
+          final plugin = openApp();
+          final gate = Completer<void>();
+          step == 'the microphone'
+              ? plugin.media.prompt = gate
+              : plugin.turn = gate;
+          unawaited(
+            plugin.voip
+                .inviteToCall(room, CallType.kVoice, userId: callPeer)
+                .then<void>(
+                  (_) {},
+                  onError: (_) => clearStuckCalls(plugin.voip, room.id),
+                ),
+          );
+          await settle();
+          final ours = plugin.voip.calls.values.single;
+          await receive(room, [
+            callEvent(EventTypes.CallInvite, theirs),
+            candidates(theirs),
+          ]);
+          await settle();
+          expect(sentCallEvents(), isEmpty);
+          expect(plugin.currentCallId, ours.callId);
+          return (plugin, ours, gate);
+        }
+
+        test('theirs is answered once ours is gone ($step)', () async {
+          final (plugin, ours, gate) = await cross(smaller);
+          gate.complete();
+          await settle();
+          await settle();
+
+          expect(sentCallEvents(), [
+            'm.call.invite ${ours.callId}',
+            'm.call.hangup ${ours.callId}',
+            'm.call.answer $smaller',
+          ]);
+          expect(plugin.voip.calls.values.single.callId, smaller);
+          expect(plugin.currentCallId, smaller);
+          expect(plugin.screens.last, '$smaller ringing');
+          expect(ours.getLocalStreams, isEmpty, reason: 'microphone closed');
+        });
+
+        test('ours stays if its id is smaller ($step)', () async {
+          final (plugin, ours, gate) = await cross(larger);
+          gate.complete();
+          await settle();
+
+          expect(sentCallEvents(), ['m.call.invite ${ours.callId}']);
+          expect(plugin.voip.calls.values.single, ours);
+          expect(ours.state, CallState.kInviteSent);
+        });
+
+        test('ours goes on if they give up meanwhile ($step)', () async {
+          final (plugin, ours, gate) = await cross(smaller);
+          await receive(room, [callEvent(EventTypes.CallHangup, smaller)]);
+          gate.complete();
+          await settle();
+
+          expect(sentCallEvents(), ['m.call.invite ${ours.callId}']);
+          expect(plugin.voip.calls.values.single, ours);
+        });
+
+        test('theirs rings if ours fails ($step)', () async {
+          final (plugin, ours, gate) = await cross(larger);
+          // Only once.
+          plugin.media.prompt = plugin.turn = null;
+          gate.completeError('failed');
+          await settle();
+
+          expect(sentCallEvents(), isNot(contains('m.call.answer $larger')));
+          expect(plugin.voip.calls.values.single.callId, larger);
+          expect(plugin.voip.calls.values.single.state, CallState.kRinging);
+          expect(plugin.screens, ['$larger ringing']);
+          expect(ours.callHasEnded, step == 'the microphone');
+        });
+      }
+    });
+
+    test('a failed call of ours does not end theirs', () async {
+      final plugin = openApp();
+      await receive(room, [callEvent(EventTypes.CallInvite, 'theirs')]);
+      await settle();
+      clearStuckCalls(plugin.voip, room.id);
+      expect(plugin.currentCallId, 'theirs');
+      expect(plugin.hasCall('theirs'), isTrue);
     });
 
     test('a call from somebody else is still turned away', () async {

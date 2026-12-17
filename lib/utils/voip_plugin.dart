@@ -196,8 +196,10 @@ class VoipPlugin
   /// Hands the calls to VoIP that arrived before it existed: the app was
   /// started by a push, or the first sync was faster than the GUI.
   Future<void> _replayMissedEvents() async {
-    await BackgroundCallService.instance.ready;
-    if (!_disposed) _callEvents.replay();
+    final calls = BackgroundCallService.instance;
+    await calls.ready;
+    // Only the first call gets through, the others are turned away as busy.
+    if (!_disposed) _callEvents.replay(first: calls.acceptedCallId);
   }
 
   bool background = false;
@@ -311,7 +313,12 @@ class VoipPlugin
   // m.room.encrypted if the key arrived after the sync that delivered them —
   // retry decryption before matching. Calling again from the Calls tab doesn't
   // post a new card, so look past the events of several unanswered calls.
-  Future<int?> _findContactRequestId(Room room) async {
+  //
+  // With [onlyPending], null as well if the request was accepted since.
+  Future<int?> _findContactRequestId(
+    Room room, {
+    bool onlyPending = false,
+  }) async {
     final events = await client.database.getEventList(room, limit: 100);
     for (var event in events) {
       if (event.type == EventTypes.Encrypted) {
@@ -328,6 +335,9 @@ class VoipPlugin
           );
           continue;
         }
+      }
+      if (onlyPending && event.type == 'com.trustwork.contact_accepted') {
+        return null;
       }
       if (event.type == 'com.trustwork.contact_request') {
         // My own request: they are calling me back, and only they can accept
@@ -359,7 +369,10 @@ class VoipPlugin
   /// deduped per callId.
   Future<void> acceptContactRequestForCall(CallSession call) async {
     if (!_contactAcceptedCallIds.add(call.callId)) return;
-    final requestId = await _findContactRequestId(call.room);
+    final requestId = await _findContactRequestId(
+      call.room,
+      onlyPending: true,
+    );
     if (requestId == null) return;
     final room = call.room;
     try {
@@ -525,14 +538,22 @@ class VoipPlugin
     return _DtlsRoleFixPeerConnection(pc);
   }
 
+  /// The SDK lets a call through as soon as [canHandleNewCall] allows it, but
+  /// only marks it as the current one after [playRingtone]. A second call must
+  /// not get through in between.
+  bool _callComesIn = false;
+
   @override
   Future<void> playRingtone() async {
-    if (_answerCallId != null) return;
-    if (!background) {
-      try {
-        await UserMediaManager().startRingingTone();
-      } catch (_) {}
-    }
+    if (voip.currentCID == null) _callComesIn = true;
+    if (_answerCallId == null && !background) await startTone();
+  }
+
+  @visibleForTesting
+  Future<void> startTone() async {
+    try {
+      await UserMediaManager().startRingingTone();
+    } catch (_) {}
   }
 
   /// Whether an incoming call is waiting to be answered.
@@ -555,7 +576,7 @@ class VoipPlugin
   // that one stops its tone itself, see [registerListeners].
   @override
   Future<void> stopRingtone() async {
-    if (_incomingCallRings) return;
+    if (_callComesIn || _incomingCallRings) return;
     try {
       await UserMediaManager().stopRingingTone();
     } catch (_) {}
@@ -619,6 +640,8 @@ class VoipPlugin
         BackgroundCallService.instance.silenceCallkit(call.callId);
       }
     }
+    // Given up for their call before its own screen was there.
+    if (call.hangupReason == CallErrorCode.replaced) return;
     Logs().i('[VOIP] handleNewCall: RINGING path (no auto-answer) id=${call.callId}');
 
     // Show the call screen immediately — don't wait for foreground service
@@ -748,6 +771,7 @@ class VoipPlugin
 
   @override
   Future<void> handleCallEnded(CallSession session) async {
+    _ended[session] = true;
     _onCallOver(session);
     _answeredCallIds.remove(session.callId);
     _contactAcceptedCallIds.remove(session.callId);
@@ -766,7 +790,8 @@ class VoipPlugin
       _openedAppForCallId = null;
     }
     if (PlatformInfos.isMobile) {
-      unawaited(RingerVibration.stop());
+      // The other side may already be calling us, see [_resolveGlare].
+      if (!_incomingCallRings) unawaited(RingerVibration.stop());
       await BackgroundCallService.instance.endCallkit(session.callId);
     }
     if (!session.isOutgoing &&
@@ -837,17 +862,25 @@ class VoipPlugin
   @override
   // TODO: implement canHandleNewCall
   bool get canHandleNewCall =>
-      !_disposed && voip.currentCID == null && voip.currentGroupCID == null;
+      !_disposed &&
+      !_callComesIn &&
+      voip.currentCID == null &&
+      voip.currentGroupCID == null;
+
+  // The calls [handleCallEnded] was told about.
+  final _ended = Expando<bool>();
 
   @override
   Future<void> handleMissedCall(CallSession session) async {
     if (_disposed) return;
-    if (await _resolveGlare(session)) return;
-    _onCallOver(session, missed: true);
+    // Of these calls, the SDK reports only the end of one that it let through.
+    final turnedAway = _ended[session] != true;
+    if (turnedAway && await _resolveGlare(session)) return;
+    _onCallOver(session, missed: !turnedAway);
     // Turned away because we are in another call: the SDK never removes such
     // a call, nor does it tell the caller. Nothing here may touch the other
     // call, which may itself still be ringing.
-    if (voip.currentCID != null && voip.calls.containsValue(session)) {
+    if (turnedAway) {
       voip.calls.removeWhere((_, call) => identical(call, session));
       if (_answerCallId == session.callId) _answerCallId = null;
       _sendReject(session, CallErrorCode.userBusy);
@@ -878,34 +911,45 @@ class VoipPlugin
     final ours = voip.calls[voip.currentCID];
     if (ours == null ||
         !ours.isOutgoing ||
-        !const {
-          CallState.kFledgling,
-          CallState.kWaitLocalMedia,
-          CallState.kCreateOffer,
-          CallState.kInviteSent,
-        }.contains(ours.state) ||
+        !(_isBeingPlaced(ours) || ours.state == CallState.kInviteSent) ||
         ours.room.id != theirs.room.id ||
         (ours.remoteUserId ?? theirs.remoteUserId) != theirs.remoteUserId ||
         _callEvents.roomIdOf(theirs.callId) == null) {
       return false;
     }
+    final callId = theirs.callId;
     voip.calls.removeWhere((_, call) => identical(call, theirs));
-    if (ours.callId.compareTo(theirs.callId) < 0) {
-      Logs().i('[VOIP] glare: keeping our call ${ours.callId}');
-      _callEvents.markOver(theirs.callId);
+    // The SDK can't end a call that it is still setting up (it may be waiting
+    // for the microphone permission): it goes on and calls nevertheless.
+    while (_isBeingPlaced(ours) && voip.calls.containsValue(ours)) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (_disposed) return true;
+    final expiry = _callEvents.expiryOf(callId);
+    if (expiry == null || !expiry.isAfter(DateTime.now())) {
+      Logs().i('[VOIP] glare: they gave up $callId');
       return true;
     }
-    Logs().i('[VOIP] glare: taking their call ${theirs.callId}');
+    if (!voip.calls.containsValue(ours)) {
+      Logs().i('[VOIP] glare: our call failed, letting $callId ring');
+      _callEvents.replayCall(callId);
+      return true;
+    }
+    if (ours.state != CallState.kInviteSent ||
+        ours.callId.compareTo(callId) < 0) {
+      Logs().i('[VOIP] glare: keeping our call ${ours.callId}');
+      _callEvents.markOver(callId);
+      return true;
+    }
+    Logs().i('[VOIP] glare: taking their call $callId');
     // A video call would turn on the camera of a user who placed a voice call.
     // Let that one ring.
     if (theirs.type == CallType.kVoice || ours.type == CallType.kVideo) {
-      _answerCallId = theirs.callId;
+      _answerCallId = callId;
     }
-    final invited = ours.state == CallState.kInviteSent;
     await ours.terminate(CallParty.kLocal, CallErrorCode.replaced, true);
-    // An invite that is still on its way is taken back by the SDK.
-    if (invited) _sendEnd(ours, EventTypes.CallHangup, CallErrorCode.replaced);
-    if (!_callEvents.replayCall(theirs.callId)) {
+    _sendEnd(ours, EventTypes.CallHangup, CallErrorCode.replaced);
+    if (!_callEvents.replayCall(callId)) {
       // They hung up meanwhile.
       _answerCallId = null;
       if (PlatformInfos.isAndroid) {
@@ -914,6 +958,13 @@ class VoipPlugin
     }
     return true;
   }
+
+  /// Whether the SDK has yet to send the invite of our call.
+  static bool _isBeingPlaced(CallSession call) => const {
+    CallState.kFledgling,
+    CallState.kWaitLocalMedia,
+    CallState.kCreateOffer,
+  }.contains(call.state);
 
   @override
   EncryptionKeyProvider? get keyProvider => null;
@@ -925,6 +976,7 @@ class VoipPlugin
       if (session.callHasEnded) unawaited(session.cleanUp());
     });
     if (session.isOutgoing) return;
+    _callComesIn = false;
     session.onCallStateChanged.stream.listen((_) {
       if (!_isWaiting(session)) unawaited(stopRingtone());
     });
@@ -941,7 +993,8 @@ class VoipPlugin
               Logs().e('[VOIP] answering ${session.callId} failed', e, s),
         ),
       );
-      addCallingOverlay(session.callId, session);
+      // The dialog used on web can't be added twice; handleNewCall opens it.
+      if (!kIsWeb) addCallingOverlay(session.callId, session);
       return;
     }
     unawaited(_showIncomingCall(session));

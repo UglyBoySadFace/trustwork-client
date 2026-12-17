@@ -10,6 +10,7 @@ class FakePeerConnection extends RTCPeerConnection {
   final candidates = <RTCIceCandidate>[];
 
   bool _answers = false;
+  bool _disposed = false;
 
   @override
   Future<void> setRemoteDescription(RTCSessionDescription description) async =>
@@ -40,6 +41,8 @@ class FakePeerConnection extends RTCPeerConnection {
     MediaStreamTrack track, [
     MediaStream? stream,
   ]) async {
+    // What flutter_webrtc does on Android.
+    if (_disposed) throw 'peerConnection is null';
     // The first track of a call we place makes the SDK create its offer.
     if (!_answers) unawaited(Future(() => onRenegotiationNeeded?.call()));
     return _FakeSender();
@@ -49,7 +52,7 @@ class FakePeerConnection extends RTCPeerConnection {
   Future<void> close() async {}
 
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() async => _disposed = true;
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

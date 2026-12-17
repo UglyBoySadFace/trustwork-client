@@ -112,10 +112,16 @@ class CallEventBuffer {
   void disconnect() => _knowsCall = null;
 
   /// Feeds every call that [VoIP] has not seen into the SDK. Each call is one
-  /// batch because the SDK handles only the events of one batch in order.
-  void replay() {
+  /// batch because the SDK handles only the events of one batch in order. The
+  /// call [first] comes before those that arrived earlier.
+  void replay({String? first}) {
     _removeExpired();
-    for (final call in _calls.values.toList()) {
+    final calls = [
+      ?_calls[first],
+      for (final MapEntry(:key, :value) in _calls.entries)
+        if (key != first) value,
+    ];
+    for (final call in calls) {
       if (call.events.first.delivered) continue;
       _handOver(call);
     }

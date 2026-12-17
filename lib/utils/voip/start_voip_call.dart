@@ -112,7 +112,8 @@ Future<void> _startVoipCall(BuildContext context, Room room) async {
 /// dropped until the app is restarted.
 void clearStuckCalls(VoIP voip, String roomId) {
   final stuckEntries = voip.calls.entries
-      .where((entry) => entry.key.roomId == roomId)
+      // Their own call may have come in at the same time.
+      .where((entry) => entry.key.roomId == roomId && entry.value.isOutgoing)
       .toList();
   for (final entry in stuckEntries) {
     voip.calls.remove(entry.key);
