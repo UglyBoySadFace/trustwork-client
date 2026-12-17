@@ -12,9 +12,35 @@ import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 
+bool _startingCall = false;
+
 /// Asks voice/video and places a call in [room]. Shared by the chat header
 /// (`ChatController.onPhoneButtonTap`) and the Calls tab.
+///
+/// Only one call at a time: the SDK would let a second one take over and leave
+/// the first running with an open microphone and no screen.
 Future<void> startVoipCall(BuildContext context, Room room) async {
+  // A double tap. The SDK reports a call as current only some time after it
+  // was asked to place it.
+  if (_startingCall) return;
+  _startingCall = true;
+  try {
+    await _startVoipCall(context, room);
+  } finally {
+    _startingCall = false;
+  }
+}
+
+bool _isInCall(BuildContext context) {
+  if (Matrix.of(context).voipPlugin?.voip.currentCID == null) return false;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(L10n.of(context).alreadyInACall)),
+  );
+  return true;
+}
+
+Future<void> _startVoipCall(BuildContext context, Room room) async {
+  if (_isInCall(context)) return;
   // VoIP required Android SDK 21
   if (PlatformInfos.isAndroid) {
     DeviceInfoPlugin().androidInfo.then((value) {
@@ -50,10 +76,17 @@ Future<void> startVoipCall(BuildContext context, Room room) async {
   );
   if (callType == null) return;
   if (!context.mounted) return;
+  // A call may have come in while the user was choosing.
+  if (_isInCall(context)) return;
 
   final voipPlugin = Matrix.of(context).voipPlugin;
   try {
-    await voipPlugin!.voip.inviteToCall(room, callType);
+    await voipPlugin!.voip.inviteToCall(
+      room,
+      callType,
+      // Without it, anyone in the room could answer.
+      userId: room.directChatMatrixID,
+    );
   } catch (e) {
     // inviteToCall can throw partway through setup (e.g. a null-check deep
     // in the SDK's addLocalStream/createOffer path) after it already set
