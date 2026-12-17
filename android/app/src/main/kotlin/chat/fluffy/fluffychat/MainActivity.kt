@@ -10,6 +10,10 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
+import com.hiennv.flutter_callkit_incoming.CallkitIncomingBroadcastReceiver
+import com.hiennv.flutter_callkit_incoming.Data
+import com.hiennv.flutter_callkit_incoming.getDataActiveCalls
+import com.hiennv.flutter_callkit_incoming.getDataActiveCallsForFlutter
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -26,6 +30,15 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+    }
+
+    // Back at the root. The default finishes the activity, but the static
+    // engine below lives on without one, and plugins that need an activity
+    // (callkit, webrtc permissions) then silently fail on the next call.
+    // Moving the task to the back is also what Android 12+ does on Back.
+    override fun popSystemNavigator(): Boolean {
+        moveTaskToBack(true)
+        return true
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -77,7 +90,60 @@ class MainActivity : FlutterActivity() {
             val eng = engine ?: FlutterEngine(context, emptyArray(), true, false)
             engine = eng
             registerRingerVibrationChannel(context.applicationContext, eng)
+            registerCallkitChannel(context.applicationContext, eng)
             return eng
+        }
+
+        // The callkit plugin forgets its context when the activity is
+        // destroyed ("Don't keep activities", low memory), although the engine
+        // and the FCM service keep running: showing a call then does nothing
+        // and ending or listing calls throws. These are the plugin's own
+        // implementations of the three methods with the application context.
+        private fun registerCallkitChannel(
+            appContext: Context,
+            engine: FlutterEngine,
+        ) {
+            MethodChannel(
+                engine.dartExecutor.binaryMessenger,
+                "chat.fluffy.fluffychat/callkit",
+            ).setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "show" -> {
+                        val data = Data(call.arguments() ?: emptyMap())
+                        data.from = "notification"
+                        appContext.sendBroadcast(
+                            CallkitIncomingBroadcastReceiver.getIntentIncoming(
+                                appContext,
+                                data.toBundle(),
+                            ),
+                        )
+                        result.success(null)
+                    }
+                    "end" -> {
+                        val id = call.arguments<String>()
+                        val data = getDataActiveCalls(appContext).firstOrNull { it.id == id }
+                        if (data != null) {
+                            appContext.sendBroadcast(
+                                if (data.isAccepted) {
+                                    CallkitIncomingBroadcastReceiver.getIntentEnded(
+                                        appContext,
+                                        data.toBundle(),
+                                    )
+                                } else {
+                                    CallkitIncomingBroadcastReceiver.getIntentDecline(
+                                        appContext,
+                                        data.toBundle(),
+                                    )
+                                },
+                            )
+                        }
+                        result.success(null)
+                    }
+                    "activeCalls" ->
+                        result.success(getDataActiveCallsForFlutter(appContext))
+                    else -> result.notImplemented()
+                }
+            }
         }
 
         // Repeating ringtone-class vibration. Owned by the engine so it works in

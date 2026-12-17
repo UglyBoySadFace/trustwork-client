@@ -17,6 +17,7 @@ import 'package:fluffychat/pages/dialer/dialer.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/ringer_vibration.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
+import 'package:fluffychat/utils/voip/callkit_channel.dart';
 import '../../utils/voip/user_media_manager.dart';
 import '../widgets/matrix.dart';
 
@@ -298,7 +299,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
 
   Future<void> _restoreCallkitAcceptedId() async {
     try {
-      final activeCalls = await callkit.FlutterCallkitIncoming.activeCalls();
+      final activeCalls = await CallkitChannel.activeCalls();
       if (activeCalls is List) {
         for (final c in activeCalls) {
           if (c is Map) {
@@ -597,7 +598,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       } catch (e) {
         Logs().w('[VOIP] reject after callkit decline failed: $e');
       }
-      unawaited(callkit.FlutterCallkitIncoming.endCall(call.callId));
+      unawaited(CallkitChannel.end(call.callId));
       return;
     }
 
@@ -743,7 +744,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
     _contactAcceptedCallIds.remove(session.callId);
     if (PlatformInfos.isMobile) {
       unawaited(RingerVibration.stop());
-      await callkit.FlutterCallkitIncoming.endCall(session.callId);
+      await CallkitChannel.end(session.callId);
     }
     if (overlayEntry != null) {
       if (_heldOverlayCallId != session.callId) _removeOverlay();
@@ -777,7 +778,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
     _contactAcceptedCallIds.remove(session.callId);
     if (PlatformInfos.isMobile) {
       unawaited(RingerVibration.stop());
-      await callkit.FlutterCallkitIncoming.endCall(session.callId);
+      await CallkitChannel.end(session.callId);
     }
   }
 

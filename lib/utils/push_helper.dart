@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 
 import 'package:collection/collection.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart' as fci;
-import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_shortcuts_new/flutter_shortcuts_new.dart';
 import 'package:matrix/matrix.dart';
@@ -23,6 +22,7 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/ringer_vibration.dart';
+import 'package:fluffychat/utils/voip/callkit_channel.dart';
 
 const notificationAvatarDimension = 128;
 
@@ -151,7 +151,7 @@ Future<void> _showCallkitIncomingFromPush(PushNotification notification) async {
       'unknown_call';
   final callerName =
       notification.senderDisplayName ?? notification.sender ?? 'Unknown';
-  await FlutterCallkitIncoming.showCallkitIncoming(
+  await CallkitChannel.show(
     _trustworkCallKitParams(callId: callId, callerName: callerName),
   );
   unawaited(RingerVibration.start());
@@ -230,7 +230,7 @@ Future<void> _tryPushHelper(
     if (PlatformInfos.isMobile) {
       final callId = event.content['call_id'] as String?;
       if (callId != null) {
-        await FlutterCallkitIncoming.endCall(callId);
+        await CallkitChannel.end(callId);
       }
       unawaited(RingerVibration.stop());
     }
@@ -246,7 +246,7 @@ Future<void> _tryPushHelper(
     }
     final callId = (event.content['call_id'] as String?) ?? event.eventId;
     final callerName = contactsCache.label(event.senderId);
-    await FlutterCallkitIncoming.showCallkitIncoming(
+    await CallkitChannel.show(
       _trustworkCallKitParams(callId: callId, callerName: callerName),
     );
     unawaited(RingerVibration.start());
