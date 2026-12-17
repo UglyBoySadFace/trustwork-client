@@ -10,6 +10,8 @@ import 'package:webrtc_interface/webrtc_interface.dart';
 
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/voip/background_call_service.dart';
+import 'package:fluffychat/utils/voip/call_event_buffer.dart';
 import 'package:fluffychat/utils/voip_plugin.dart';
 import 'package:fluffychat/widgets/fluffy_chat_app.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -24,6 +26,11 @@ class CallHarness {
   CallHarness(Client client, SharedPreferences store)
     : matrix = _CallMatrixState(client: client, store: store),
       room = CallTestRoom(client) {
+    // The tests share the client and reuse call ids, and a call that is over
+    // never rings again.
+    CallEventBuffer.release(client);
+    // Its futures would belong to the fake clock of an earlier test.
+    BackgroundCallService.reset();
     plugin = TestVoipPlugin(matrix)
       // No ring tone: loading it takes real time, which widget tests don't
       // have.

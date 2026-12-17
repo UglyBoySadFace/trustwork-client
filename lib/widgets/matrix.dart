@@ -35,6 +35,8 @@ import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/utils/trustwork_push_rules.dart';
 import 'package:fluffychat/utils/uia_request_manager.dart';
+import 'package:fluffychat/utils/voip/background_call_service.dart';
+import 'package:fluffychat/utils/voip/call_event_buffer.dart';
 import 'package:fluffychat/utils/voip_plugin.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/fluffy_chat_app.dart';
@@ -179,6 +181,8 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
                   store,
                 );
                 _registerSubs(_loginClientCandidate!.clientName);
+                // _registerSubs listens too late for this very login.
+                _onLoggedIn(_loginClientCandidate!);
                 _loginClientCandidate = null;
                 FluffyChatApp.router.go('/backup');
               });
@@ -337,6 +341,15 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     _sessionReplacedDialogShown = false;
   }
 
+  /// Signing in again creates a new [Client], while calls and pushes are still
+  /// bound to the logged-out one.
+  void _onLoggedIn(Client c) {
+    unawaited(_refreshContactsAndMarkDms(c));
+    unawaited(ensureTrustworkPushRules(c));
+    createVoipPlugin();
+    backgroundPush?.switchClient(client);
+  }
+
   void _registerSubs(String name) {
     final c = getClientByName(name);
     if (c == null) {
@@ -380,10 +393,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
           );
         });
     onLoginStateChanged[name] ??= c.onLoginStateChanged.stream.listen((state) {
-      if (state == LoginState.loggedIn) {
-        unawaited(_refreshContactsAndMarkDms(c));
-        unawaited(ensureTrustworkPushRules(c));
-      }
+      if (state == LoginState.loggedIn) _onLoggedIn(c);
       final loggedInWithMultipleClients = widget.clients.length > 1;
       if (state == LoginState.loggedOut) {
         _cancelSubs(c.clientName);
@@ -396,6 +406,13 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
         // Nor the previous user's Extra ID labels and pending-request count.
         ExtraIdStamps.instance.clear();
         incomingContactRequestCount.value = 0;
+        BackgroundCallService.instance.stop(c);
+        CallEventBuffer.release(c);
+        if (voipPlugin?.voip.client == c) {
+          voipPlugin?.dispose();
+          voipPlugin = null;
+          if (widget.clients.isNotEmpty) createVoipPlugin();
+        }
         // One device per user: if another phone signed in, the middleware
         // deleted this Matrix device and the SDK already wiped local data.
         // Find out whether that's why, and drop the Trustwork tokens too.
@@ -663,6 +680,9 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
   }
 
   void createVoipPlugin() {
+    // The SDK's VoIP cannot be stopped: a second one for the same client would
+    // handle every call twice.
+    if (voipPlugin?.voip.client == client) return;
     voipPlugin?.dispose();
     voipPlugin = VoipPlugin(this);
   }
@@ -796,17 +816,18 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final foreground =
-        state != AppLifecycleState.inactive &&
-        state != AppLifecycleState.paused;
+    final foreground = syncWanted(state, callActive: false);
     for (final c in widget.clients) {
       c.syncPresence = state == AppLifecycleState.resumed
           ? null
           : PresenceType.unavailable;
       if (PlatformInfos.isMobile) {
-        c.backgroundSync = foreground;
+        // A call needs its events (hangup, answer, candidates) in the
+        // background, too.
+        final sync = foreground || BackgroundCallService.instance.needsSync(c);
+        c.backgroundSync = sync;
         c.requestHistoryOnLimitedTimeline = !foreground;
-        Logs().v('Set background sync to', foreground);
+        Logs().v('Set background sync to', sync);
       }
     }
     if (state == AppLifecycleState.resumed) {

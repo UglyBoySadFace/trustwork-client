@@ -4136,6 +4136,27 @@
   "@callNeedsMicrophone": {
     "description": "Shown after an incoming call was lost because the microphone permission is missing"
   },
+  "callInProgress": "Call in progress",
+  "@callInProgress": {
+    "description": "Title of the notification shown while a call is running"
+  },
+  "callActiveInTrustwork": "Trustwork call active",
+  "@callActiveInTrustwork": {
+    "description": "Second line of the notification shown while a call is running"
+  },
+  "callHeldByOther": "{name} held the call.",
+  "@callHeldByOther": {
+    "description": "Shown on the call screen when the other side put the call on hold",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callHeldByYou": "You held the call.",
+  "@callHeldByYou": {
+    "description": "Shown on the call screen when you put the call on hold"
+  },
   "incomingCallIndicator": "INCOMING CALL",
   "@incomingCallIndicator": {
     "description": "Pill at the top of the call screen for an incoming call"

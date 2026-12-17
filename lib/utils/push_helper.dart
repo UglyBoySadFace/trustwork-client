@@ -6,8 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:collection/collection.dart';
-import 'package:flutter_callkit_incoming/entities/entities.dart' as fci;
-import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_shortcuts_new/flutter_shortcuts_new.dart';
 import 'package:matrix/matrix.dart';
@@ -22,7 +20,7 @@ import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
-import 'package:fluffychat/utils/ringer_vibration.dart';
+import 'package:fluffychat/utils/voip/background_call_service.dart';
 
 const notificationAvatarDimension = 128;
 
@@ -70,7 +68,17 @@ Future<void> pushHelper(
       Logs().i('Skipping callkit (push fast-path): app is in foreground, in-app dialer will handle it');
     } else {
       try {
-        await _showCallkitIncomingFromPush(notification);
+        await BackgroundCallService.instance.ring(
+          client: client,
+          callId:
+              (notification.content?['call_id'] as String?) ??
+              notification.eventId ??
+              'unknown_call',
+          callerName:
+              notification.senderDisplayName ?? notification.sender ?? 'Unknown',
+          roomId: notification.roomId,
+          isVideo: isVideoInvite(notification.content ?? const {}),
+        );
       } catch (e, s) {
         Logs().e('Failed to show callkit from push payload', e, s);
       }
@@ -115,46 +123,6 @@ Future<void> pushHelper(
     );
     rethrow;
   }
-}
-
-/// Builds the callkit incoming-call parameters. Shared by the push fast-path
-/// and the fetched-event fallback so the two ringing UIs stay identical.
-fci.CallKitParams _trustworkCallKitParams({
-  required String callId,
-  required String callerName,
-}) => fci.CallKitParams(
-  id: callId,
-  nameCaller: callerName,
-  appName: 'Trustwork',
-  type: 0,
-  duration: 60000,
-  android: const fci.AndroidParams(
-    isCustomNotification: false,
-    isShowLogo: false,
-    // Bundled at res/raw/ringtone_default.ogg. Avoids the SecurityException
-    // path that fires when the user has set a private file as their
-    // system default ringtone (the package can't read it).
-    ringtonePath: 'ringtone_default',
-    backgroundColor: '#0a1931',
-  ),
-  ios: const fci.IOSParams(
-    handleType: 'generic',
-    supportsVideo: true,
-    ringtonePath: 'system_ringtone_default',
-  ),
-);
-
-Future<void> _showCallkitIncomingFromPush(PushNotification notification) async {
-  final callId =
-      (notification.content?['call_id'] as String?) ??
-      notification.eventId ??
-      'unknown_call';
-  final callerName =
-      notification.senderDisplayName ?? notification.sender ?? 'Unknown';
-  await FlutterCallkitIncoming.showCallkitIncoming(
-    _trustworkCallKitParams(callId: callId, callerName: callerName),
-  );
-  unawaited(RingerVibration.start());
 }
 
 Future<void> _tryPushHelper(
@@ -219,21 +187,8 @@ Future<void> _tryPushHelper(
   // Middleware-sourced names for callers/senders — Matrix profiles are blank.
   final contactsCache = ContactsCache()..loadFromStore(await AppSettings.init());
 
-  if (event.type.startsWith('m.call')) {
-    // make sure bg sync is on (needed to update hold, unhold events)
-    // prevent over write from app life cycle change
-    client.backgroundSync = true;
-  }
-
   if (event.type == EventTypes.CallHangup) {
-    client.backgroundSync = false;
-    if (PlatformInfos.isMobile) {
-      final callId = event.content['call_id'] as String?;
-      if (callId != null) {
-        await FlutterCallkitIncoming.endCall(callId);
-      }
-      unawaited(RingerVibration.stop());
-    }
+    BackgroundCallService.instance.onHangupPush(event);
   }
 
   // Call invite reaches here when the FCM payload didn't carry the `type`
@@ -244,12 +199,12 @@ Future<void> _tryPushHelper(
       Logs().i('Skipping callkit (event fallback): app is in foreground, in-app dialer will handle it');
       return;
     }
-    final callId = (event.content['call_id'] as String?) ?? event.eventId;
-    final callerName = contactsCache.label(event.senderId);
-    await FlutterCallkitIncoming.showCallkitIncoming(
-      _trustworkCallKitParams(callId: callId, callerName: callerName),
+    await BackgroundCallService.instance.onInvitePush(
+      event,
+      callerName: contactsCache.label(event.senderId),
+      receivedBefore:
+          await client.database.getEventById(event.eventId, event.room) != null,
     );
-    unawaited(RingerVibration.start());
     return;
   }
 
