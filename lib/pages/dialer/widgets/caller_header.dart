@@ -39,6 +39,9 @@ enum CallerHeaderStatus {
 
   /// Call duration.
   connected,
+
+  /// [CallerHeader.endReason].
+  ended,
   none,
 }
 
@@ -53,6 +56,9 @@ class CallerHeader extends StatelessWidget {
   final CallerIdentity identity;
   final CallerHeaderStatus status;
   final Duration? duration;
+
+  /// Why the call is over: declined, busy, no answer…
+  final String? endReason;
 
   /// Only when the caller shared it (no placeholder).
   final String? country;
@@ -70,6 +76,7 @@ class CallerHeader extends StatelessWidget {
     required this.identity,
     required this.status,
     this.duration,
+    this.endReason,
     this.country,
     this.avatarUrl,
     this.client,
@@ -195,6 +202,12 @@ class CallerHeader extends StatelessWidget {
       ),
       CallerHeaderStatus.connected when duration != null => Text(
         formatDuration(duration!),
+        style: tokens.nameList.copyWith(color: secondary),
+      ),
+      CallerHeaderStatus.ended when endReason != null => Text(
+        endReason!,
+        key: const Key('CallerHeaderEndReason'),
+        textAlign: TextAlign.center,
         style: tokens.nameList.copyWith(color: secondary),
       ),
       _ => null,

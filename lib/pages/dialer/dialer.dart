@@ -199,6 +199,24 @@ class MyCallingPage extends State<Calling> {
   Timer? _statsTimer;
   Timer? _clearTimer;
 
+  /// Gives up on an outgoing call whose invite can't be sent. The SDK itself
+  /// starts counting only after it was.
+  Timer? _inviteTimer;
+  static const _inviteTimeout = Duration(seconds: 20);
+
+  /// How long the end reason stays on the screen.
+  static const _endedLinger = Duration(seconds: 2);
+
+  /// When the invite of an outgoing call was sent.
+  DateTime? _invitedAt;
+
+  /// The user ended the call on this screen, so they know why it is over.
+  bool _hungUp = false;
+
+  /// Why our call didn't go through, shown for [_endedLinger]. Null while it
+  /// runs and when there is nothing to explain.
+  String? _endReason;
+
   // Disables the answer FAB after the first tap; the call only leaves
   // kRinging asynchronously, so without this a double tap answers twice.
   bool _answerPressed = false;
@@ -322,8 +340,6 @@ class MyCallingPage extends State<Calling> {
     );
     initialize();
     if (_isOutgoing) {
-      // Only play outgoing dialing sound for calls we initiated.
-      unawaited(_playCallSound());
       _wireDataSharing();
     } else {
       _wireCalleeProactiveReceive();
@@ -578,11 +594,34 @@ class MyCallingPage extends State<Calling> {
       unawaited(_preferHeadsetForVideo());
       _startDurationTimer();
     }
+    if (_isOutgoing) {
+      if (_state == CallState.kInviteSent) {
+        _onInviteSent();
+      } else if (_isBeforeInvite(_state)) {
+        _inviteTimer = Timer(_inviteTimeout, () {
+          if (_isBeforeInvite(call.state)) {
+            unawaited(call.hangup(reason: CallErrorCode.iceTimeout));
+          }
+        });
+      }
+    }
 
     try {
       // Enable wakelock for all call types to prevent CPU sleep dropping audio
       unawaited(WakelockPlus.enable());
     } catch (_) {}
+  }
+
+  static bool _isBeforeInvite(CallState? state) =>
+      state == CallState.kFledgling ||
+      state == CallState.kWaitLocalMedia ||
+      state == CallState.kCreateOffer;
+
+  void _onInviteSent() {
+    _inviteTimer?.cancel();
+    _invitedAt = DateTime.now();
+    // Not before: until now nothing could ring on the other side.
+    unawaited(_playCallSound());
   }
 
   /// The SDK forces the loudspeaker for video calls, also when a headset is
@@ -601,15 +640,64 @@ class MyCallingPage extends State<Calling> {
     }
   }
 
+  /// What to tell the caller about a call that didn't go through.
+  String? _endReasonText(L10n l10n) {
+    if (!_isOutgoing || _hungUp) return null;
+    switch (call.hangupReason) {
+      case CallErrorCode.iceFailed:
+      case CallErrorCode.iceTimeout:
+      case CallErrorCode.localOfferFailed:
+      case CallErrorCode.setLocalDescription:
+      case CallErrorCode.setRemoteDescription:
+      case CallErrorCode.createAnswer:
+      case CallErrorCode.unknownDevice:
+      case CallErrorCode.unknownError:
+        return l10n.callEndNoConnection;
+      case CallErrorCode.userBusy:
+        return l10n.callEndBusy;
+      case CallErrorCode.inviteTimeout:
+      // The other phone couldn't open its microphone.
+      case CallErrorCode.userMediaFailed:
+        return l10n.callEndNoAnswer;
+      case CallErrorCode.answeredElsewhere:
+      case CallErrorCode.replaced:
+      case CallErrorCode.transferred:
+        return null;
+      case CallErrorCode.userHangup:
+      case null:
+        if (_connectedAt != null) return null;
+        // The other phone stops ringing after 60 seconds too, which reaches
+        // us as an ordinary hang-up.
+        final invitedAt = _invitedAt;
+        final rangOut =
+            invitedAt != null &&
+            DateTime.now().difference(invitedAt) > const Duration(seconds: 55);
+        return rangOut ? l10n.callEndNoAnswer : l10n.callEndDeclined;
+    }
+  }
+
+  void _showEndReason() {
+    final reason = _endReason = _endReasonText(L10n.of(context));
+    if (reason == null) return;
+    if (_isFloating) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(reason)));
+    } else {
+      _voipPlugin?.holdOverlayAfterEnd(callId);
+    }
+  }
+
   void cleanUp() {
     _stopCallSound();
     _stopStatsPolling();
     _stopDurationTimer();
+    _inviteTimer?.cancel();
     _clearTimer?.cancel();
     // A declined info request holds the ended call on the summary instead.
     _clearTimer = _holdsOnEnd
         ? null
-        : Timer(const Duration(seconds: 2), () => widget.onClear?.call());
+        : Timer(_endedLinger, () => widget.onClear?.call());
     try {
       unawaited(WakelockPlus.disable());
     } catch (_) {}
@@ -662,6 +750,7 @@ class MyCallingPage extends State<Calling> {
     _stopStatsPolling();
     _stopDurationTimer();
     _identity.dispose();
+    _inviteTimer?.cancel();
     _clearTimer?.cancel();
     _clearTimer = null;
     _voipPlugin?.releaseOverlayHold(callId);
@@ -713,6 +802,8 @@ class MyCallingPage extends State<Calling> {
       HapticFeedback.heavyImpact();
     }
 
+    if (_isOutgoing && state == CallState.kInviteSent) _onInviteSent();
+
     if (state == CallState.kConnected) {
       _stopCallSound();
       // Only once: an ICE restart connects again, and by then the user may
@@ -748,7 +839,10 @@ class MyCallingPage extends State<Calling> {
     if (mounted) {
       setState(() {
         _state = state;
-        if (_state == CallState.kEnded) cleanUp();
+        if (_state == CallState.kEnded) {
+          _showEndReason();
+          cleanUp();
+        }
       });
     }
   }
@@ -798,6 +892,7 @@ class MyCallingPage extends State<Calling> {
   }
 
   void _hangUp() {
+    _hungUp = true;
     _stopCallSound();
     UserMediaManager().stopRingingTone();
     unawaited(RingerVibration.stop());
@@ -892,6 +987,10 @@ class MyCallingPage extends State<Calling> {
         return _isOutgoing
             ? row([muteMicButton, hangupButton(l10n.decline), switchSpeakerButton])
             : null;
+      // Setting up an outgoing call takes as long as the network does.
+      case CallState.kFledgling:
+      case CallState.kWaitLocalMedia:
+      case CallState.kCreateOffer:
       case CallState.kInviteSent:
       case CallState.kCreateAnswer:
       case CallState.kConnecting:
@@ -907,9 +1006,6 @@ class MyCallingPage extends State<Calling> {
         ]);
       case CallState.kEnded:
         return hangupButton(l10n.hangUp);
-      case CallState.kFledgling:
-      case CallState.kWaitLocalMedia:
-      case CallState.kCreateOffer:
       case CallState.kEnding:
       case null:
         return null;
@@ -921,7 +1017,8 @@ class MyCallingPage extends State<Calling> {
     CallState.kRinging || CallState.kInviteSent =>
       _isOutgoing ? CallerHeaderStatus.ringing : CallerHeaderStatus.incoming,
     CallState.kConnected => CallerHeaderStatus.connected,
-    CallState.kEnding || CallState.kEnded => CallerHeaderStatus.none,
+    CallState.kEnded => CallerHeaderStatus.ended,
+    CallState.kEnding => CallerHeaderStatus.none,
     _ => CallerHeaderStatus.connecting,
   };
 
@@ -1036,11 +1133,12 @@ class MyCallingPage extends State<Calling> {
     final showHeader = voiceonly || !connected || onHoldNotice != null;
     final connectedAt = _connectedAt;
     return CallScreenLayout(
-      onMinimize: onMinimize,
+      onMinimize: _state == CallState.kEnded ? null : onMinimize,
       header: showHeader
           ? CallerHeader(
               identity: identity,
               status: _headerStatus(),
+              endReason: _endReason,
               duration: connectedAt == null
                   ? null
                   : DateTime.now().difference(connectedAt),

@@ -4116,6 +4116,22 @@
   "@callConnecting": {
     "description": "Status line on the call screen after answering, before the call connects"
   },
+  "callEndDeclined": "Call declined",
+  "@callEndDeclined": {
+    "description": "Shown to the caller for two seconds after the other side declined the call"
+  },
+  "callEndBusy": "Busy",
+  "@callEndBusy": {
+    "description": "Shown to the caller for two seconds when the other side is in another call"
+  },
+  "callEndNoAnswer": "No answer",
+  "@callEndNoAnswer": {
+    "description": "Shown to the caller for two seconds when nobody answered the call"
+  },
+  "callEndNoConnection": "No connection",
+  "@callEndNoConnection": {
+    "description": "Shown to the caller for two seconds when the call couldn't be set up or the connection was lost"
+  },
   "callNeedsMicrophone": "You can't answer calls because Trustwork isn't allowed to use the microphone. Allow it in your phone's settings.",
   "@callNeedsMicrophone": {
     "description": "Shown after an incoming call was lost because the microphone permission is missing"
