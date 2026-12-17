@@ -51,7 +51,6 @@ extension LocalizedActiveFilter on ActiveFilter {
 }
 
 class ChatList extends StatefulWidget {
-  static BuildContext? contextForVoip;
   final String? activeChat;
   final String? activeSpace;
   final bool displayNavigationRail;
@@ -302,7 +301,6 @@ class ChatListController extends State<ChatList>
 
     scrollController.addListener(_onScroll);
     _waitForFirstSync();
-    _hackyWebRTCFixForWeb();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         Matrix.of(context).backgroundPush?.setupPush();
@@ -746,10 +744,6 @@ class ChatListController extends State<ChatList>
 
   @override
   Widget build(BuildContext context) => ChatListView(this);
-
-  void _hackyWebRTCFixForWeb() {
-    ChatList.contextForVoip = context;
-  }
 
   Future<void> dehydrate() => Matrix.of(context).dehydrateAction(context);
 }

@@ -12,12 +12,12 @@ import 'package:flutter_webrtc/flutter_webrtc.dart' as webrtc_impl;
 import 'package:matrix/matrix.dart';
 import 'package:webrtc_interface/webrtc_interface.dart' hide Navigator;
 
-import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/dialer/dialer.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/ringer_vibration.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import '../../utils/voip/user_media_manager.dart';
+import '../widgets/fluffy_chat_app.dart';
 import '../widgets/matrix.dart';
 
 // Wraps RTCPeerConnection to fix a DTLS role conflict that crashes iceRestart.
@@ -425,7 +425,18 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   }
 
   void addCallingOverlay(String callId, CallSession call) {
-    final context = ChatList.contextForVoip ?? this.context;
+    // The root navigator: the overlay of a tab or page navigator is hidden as
+    // soon as another tab or page is shown.
+    final navigator =
+        FluffyChatApp.router.routerDelegate.navigatorKey.currentState;
+    final overlay = navigator?.overlay;
+    if (navigator == null || overlay == null) {
+      // The app is still building its first frames (started by this call).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!call.callHasEnded) addCallingOverlay(callId, call);
+      });
+      return;
+    }
 
     if (overlayEntry != null) {
       if (_overlayCallId == callId) {
@@ -443,7 +454,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
     // falling back on a dialog
     if (kIsWeb) {
       showDialog(
-        context: context,
+        context: navigator.context,
         builder: (context) => Calling(
           client: client,
           callId: callId,
@@ -463,7 +474,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       );
       overlayEntry = entry;
       _overlayCallId = callId;
-      Overlay.of(context).insert(entry);
+      overlay.insert(entry);
     }
   }
 
