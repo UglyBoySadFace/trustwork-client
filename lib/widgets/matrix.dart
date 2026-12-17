@@ -34,6 +34,7 @@ import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/utils/trustwork_push_rules.dart';
 import 'package:fluffychat/utils/uia_request_manager.dart';
+import 'package:fluffychat/utils/voip/background_call_service.dart';
 import 'package:fluffychat/utils/voip_plugin.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/fluffy_chat_app.dart';
@@ -791,17 +792,18 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final foreground =
-        state != AppLifecycleState.inactive &&
-        state != AppLifecycleState.paused;
+    final foreground = syncWanted(state, callActive: false);
     for (final c in widget.clients) {
       c.syncPresence = state == AppLifecycleState.resumed
           ? null
           : PresenceType.unavailable;
       if (PlatformInfos.isMobile) {
-        c.backgroundSync = foreground;
+        // A call needs its events (hangup, answer, candidates) in the
+        // background, too.
+        final sync = foreground || BackgroundCallService.instance.needsSync(c);
+        c.backgroundSync = sync;
         c.requestHistoryOnLimitedTimeline = !foreground;
-        Logs().v('Set background sync to', foreground);
+        Logs().v('Set background sync to', sync);
       }
     }
     if (state == AppLifecycleState.resumed) {

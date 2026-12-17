@@ -17,6 +17,7 @@ import 'package:fluffychat/pages/dialer/dialer.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/ringer_vibration.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
+import 'package:fluffychat/utils/voip/background_call_service.dart';
 import 'package:fluffychat/utils/voip/callkit_channel.dart';
 import '../../utils/voip/user_media_manager.dart';
 import '../widgets/matrix.dart';
@@ -158,7 +159,9 @@ class _DtlsRoleFixPeerConnection extends RTCPeerConnection {
           as Future<RTCRtpTransceiver>;
 }
 
-class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
+class VoipPlugin
+    with WidgetsBindingObserver
+    implements WebRTCDelegate, InAppCalls {
   final MatrixState matrix;
   Client get client => matrix.client;
 
@@ -192,7 +195,11 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       didChangeAppLifecycleState(wb.lifecycleState);
       if (PlatformInfos.isMobile) _initCallkit();
     }
+    BackgroundCallService.instance.attach(client, this);
   }
+
+  @override
+  String? get currentCallId => voip.currentCID?.callId;
 
   void _initCallkit() {
     // Check if app was launched by the user accepting a call while it was killed.
@@ -740,6 +747,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
 
   @override
   Future<void> handleCallEnded(CallSession session) async {
+    BackgroundCallService.instance.refreshSync();
     _answeredCallIds.remove(session.callId);
     _contactAcceptedCallIds.remove(session.callId);
     if (PlatformInfos.isMobile) {
@@ -774,6 +782,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
 
   @override
   Future<void> handleMissedCall(CallSession session) async {
+    BackgroundCallService.instance.refreshSync();
     _answeredCallIds.remove(session.callId);
     _contactAcceptedCallIds.remove(session.callId);
     if (PlatformInfos.isMobile) {
@@ -790,6 +799,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
 
   void dispose() {
     _callkitSubscription?.cancel();
+    BackgroundCallService.instance.detach(this);
     WidgetsBinding.instance.removeObserver(this);
   }
 }

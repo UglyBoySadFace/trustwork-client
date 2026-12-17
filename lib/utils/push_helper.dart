@@ -22,6 +22,7 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/ringer_vibration.dart';
+import 'package:fluffychat/utils/voip/background_call_service.dart';
 import 'package:fluffychat/utils/voip/callkit_channel.dart';
 
 const notificationAvatarDimension = 128;
@@ -226,7 +227,11 @@ Future<void> _tryPushHelper(
   }
 
   if (event.type == EventTypes.CallHangup) {
-    client.backgroundSync = false;
+    // Stops the sync again, unless the app is open or in another call.
+    client.backgroundSync = syncWanted(
+      WidgetsBinding.instance.lifecycleState,
+      callActive: BackgroundCallService.instance.needsSync(client),
+    );
     if (PlatformInfos.isMobile) {
       final callId = event.content['call_id'] as String?;
       if (callId != null) {
