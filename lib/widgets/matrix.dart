@@ -35,6 +35,7 @@ import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/utils/trustwork_push_rules.dart';
 import 'package:fluffychat/utils/uia_request_manager.dart';
 import 'package:fluffychat/utils/voip/background_call_service.dart';
+import 'package:fluffychat/utils/voip/call_event_buffer.dart';
 import 'package:fluffychat/utils/voip_plugin.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/fluffy_chat_app.dart';
@@ -339,8 +340,8 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     _sessionReplacedDialogShown = false;
   }
 
-  /// A login always comes with a new [Client], while calls and pushes are
-  /// still bound to the one from the app start or the previous login.
+  /// Signing in again creates a new [Client], while calls and pushes are still
+  /// bound to the logged-out one.
   void _onLoggedIn(Client c) {
     unawaited(_refreshContactsAndMarkDms(c));
     unawaited(ensureTrustworkPushRules(c));
@@ -404,6 +405,8 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
         // Nor the previous user's Extra ID labels and pending-request count.
         ExtraIdStamps.instance.clear();
         incomingContactRequestCount.value = 0;
+        BackgroundCallService.instance.stop(c);
+        CallEventBuffer.release(c);
         if (voipPlugin?.voip.client == c) {
           voipPlugin?.dispose();
           voipPlugin = null;

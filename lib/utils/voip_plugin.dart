@@ -5,8 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:dio/dio.dart';
-import 'package:flutter_callkit_incoming/entities/entities.dart' as fci;
-import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart' as callkit;
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as webrtc_impl;
 import 'package:matrix/matrix.dart';
@@ -18,7 +16,7 @@ import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/ringer_vibration.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/utils/voip/background_call_service.dart';
-import 'package:fluffychat/utils/voip/callkit_channel.dart';
+import 'package:fluffychat/utils/voip/call_event_buffer.dart';
 import '../../utils/voip/user_media_manager.dart';
 import '../widgets/matrix.dart';
 
@@ -165,109 +163,28 @@ class VoipPlugin
   final MatrixState matrix;
   Client get client => matrix.client;
 
-  String? _callkitAcceptedId;
-  // Symmetric memo for decline: if the user declines from the lock screen
-  // before the m.call.invite has been synced, there is no CallSession to
-  // reject yet — remember the id so handleNewCall can reject it instead of
-  // ringing in-app for a call the user already declined.
-  String? _callkitDeclinedId;
-  // Set on cold start when activeCalls() reports an accepted callkit entry.
-  // The callkit entry's id does NOT match the Matrix call_id (callkit IDs
-  // are minted by the push payload, Matrix IDs come from m.call.invite),
-  // so we can't compare by id — we just remember "user has already accepted
-  // a call via callkit" and auto-answer the first incoming ringing call.
-  bool _callkitAcceptedOnColdStart = false;
-  // Timestamp when cold-start flag was set. callkit's activeCalls() can
-  // return STALE entries from a previous call that wasn't properly cleared
-  // (e.g. app was force-killed before handleCallEnded ran). Without a
-  // bound, the flag would auto-answer a brand-new call arriving hours
-  // later. We only honor the flag for a brief window after plugin init.
-  DateTime? _callkitAcceptedAt;
-  static const _callkitAcceptedTtl = Duration(seconds: 15);
-  StreamSubscription<fci.CallEvent?>? _callkitSubscription;
-  Future<void>? _callkitRestoreFuture;
+  late final CallEventBuffer _callEvents;
+  bool _disposed = false;
 
   VoipPlugin(this.matrix) {
+    // Before VoIP: it has to see each batch of call events first.
+    _callEvents = CallEventBuffer.of(client);
     voip = VoIP(client, this);
+    _callEvents.connect(hasCall);
     if (!kIsWeb) {
       final wb = WidgetsBinding.instance;
       wb.addObserver(this);
       didChangeAppLifecycleState(wb.lifecycleState);
-      if (PlatformInfos.isMobile) _initCallkit();
     }
     BackgroundCallService.instance.attach(client, this);
+    unawaited(_replayMissedEvents());
   }
 
-  @override
-  String? get currentCallId => voip.currentCID?.callId;
-
-  void _initCallkit() {
-    // Check if app was launched by the user accepting a call while it was killed.
-    // EventChannel events are not buffered, so the actionCallAccept event fires
-    // before our listener is registered. activeCalls() catches this case.
-    // Track the future so handleNewCall can await it and avoid a cold-start
-    // race where the m.call.invite arrives before _callkitAcceptedId is set.
-    _callkitRestoreFuture = _restoreCallkitAcceptedId();
-
-    _callkitSubscription?.cancel();
-    _callkitSubscription = callkit.FlutterCallkitIncoming.onEvent.listen((fci.CallEvent? event) {
-      switch (event?.event) {
-        case fci.Event.actionCallAccept:
-          Logs().i('[VOIP] callkit actionCallAccept id=${event?.body['id']}');
-          unawaited(RingerVibration.stop());
-          final callId = event?.body['id'] as String?;
-          _callkitDeclinedId = null;
-          // If handleNewCall already ran and the call is waiting, answer it now.
-          if (callId != null) {
-            final existing = voip.calls.entries
-                .where((e) => e.key.callId == callId)
-                .firstOrNull
-                ?.value;
-            if (existing != null) {
-              Logs().i('[VOIP] callkit accept: existing call found, answering directly');
-              // Answer first so the call transitions out of kRinging before
-              // the overlay's initState reads the state — otherwise the dialer
-              // briefly shows the answer/decline buttons again.
-              unawaited(_answerFromCallkit(existing));
-              if (overlayEntry == null) {
-                addCallingOverlay(callId, existing);
-              }
-              return;
-            }
-          }
-          Logs().i('[VOIP] callkit accept: storing id for auto-answer in handleNewCall');
-          // Otherwise store the ID so handleNewCall can auto-answer when it fires.
-          _callkitAcceptedId = callId;
-          break;
-        case fci.Event.actionCallDecline:
-          unawaited(RingerVibration.stop());
-          final callId = event?.body['id'] as String?;
-          _callkitAcceptedId = null;
-          if (callId != null) {
-            final existing = voip.calls.entries
-                .where((e) => e.key.callId == callId)
-                .firstOrNull
-                ?.value;
-            if (existing != null) {
-              existing.reject();
-            } else {
-              // Invite not synced yet — remember the decline so
-              // handleNewCall rejects it instead of ringing in-app.
-              Logs().i('[VOIP] callkit decline: no call yet, storing id for reject in handleNewCall');
-              _callkitDeclinedId = callId;
-            }
-          }
-          break;
-        case fci.Event.actionCallTimeout:
-        case fci.Event.actionCallEnded:
-          unawaited(RingerVibration.stop());
-          _callkitAcceptedId = null;
-          _callkitDeclinedId = null;
-          break;
-        default:
-          break;
-      }
-    });
+  /// Hands the calls to VoIP that arrived before it existed: the app was
+  /// started by a push, or the first sync was faster than the GUI.
+  Future<void> _replayMissedEvents() async {
+    await BackgroundCallService.instance.ready;
+    if (!_disposed) _callEvents.replay();
   }
 
   bool background = false;
@@ -302,55 +219,75 @@ class VoipPlugin
     background =
         (state == AppLifecycleState.detached ||
         state == AppLifecycleState.paused);
+    if (state == AppLifecycleState.resumed) unawaited(_takeOverRinging());
   }
 
-  Future<void> _restoreCallkitAcceptedId() async {
+  /// Callkit rang for a call that came in the background. Once the user opens
+  /// the app, our screen rings instead, so that answering there ends it all.
+  Future<void> _takeOverRinging() async {
+    final call = voip.calls[voip.currentCID];
+    if (call == null || call.isOutgoing || !call.isRinging) return;
+    if (!BackgroundCallService.instance.silenceCallkit(call.callId)) return;
     try {
-      final activeCalls = await CallkitChannel.activeCalls();
-      if (activeCalls is List) {
-        for (final c in activeCalls) {
-          if (c is Map) {
-            final id = c['id'] as String?;
-            // flutter_callkit_incoming v3 stores isAccepted:bool, not status:int.
-            final isAccepted = c['isAccepted'] as bool? ?? false;
-            if (id != null && isAccepted) {
-              Logs().i('[VOIP] Cold-start: callkit reports accepted call (callkit id=$id) — will auto-answer first ringing Matrix call within ${_callkitAcceptedTtl.inSeconds}s');
-              _callkitAcceptedOnColdStart = true;
-              _callkitAcceptedAt = DateTime.now();
-              break;
-            }
-          }
-        }
-      }
-    } catch (e) {
-      Logs().e('[VOIP] _restoreCallkitAcceptedId failed: $e');
-    }
+      // In case it still plays from before the app was left.
+      await UserMediaManager().stopRingingTone();
+    } catch (_) {}
+    if (call.isRinging) await playRingtone();
+  }
 
-    // The initial background sync (run before VoIP is created) may have
-    // already processed the m.call.invite event and advanced the sync token
-    // past it. If so, the incremental sync will never re-deliver it and
-    // handleNewCall would never fire. Replay the cached call events now so
-    // VoIP can process any invite that was missed before it subscribed.
-    if (_callkitAcceptedOnColdStart) {
-      final pending = client.onCallEvents.value;
-      if (pending != null && pending.isNotEmpty) {
-        Logs().i('[VOIP] Replaying ${pending.length} cached call event(s) for auto-answer');
-        client.onCallEvents.add(pending);
-      } else {
-        // No pending invite to auto-answer means the callkit entry is stale
-        // (left over from a previously-killed call). Drop the flag and clear
-        // callkit state so the next real call doesn't get auto-answered
-        // without user consent.
-        Logs().i('[VOIP] Cold-start flag set but no pending call events — treating as stale, clearing');
-        _callkitAcceptedOnColdStart = false;
-        _callkitAcceptedAt = null;
-        try {
-          await callkit.FlutterCallkitIncoming.endAllCalls();
-        } catch (e) {
-          Logs().w('[VOIP] endAllCalls failed: $e');
-        }
-      }
+  /// What the user decided for [callId] on the system incoming-call UI. Usable
+  /// from [registerListeners] on.
+  Future<CallkitDecision> callkitDecisionFor(String callId) =>
+      BackgroundCallService.instance.decisionFor(callId);
+
+  CallSession? _sessionFor(String callId) => voip.calls.entries
+      .where((e) => e.key.callId == callId)
+      .firstOrNull
+      ?.value;
+
+  @override
+  String? get currentCallId => voip.currentCID?.callId;
+
+  @override
+  bool hasCall(String callId) => _sessionFor(callId) != null;
+
+  @override
+  bool shouldRingOutside(String callId) {
+    final current = currentCallId;
+    if (current != null && current != callId) return false;
+    final state = _sessionFor(callId)?.state;
+    if (state == CallState.kCreateAnswer ||
+        state == CallState.kConnecting ||
+        state == CallState.kConnected) {
+      return false;
     }
+    // The app is visible, e.g. under the notification shade, and rings itself.
+    return background || _overlayCallId != callId;
+  }
+
+  @override
+  void onCallkitAccept(String callId) {
+    final call = _sessionFor(callId);
+    // Before it rings, a call has no media to answer with. handleNewCall
+    // answers it then.
+    if (call == null || call.isOutgoing || !call.isRinging) return;
+    Logs().i('[VOIP] callkit accept: answering $callId');
+    // Answer first so the call transitions out of kRinging before
+    // the overlay's initState reads the state — otherwise the dialer
+    // briefly shows the answer/decline buttons again.
+    unawaited(_answerFromCallkit(call));
+    if (overlayEntry == null) addCallingOverlay(callId, call);
+  }
+
+  @override
+  void onCallkitDecline(String callId) =>
+      unawaited(_sessionFor(callId)?.reject());
+
+  @override
+  void onCallkitHangup(String callId) {
+    final call = _sessionFor(callId);
+    if (call == null || call.callHasEnded) return;
+    unawaited(call.hangup(reason: CallErrorCode.userHangup));
   }
 
   // Scans the room's recent DB timeline for the com.trustwork.contact_request
@@ -581,77 +518,54 @@ class VoipPlugin
 
   @override
   Future<void> handleNewCall(CallSession call) async {
-    Logs().i('[VOIP] handleNewCall enter id=${call.callId} state=${call.state} acceptedId=$_callkitAcceptedId coldStartAccepted=$_callkitAcceptedOnColdStart restorePending=${_callkitRestoreFuture != null}');
-    // On cold start the m.call.invite can be processed before activeCalls()
-    // sets the cold-start flag. Wait for the restore so we don't fall
-    // through to the ringing-overlay path for a call the user already
-    // accepted.
-    if (_callkitRestoreFuture != null) {
-      try {
-        await _callkitRestoreFuture;
-      } catch (_) {}
-    }
-    Logs().i('[VOIP] handleNewCall after-restore id=${call.callId} acceptedId=$_callkitAcceptedId coldStartAccepted=$_callkitAcceptedOnColdStart');
+    if (!call.isOutgoing) {
+      final decision = await callkitDecisionFor(call.callId);
+      Logs().i('[VOIP] handleNewCall id=${call.callId} state=${call.state} callkit=${decision.name}');
 
-    // The user already declined this call from the lock screen before the
-    // invite was synced — reject it instead of ringing in-app. (Cold-start
-    // declines have no id to match, mirroring the accept limitation; callkit
-    // itself dismisses the lock-screen UI in that case.)
-    if (_callkitDeclinedId == call.callId) {
-      Logs().i('[VOIP] handleNewCall: call ${call.callId} was declined via callkit, rejecting');
-      _callkitDeclinedId = null;
-      try {
-        await call.reject();
-      } catch (e) {
-        Logs().w('[VOIP] reject after callkit decline failed: $e');
+      // While the SDK was creating the call, it dropped what came in for it.
+      final redelivered = _callEvents.redeliver(call.callId);
+
+      // The caller may have hung up by then, or the user declined on the lock
+      // screen. The SDK ends the call itself if it gets to see a hangup now.
+      if (_callEvents.isOver(call.callId)) {
+        if (!redelivered) {
+          await call.terminate(
+            CallParty.kLocal,
+            CallErrorCode.userHangup,
+            true,
+          );
+        }
+        return;
       }
-      unawaited(CallkitChannel.end(call.callId));
-      return;
-    }
 
-    // Cold-start auto-answer: if callkit reported an accepted call when we
-    // booted, the very first ringing Matrix call we see is the one the user
-    // accepted. The callkit id and Matrix call_id don't match, so we can't
-    // compare them — we just consume the flag here.
-    // Time-bound the flag: callkit's activeCalls() can return stale entries
-    // from previously killed calls. Without a TTL a brand-new call arriving
-    // hours later would be auto-answered against the user's consent.
-    final acceptedAt = _callkitAcceptedAt;
-    final flagFresh = acceptedAt != null &&
-        DateTime.now().difference(acceptedAt) < _callkitAcceptedTtl;
-    if (_callkitAcceptedOnColdStart && !flagFresh) {
-      Logs().i('[VOIP] Discarding stale cold-start accept flag (age=${acceptedAt == null ? 'null' : DateTime.now().difference(acceptedAt).inSeconds}s)');
-      _callkitAcceptedOnColdStart = false;
-      _callkitAcceptedAt = null;
-    }
-    final coldStartMatch = _callkitAcceptedOnColdStart &&
-        flagFresh &&
-        call.isRinging &&
-        !call.isOutgoing;
-    if (coldStartMatch) {
-      _callkitAcceptedOnColdStart = false;
-      _callkitAcceptedAt = null;
-    }
+      // If the user already accepted this very call on the system UI,
+      // auto-answer. The foreground service can be started here because the
+      // user has just interacted with the callkit notification — Android
+      // treats that as an eligible state for starting a microphone-type FGS.
+      if (decision == CallkitDecision.accepted && call.isRinging) {
+        Logs().i('[VOIP] handleNewCall: AUTO-ANSWER path id=${call.callId}');
+        // Answer before showing the overlay so the dialer doesn't briefly
+        // render the ringing UI (answer/decline buttons) on top of a call
+        // the user already accepted from the lock-screen callkit notification.
+        try {
+          await _answerFromCallkit(call);
+        } catch (e, s) {
+          // Show the call anyway; it must be possible to hang up.
+          Logs().e('[VOIP] answering ${call.callId} failed', e, s);
+        }
+        if (!call.callHasEnded) addCallingOverlay(call.callId, call);
+        return;
+      }
 
-    // If the user already accepted from the callkit lock-screen UI, auto-answer.
-    // The foreground service can be started here because the user has just
-    // interacted with the callkit notification — Android treats that as an
-    // eligible state for starting a microphone-type FGS.
-    if (_callkitAcceptedId == call.callId || coldStartMatch) {
-      Logs().i('[VOIP] handleNewCall: AUTO-ANSWER path id=${call.callId} (coldStart=$coldStartMatch)');
-      _callkitAcceptedId = null;
-      // Answer before showing the overlay so the dialer doesn't briefly
-      // render the ringing UI (answer/decline buttons) on top of a call
-      // the user already accepted from the lock-screen callkit notification.
-      await _answerFromCallkit(call);
-      Logs().i('[VOIP] handleNewCall: answered, state=${call.state}, adding overlay');
-      addCallingOverlay(call.callId, call);
-      return;
+      // The app is visible and rings itself, so callkit must not ring as well.
+      if (!background) {
+        BackgroundCallService.instance.silenceCallkit(call.callId);
+      }
     }
     Logs().i('[VOIP] handleNewCall: RINGING path (no auto-answer) id=${call.callId}');
 
     // The callkit accept handler may have answered this call and added its
-    // overlay while we were awaiting the restore future above — in that case
+    // overlay while we were awaiting its decision above — in that case
     // re-adding the overlay or starting the ringer would fight the live call.
     if (overlayEntry != null && _overlayCallId == call.callId) {
       Logs().i(
@@ -747,12 +661,12 @@ class VoipPlugin
 
   @override
   Future<void> handleCallEnded(CallSession session) async {
-    BackgroundCallService.instance.refreshSync();
+    _onCallOver(session);
     _answeredCallIds.remove(session.callId);
     _contactAcceptedCallIds.remove(session.callId);
     if (PlatformInfos.isMobile) {
       unawaited(RingerVibration.stop());
-      await CallkitChannel.end(session.callId);
+      await BackgroundCallService.instance.endCallkit(session.callId);
     }
     if (overlayEntry != null) {
       if (_heldOverlayCallId != session.callId) _removeOverlay();
@@ -775,19 +689,41 @@ class VoipPlugin
     // TODO: implement handleNewGroupCall
   }
 
+  /// [session] neither rings nor runs any more. Before anything else is done
+  /// about it: callkit's events for a call that is over are ignored, and in
+  /// the background the sync loop may stop.
+  void _onCallOver(CallSession session, {bool missed = false}) {
+    _callEvents.markOver(session.callId);
+    final backgroundCalls = BackgroundCallService.instance;
+    backgroundCalls.onSessionOver(session.callId);
+    if (session.isOutgoing || session.answeredByUs) return;
+    // Our own timer ended the ringing, or the caller did. A call turned away
+    // because of another one (busy) is none of these.
+    final timedOut = session.hangupReason == CallErrorCode.inviteTimeout;
+    if (!timedOut && (!missed || currentCallId != null)) return;
+    unawaited(
+      backgroundCalls.showMissedCall(
+        session.callId,
+        callerName: matrix.contactsCache.label(session.remoteUserId ?? ''),
+        isVideo: session.type == CallType.kVideo,
+      ),
+    );
+  }
+
   @override
   // TODO: implement canHandleNewCall
   bool get canHandleNewCall =>
-      voip.currentCID == null && voip.currentGroupCID == null;
+      !_disposed && voip.currentCID == null && voip.currentGroupCID == null;
 
   @override
   Future<void> handleMissedCall(CallSession session) async {
-    BackgroundCallService.instance.refreshSync();
+    if (_disposed) return;
+    _onCallOver(session, missed: true);
     _answeredCallIds.remove(session.callId);
     _contactAcceptedCallIds.remove(session.callId);
     if (PlatformInfos.isMobile) {
       unawaited(RingerVibration.stop());
-      await CallkitChannel.end(session.callId);
+      await BackgroundCallService.instance.endCallkit(session.callId);
     }
   }
 
@@ -797,8 +733,11 @@ class VoipPlugin
   @override
   Future<void> registerListeners(CallSession session) async {}
 
+  /// [voip] never cancels its client subscriptions, so it keeps getting call
+  /// events. After this it turns every call down without telling anybody.
   void dispose() {
-    _callkitSubscription?.cancel();
+    _disposed = true;
+    _callEvents.disconnect();
     BackgroundCallService.instance.detach(this);
     WidgetsBinding.instance.removeObserver(this);
   }

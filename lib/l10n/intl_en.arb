@@ -4116,6 +4116,10 @@
   "@callConnecting": {
     "description": "Status line on the call screen after answering, before the call connects"
   },
+  "callInProgress": "Call in progress",
+  "@callInProgress": {
+    "description": "Title of the notification shown while a call is running"
+  },
   "incomingCallIndicator": "INCOMING CALL",
   "@incomingCallIndicator": {
     "description": "Pill at the top of the call screen for an incoming call"
