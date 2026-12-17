@@ -9,16 +9,16 @@ import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/business_accounts/business_widgets.dart';
 import 'package:fluffychat/pages/contact_requests/contact_request_data_sheet.dart';
+import 'package:fluffychat/utils/accept_contact_request.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/extra_id_stamps.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
+import 'package:fluffychat/utils/trustwork_events.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'bubble_meta.dart';
 import 'chat_bubble.dart';
 import 'day_divider.dart';
-
-const _eventTypeAccepted = 'com.trustwork.contact_accepted';
 
 /// What the target did with an incoming contact request.
 enum ContactRequestOutcome { accepted, declined, blocked }
@@ -73,11 +73,21 @@ class ContactRequestActions extends ChangeNotifier {
       event.content.tryGet<String>('requester_matrix_id') ??
       'Unknown';
 
-  Future<void> accept(BuildContext context) => _act(
-    context,
-    ContactRequestOutcome.accepted,
-    TrustworkApiService.instance.acceptContactRequest,
-  );
+  Future<void> accept(BuildContext context) {
+    final matrix = Matrix.of(context);
+    // Refreshing the contacts unlocks the composer (gate P1) and flips the
+    // header to "(Verified)".
+    return _act(
+      context,
+      ContactRequestOutcome.accepted,
+      (id) => acceptContactRequest(
+        matrix,
+        requestId: id,
+        requesterMxid: requesterMatrixId,
+        room: event.room,
+      ),
+    );
+  }
 
   Future<void> decline(BuildContext context) => _act(
     context,
@@ -108,20 +118,6 @@ class ContactRequestActions extends ChangeNotifier {
       await call(id);
       _resolved = outcome;
       unawaited(matrix.refreshIncomingRequestCount());
-      if (outcome == ContactRequestOutcome.accepted) {
-        // The contacts cache's revision unlocks the composer (gate P1) and
-        // flips the header to "(Verified)".
-        unawaited(matrix.contactsCache.refresh(matrix.store));
-        // Mark as a DM so the call button and other DM affordances appear.
-        unawaited(event.room.addToDirectChat(event.senderId));
-        // Notify the requester's side via a room event (fire-and-forget;
-        // may fail silently if the room has restricted power levels).
-        unawaited(
-          event.room
-              .sendEvent({}, type: _eventTypeAccepted)
-              .catchError((_) => ''),
-        );
-      }
     } on DioException catch (e) {
       messenger.showSnackBar(
         SnackBar(content: Text(TrustworkApiService.friendlyError(e))),
@@ -216,7 +212,8 @@ class _ContactRequestBubbleState extends State<ContactRequestBubble> {
     _acceptanceSub = widget.event.room.client.onTimelineEvent.stream
         .where(
           (e) =>
-              e.roomId == widget.event.room.id && e.type == _eventTypeAccepted,
+              e.roomId == widget.event.room.id &&
+              e.type == contactAcceptedEventType,
         )
         .listen((_) {
           if (!mounted) return;
@@ -391,7 +388,12 @@ class _ContactRequestBubbleState extends State<ContactRequestBubble> {
               Text(
                 _accepted
                     ? l10n.connectionRequestAccepted
-                    : l10n.waitingForContactToRespond(_targetMatrixId),
+                    : l10n.waitingForContactToRespond(
+                        visibleName(
+                          _targetMatrixId,
+                          Matrix.of(context).contactsCache,
+                        ),
+                      ),
                 style: ChatBubble.textStyle(
                   tokens,
                   color: _accepted ? tokens.accept : foreground,

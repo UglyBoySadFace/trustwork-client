@@ -9,6 +9,7 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/call_to_connect.dart';
+import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
@@ -40,7 +41,7 @@ class UserDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final client = Matrix.of(context).client;
-    final dmRoomId = client.getDirectChatFromUserId(profile.userId);
+    final dmRoomId = findContactRoom(client, profile.userId)?.id;
     final displayname = Matrix.of(context).contactsCache.label(
       profile.userId,
     );
@@ -174,7 +175,7 @@ class UserDialog extends StatelessWidget {
                 final router = GoRouter.of(context);
                 final roomIdResult = await showFutureLoadingDialog(
                   context: context,
-                  future: () => client.startDirectChat(profile.userId),
+                  future: () => openContactChat(client, profile.userId),
                 );
                 final roomId = roomIdResult.result;
                 if (roomId == null) return;
@@ -285,20 +286,6 @@ Future<String?> _askForInitialMessage(BuildContext context) async {
   return result;
 }
 
-String? _findNewRoom(
-  Client client,
-  String targetMxid,
-  Set<String> knownRoomIds,
-) {
-  for (final room in client.rooms) {
-    if (knownRoomIds.contains(room.id)) continue;
-    if (room.getParticipants().any((m) => m.id == targetMxid)) {
-      return room.id;
-    }
-  }
-  return null;
-}
-
 class _SendRequestAction extends StatefulWidget {
   final String userId;
 
@@ -317,15 +304,18 @@ class _SendRequestActionState extends State<_SendRequestAction> {
     final router = GoRouter.of(context);
     setState(() => _sending = true);
     try {
-      final matrixClient = Matrix.of(context).client;
-      final knownRoomIds = matrixClient.rooms.map((r) => r.id).toSet();
-      await TrustworkApiService.instance.createContactRequest(
+      final client = Matrix.of(context).client;
+      final request = await TrustworkApiService.instance.createContactRequest(
         widget.userId,
         initialMessage: (message == null || message.isEmpty) ? null : message,
       );
       if (!mounted) return;
       Navigator.of(context).pop();
-      await _navigateToRequestRoom(router, matrixClient, widget.userId, knownRoomIds);
+      final roomId = request.matrixRoomId;
+      final room = roomId == null
+          ? null
+          : await waitForJoinedRoom(client, roomId);
+      router.go(room == null ? '/rooms' : '/rooms/${room.id}');
     } on DioException catch (e) {
       if (!mounted) return;
       if (e.response?.statusCode == 409) {
@@ -338,12 +328,13 @@ class _SendRequestActionState extends State<_SendRequestAction> {
         Navigator.of(context).pop();
         if (matrix.contactsCache.isContact(widget.userId)) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('You are already connected with this user.'),
-            ),
+            SnackBar(content: Text(L10n.of(context).alreadyConnected)),
           );
         } else {
-          router.go('/rooms/contacts/requests');
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(L10n.of(context).theyAskedYouFirst)),
+          );
+          router.go(incomingRequestLocation(matrix.client, widget.userId));
         }
         return;
       }
@@ -359,30 +350,6 @@ class _SendRequestActionState extends State<_SendRequestAction> {
       );
     } finally {
       if (mounted) setState(() => _sending = false);
-    }
-  }
-
-  Future<void> _navigateToRequestRoom(
-    GoRouter router,
-    Client matrixClient,
-    String targetMxid,
-    Set<String> knownRoomIds,
-  ) async {
-    if (!mounted) return;
-    var roomId = _findNewRoom(matrixClient, targetMxid, knownRoomIds);
-    if (roomId == null) {
-      await for (final _ in matrixClient.onSync.stream.timeout(
-        const Duration(seconds: 10),
-        onTimeout: (sink) => sink.close(),
-      )) {
-        roomId = _findNewRoom(matrixClient, targetMxid, knownRoomIds);
-        if (roomId != null) break;
-      }
-    }
-    if (roomId != null) {
-      router.go('/rooms/$roomId');
-    } else {
-      router.go('/rooms');
     }
   }
 
@@ -431,12 +398,14 @@ class _CallToConnectActionState extends State<_CallToConnectAction> {
         case CallToConnectRoomUnavailable():
           Navigator.of(context).pop();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Room not available — request sent.')),
+            SnackBar(
+              content: Text(L10n.of(context).callToConnectRoomUnavailable),
+            ),
           );
         case CallToConnectBusy():
           Navigator.of(context).pop();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('You are already in a call.')),
+            SnackBar(content: Text(L10n.of(context).alreadyInACall)),
           );
       }
     } on DioException catch (e) {
@@ -451,12 +420,13 @@ class _CallToConnectActionState extends State<_CallToConnectAction> {
         Navigator.of(context).pop();
         if (matrix.contactsCache.isContact(widget.userId)) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('You are already connected with this user.'),
-            ),
+            SnackBar(content: Text(L10n.of(context).alreadyConnected)),
           );
         } else {
-          router.go('/rooms/contacts/requests');
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(L10n.of(context).theyAskedYouFirst)),
+          );
+          router.go(incomingRequestLocation(matrix.client, widget.userId));
         }
         return;
       }

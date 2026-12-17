@@ -45,6 +45,7 @@ import 'package:fluffychat/pages/dialer/widgets/caller_header.dart';
 import 'package:fluffychat/pages/dialer/widgets/caller_shares_card.dart';
 import 'package:fluffychat/pages/dialer/widgets/incoming_call_view.dart';
 import 'package:fluffychat/pages/dialer/widgets/post_call_summary.dart';
+import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
 import 'package:fluffychat/utils/data_sharing/individual_sharing_store.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
@@ -288,7 +289,7 @@ class MyCallingPage extends State<Calling> {
     _isOutgoing = call.isOutgoing;
     _voipPlugin = Matrix.of(context).voipPlugin;
     _identity = CallerIdentityViewModel(
-      peerMxid: call.room.directChatMatrixID ?? call.remoteUserId,
+      peerMxid: _peerMxid,
       isOutgoing: _isOutgoing,
       contactsCache: Matrix.of(context).contactsCache,
       fallbackName: call.room.getLocalizedDisplayname(),
@@ -307,7 +308,7 @@ class MyCallingPage extends State<Calling> {
     );
     _infoRequest = InfoRequestViewModel(
       request: (fields) async {
-        final mxId = call.room.directChatMatrixID;
+        final mxId = _peerMxid;
         final service =
             Matrix.of(context).dataSharingServices[widget.client.clientName];
         if (mxId == null || service == null) {
@@ -326,6 +327,10 @@ class MyCallingPage extends State<Calling> {
       _wireCalleeProactiveReceive();
     }
   }
+
+  /// Who the call is with. A stranger's request room isn't in `m.direct`
+  /// before it is accepted, on neither side.
+  String? get _peerMxid => call.remoteUserId ?? roomPartner(call.room);
 
   void _wireCalleeProactiveReceive() {
     final service = Matrix.of(context)
@@ -374,7 +379,7 @@ class MyCallingPage extends State<Calling> {
 
     // What the peer gets: their individual override, else the global
     // defaults.
-    final peerId = call.room.directChatMatrixID;
+    final peerId = _peerMxid;
     _cachedSharingPrefs =
         (peerId == null
             ? SharingPreferencesCache.read(matrix.store)
@@ -405,7 +410,7 @@ class MyCallingPage extends State<Calling> {
   }
 
   void _autoProactiveShare(DataSharingService service) {
-    final calleeId = call.room.directChatMatrixID;
+    final calleeId = _peerMxid;
     if (calleeId == null) {
       Logs().i('[DATA-SHARING] _autoProactiveShare: skipped — not a 1:1 room');
       return;
@@ -509,7 +514,7 @@ class MyCallingPage extends State<Calling> {
   }
 
   Future<void> _showRequestInfoSheet() async {
-    final mxId = call.room.directChatMatrixID;
+    final mxId = _peerMxid;
     if (mxId == null) return;
     final service =
         Matrix.of(context).dataSharingServices[widget.client.clientName];
@@ -912,7 +917,7 @@ class MyCallingPage extends State<Calling> {
     VoidCallback onMinimize,
   ) {
     final l10n = L10n.of(context);
-    final callerMxId = call.room.directChatMatrixID;
+    final callerMxId = _peerMxid;
     final canRequestInfo = callerMxId != null;
     // Decline-with-message is only offered when the caller is already a
     // contact. On a call-to-connect delivery call the caller is a stranger and

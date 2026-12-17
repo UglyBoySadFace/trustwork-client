@@ -5,15 +5,19 @@ import 'package:flutter/foundation.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
+import 'package:fluffychat/utils/groups/group_room_extension.dart';
 import 'package:fluffychat/utils/groups/groups_service.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:fluffychat/utils/trustwork_events.dart';
 
 /// Returns the correct display title for [room], overriding SDK-generated names
 /// for contact-request rooms where Matrix profiles are intentionally blank.
 ///
 /// Rules:
-/// - Pending CR room, I'm the sender   → "Pending request"
+/// - Pending CR room, I'm the sender   → the number I sent it to (their name is
+///   hidden until they accept)
 /// - Pending CR room, I'm the receiver → requester_display_name from event
 /// - CR room, contact now accepted      → name from ContactsCache
 /// - All other rooms                   → existing label / getLocalizedDisplayname
@@ -33,11 +37,11 @@ String contactRequestRoomTitle(Room room, ContactsCache cache, L10n l10n) {
     }
 
     if (crEvent.senderId == myId) {
-      return 'Pending request';
+      return otherMxid.isEmpty
+          ? l10n.pendingRequest
+          : visibleName(otherMxid, cache);
     }
-    final requester =
-        crEvent.content.tryGet<String>('requester_display_name') ??
-        requesterMxid;
+    final requester = trustworkEventSender(crEvent, cache);
     // Sent on behalf of a company: say so, a bare name would read as a
     // private person.
     final business = contactRequestBusiness(crEvent);
@@ -49,9 +53,19 @@ String contactRequestRoomTitle(Room room, ContactsCache cache, L10n l10n) {
   final group = GroupsService.instance.findByMatrixRoomId(room.id);
   if (group != null) return group.name;
 
-  final dmId = room.directChatMatrixID;
-  return dmId != null
-      ? cache.label(dmId)
+  // A room made only to deliver a card (e.g. a group invite from someone I
+  // don't know yet): the card says who it is from.
+  final card = room.lastEvent;
+  if (card != null &&
+      card.senderId != room.client.userID &&
+      trustworkCardEventTypes.contains(card.type) &&
+      !room.isGroupRoom) {
+    return trustworkEventSender(card, cache);
+  }
+
+  final partner = roomPartner(room);
+  return partner != null
+      ? visibleName(partner, cache)
       : room.getLocalizedDisplayname(MatrixLocals(l10n));
 }
 
@@ -72,11 +86,16 @@ ContactBusiness? roomBusiness(Room room, ContactsCache cache) {
   return pending == null ? null : contactRequestBusiness(pending);
 }
 
-bool _isCallEvent(Event? event) => event?.type.startsWith('m.call.') == true;
+/// Whether [event] says nothing about a contact request sent before it: a call
+/// (e.g. a call-to-connect ring, `lib/utils/call_to_connect.dart`) or another
+/// Trustwork card (asking the requester for more information). Only an
+/// ordinary message shows that the request is history.
+bool _leavesRequestOpen(Event event) =>
+    event.type.startsWith('m.call.') || event.type.startsWith('com.trustwork.');
 
 /// Contact-request events that are no longer a room's `lastEvent` because
-/// call events (e.g. a call-to-connect ring, `lib/utils/call_to_connect.dart`)
-/// landed after them. Filled by [scan] from the room's recent DB timeline.
+/// calls or other Trustwork cards landed after them. Filled by [scan] from
+/// the room's recent DB timeline.
 abstract final class ContactRequestEventIndex {
   static final Map<String, Event> _latest = {};
   static final Map<String, String> _scannedLastEventIds = {};
@@ -99,10 +118,13 @@ abstract final class ContactRequestEventIndex {
     revision.value++;
   }
 
-  /// Scans [room] once per call-type `lastEvent`; no-op otherwise.
+  /// Scans [room] once per `lastEvent` that may hide a request; no-op
+  /// otherwise.
   static void ensureScanned(Room room) {
     final lastEvent = room.lastEvent;
-    if (lastEvent == null || !_isCallEvent(lastEvent)) return;
+    if (lastEvent == null || !_leavesRequestOpen(lastEvent)) return;
+    // The request itself needs no index while it is the last event.
+    if (lastEvent.type == contactRequestEventType) return;
     if (_scannedLastEventIds[room.id] == lastEvent.eventId) return;
     _scannedLastEventIds[room.id] = lastEvent.eventId;
     unawaited(scan(room));
@@ -136,12 +158,12 @@ abstract final class ContactRequestEventIndex {
 }
 
 /// The latest `com.trustwork.contact_request` of [room] that still describes
-/// it: the `lastEvent`, or (when only `m.call.*` events came after it) the
-/// newest one from room state or [ContactRequestEventIndex].
+/// it: the `lastEvent`, or (when only calls and Trustwork cards came after
+/// it) the newest one from room state or [ContactRequestEventIndex].
 Event? latestContactRequestEvent(Room room) {
   final lastEvent = room.lastEvent;
   if (lastEvent?.type == contactRequestEventType) return lastEvent;
-  if (lastEvent != null && !_isCallEvent(lastEvent)) return null;
+  if (lastEvent != null && !_leavesRequestOpen(lastEvent)) return null;
   final state = room.getState(contactRequestEventType);
   final candidates = [
     if (state is Event) state,
@@ -188,7 +210,7 @@ bool canChangeStateInRoom(Room room, ContactsCache cache, String eventType) =>
 /// What the chat header's status line says about the other side of a room
 /// (logic-map gate L6).
 enum ChatContactStatus {
-  /// Groups, self-chat, the requester's own "Pending request" room and DMs
+  /// Groups, self-chat, the requester's own pending request and DMs
   /// with someone who isn't an accepted contact: no status line.
   none,
 

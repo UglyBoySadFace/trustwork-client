@@ -1,6 +1,8 @@
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/accept_contact_request.dart';
+import 'package:fluffychat/utils/trustwork_events.dart';
 
 /// Hidden encrypted twins of the visible chat rules. Every Trustwork chat is
 /// presented as encrypted, so one toggle drives both rules.
@@ -80,6 +82,10 @@ extension PushRuleExtension on PushRule {
         return l10n.notificationRuleGroupInvite;
       case 'com.trustwork.suggestion_created':
         return l10n.notificationRuleSuggestionCreated;
+      case contactAcceptedEventType:
+        return l10n.notificationRuleContactAccepted;
+      case businessInviteEventType:
+        return l10n.notificationRuleBusinessInvite;
       default:
         return ruleId.split('.').last.replaceAll('_', ' ').capitalize();
     }
@@ -135,6 +141,10 @@ extension PushRuleExtension on PushRule {
         return l10n.notificationRuleGroupInviteDescription;
       case 'com.trustwork.suggestion_created':
         return l10n.notificationRuleSuggestionCreatedDescription;
+      case contactAcceptedEventType:
+        return l10n.notificationRuleContactAcceptedDescription;
+      case businessInviteEventType:
+        return l10n.notificationRuleBusinessInviteDescription;
       default:
         return l10n.unknownPushRule(ruleId);
     }

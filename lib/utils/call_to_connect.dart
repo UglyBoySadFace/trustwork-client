@@ -1,5 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:matrix/matrix.dart';
 
+import 'package:fluffychat/utils/accept_contact_request.dart';
+import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 
@@ -25,16 +28,22 @@ class CallToConnectBusy extends CallToConnectOutcome {
   const CallToConnectBusy();
 }
 
-/// Shared call-to-connect flow used by both entry points (the new-private-chat
-/// page and the user dialog): create the contact request, open the 1:1 DM
-/// room, stamp it with the request id so the callee-side auto-accept can find
-/// it, then place a voice call. [extraId] is set when the user dialled one
-/// of the callee's Extra IDs: the callee sees why they're being called.
+/// Shared call-to-connect flow used by every entry point: create the contact
+/// request, then place a voice call in the request's own room. [extraId] is
+/// set when the user dialled one of the callee's Extra IDs: the callee sees
+/// why they're being called.
+///
+/// The middleware creates one room per pair and joins both people, so the
+/// call rides the same chat as the request card, also when a text request
+/// was sent before. Never open a DM for it: the homeserver doesn't let a
+/// requester invite the target, and the two would end up with two chats.
+///
+/// When the callee has asked for contact themselves (the middleware answers
+/// 409), calling them back accepts that request, like answering their call.
 ///
 /// Returns a [CallToConnectOutcome] describing what happened. Throws
 /// (`DioException` / other) on API or Matrix failures so each caller keeps its
-/// own error handling — notably the 409 "already contacts / already pending"
-/// branch that the two sites handle differently.
+/// own error handling.
 Future<CallToConnectOutcome> startCallToConnect({
   required MatrixState matrix,
   required String mxid,
@@ -48,38 +57,65 @@ Future<CallToConnectOutcome> startCallToConnect({
     return const CallToConnectBusy();
   }
 
-  final client = matrix.client;
-  final message = (initialMessage == null || initialMessage.isEmpty)
-      ? null
-      : initialMessage;
-  final outgoing = await TrustworkApiService.instance.createContactRequest(
+  final room = await contactRoomForCall(
+    matrix,
     mxid,
-    initialMessage: message,
+    initialMessage: initialMessage,
     extraId: extraId,
   );
-
-  // The backend creates a contact-request room where the caller is not a
-  // member, so use a 1:1 DM room for the call. startDirectChat already waits
-  // for the room to appear in sync; waitForRoomInSync is a belt-and-braces
-  // fallback in case it hasn't fully materialized yet.
-  final callRoomId = await client.startDirectChat(mxid);
-  var room = client.getRoomById(callRoomId);
-  if (room == null) {
-    try {
-      await client.waitForRoomInSync(callRoomId, join: true);
-    } catch (_) {}
-    room = client.getRoomById(callRoomId);
-  }
   if (room == null) return const CallToConnectRoomUnavailable();
-
-  // Stamp the contact request ID so the callee-side auto-accept can find it.
-  await room.sendEvent(
-    {'request_id': outgoing.id},
-    type: 'com.trustwork.contact_request',
-  );
 
   // Re-check in case a call became live during the awaits above.
   if (voip.voip.currentCID != null) return const CallToConnectBusy();
   await voip.voip.inviteToCall(room, CallType.kVoice);
-  return CallToConnectStarted(callRoomId);
+  return CallToConnectStarted(room.id);
+}
+
+/// The room to call [mxid] in: the one of the contact request sent here (or
+/// of the one they sent me, which this accepts), or our chat when we turn out
+/// to be contacts already. Null when it didn't sync in time.
+Future<Room?> contactRoomForCall(
+  MatrixState matrix,
+  String mxid, {
+  String? initialMessage,
+  int? extraId,
+}) async {
+  final client = matrix.client;
+  try {
+    final request = await TrustworkApiService.instance.createContactRequest(
+      mxid,
+      initialMessage: initialMessage == null || initialMessage.isEmpty
+          ? null
+          : initialMessage,
+      extraId: extraId,
+    );
+    final accepted = request.status == 'accepted';
+    if (request.matrixRoomId case final roomId?) {
+      // An accepted contact's stored room may be long gone, so don't wait for
+      // it as long as for a room that has just been created.
+      final room = await waitForJoinedRoom(
+        client,
+        roomId,
+        timeout: Duration(seconds: accepted ? 3 : 10),
+      );
+      if (room != null || !accepted) return room;
+    }
+    if (!accepted) return null;
+    // Contacts already (the cache was stale), e.g. through a group.
+    return await waitForJoinedRoom(client, await openContactChat(client, mxid));
+  } on DioException catch (e) {
+    if (e.response?.statusCode != 409) rethrow;
+    final incoming = await TrustworkApiService.instance
+        .getIncomingContactRequests();
+    final request = incoming
+        .where((r) => r.requester.matrixUserId == mxid)
+        .firstOrNull;
+    if (request == null) rethrow;
+    return acceptContactRequest(
+      matrix,
+      requestId: request.id,
+      requesterMxid: mxid,
+      inCall: true,
+    );
+  }
 }

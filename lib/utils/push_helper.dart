@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'package:api_client/api_client.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart' as fci;
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
@@ -15,6 +16,7 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/accept_contact_request.dart';
 import 'package:fluffychat/utils/client_download_content_extension.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
@@ -23,25 +25,10 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/ringer_vibration.dart';
+import 'package:fluffychat/utils/trustwork_api_service.dart';
+import 'package:fluffychat/utils/trustwork_events.dart';
 
 const notificationAvatarDimension = 128;
-
-/// True when [event] is a `com.trustwork.group_invite` addressed to a
-/// different user than [localUserId]. The middleware bot is always the
-/// sender of this event type, so both the admin who sent the invite and the
-/// invitee are room members and would otherwise both get pushed — the
-/// homeserver's "don't push the sender their own event" suppression doesn't
-/// help here since neither human is the sender.
-///
-/// Fails open (returns false, i.e. don't suppress) when the event isn't a
-/// group invite or carries no `invitee_matrix_id`, so a malformed event
-/// never silently swallows a real invite notification.
-@visibleForTesting
-bool isGroupInviteForOtherUser(Event event, String? localUserId) {
-  if (event.type != 'com.trustwork.group_invite') return false;
-  final inviteeId = event.content.tryGet<String>('invitee_matrix_id');
-  return inviteeId != null && inviteeId != localUserId;
-}
 
 /// True when the app is currently visible to the user. When true we skip the
 /// callkit incoming UI — the in-app dialer overlay is enough, and showing
@@ -70,7 +57,10 @@ Future<void> pushHelper(
       Logs().i('Skipping callkit (push fast-path): app is in foreground, in-app dialer will handle it');
     } else {
       try {
-        await _showCallkitIncomingFromPush(notification);
+        // Sync on, or a caller who hangs up keeps ringing here until the
+        // timeout (no push tells about a hangup).
+        client?.backgroundSync = true;
+        await _showCallkitIncomingFromPush(notification, client);
       } catch (e, s) {
         Logs().e('Failed to show callkit from push payload', e, s);
       }
@@ -144,17 +134,67 @@ fci.CallKitParams _trustworkCallKitParams({
   ),
 );
 
-Future<void> _showCallkitIncomingFromPush(PushNotification notification) async {
+Future<void> _showCallkitIncomingFromPush(
+  PushNotification notification,
+  Client? client,
+) async {
   final callId =
       (notification.content?['call_id'] as String?) ??
       notification.eventId ??
       'unknown_call';
-  final callerName =
-      notification.senderDisplayName ?? notification.sender ?? 'Unknown';
+  final sender = notification.sender;
+  final callerName = sender == null
+      ? 'Trustwork'
+      : await incomingCallerName(
+          sender,
+          room: client?.getRoomById(notification.roomId ?? ''),
+          contactsCache: ContactsCache()
+            ..loadFromStore(await AppSettings.init()),
+        );
   await FlutterCallkitIncoming.showCallkitIncoming(
     _trustworkCallKitParams(callId: callId, callerName: callerName),
   );
   unawaited(RingerVibration.start());
+}
+
+/// What the phone's incoming-call screen calls the caller [mxid]: my
+/// contact's name, else the name on the contact request they ring with
+/// ("Name (Company)" for a business), else their Trustwork number. Matrix
+/// profiles are blank, so the push itself only has the raw Matrix ID.
+///
+/// The request is asked from the middleware when [room] doesn't have it yet;
+/// ringing doesn't wait for a slow answer.
+@visibleForTesting
+Future<String> incomingCallerName(
+  String mxid, {
+  required Room? room,
+  required ContactsCache contactsCache,
+  Future<Iterable<IncomingContactRequest>> Function()? loadRequests,
+  Duration timeout = const Duration(seconds: 2),
+}) async {
+  if (contactsCache.isContact(mxid)) return contactsCache.label(mxid);
+  String named(String name, String? company) =>
+      company == null ? name : '$name ($company)';
+  final card = room == null ? null : latestContactRequestEvent(room);
+  if (card != null && card.senderId == mxid) {
+    final name = trustworkEventSender(card, contactsCache);
+    return named(name, contactRequestBusiness(card)?.name);
+  }
+  try {
+    final requests =
+        await (loadRequests ??
+                TrustworkApiService.instance.getIncomingContactRequests)()
+            .timeout(timeout);
+    final request = requests
+        .where((r) => r.requester.matrixUserId == mxid)
+        .firstOrNull;
+    if (request != null && request.requester.displayName.isNotEmpty) {
+      return named(request.requester.displayName, request.business?.name);
+    }
+  } catch (e) {
+    Logs().w('[Push] looking up the caller $mxid failed: $e');
+  }
+  return visibleName(mxid, contactsCache);
 }
 
 Future<void> _tryPushHelper(
@@ -211,13 +251,14 @@ Future<void> _tryPushHelper(
   }
   Logs().v('Push helper got notification event of type ${event.type}.');
 
-  if (isGroupInviteForOtherUser(event, client.userID)) {
-    Logs().v('Group invite event is not addressed to this user, skipping.');
+  if (isSilentEvent(event, client.userID)) {
+    Logs().v('Nothing to tell this user about the ${event.type}, skipping.');
     return;
   }
 
   // Middleware-sourced names for callers/senders — Matrix profiles are blank.
-  final contactsCache = ContactsCache()..loadFromStore(await AppSettings.init());
+  final store = await AppSettings.init();
+  final contactsCache = ContactsCache()..loadFromStore(store);
 
   if (event.type.startsWith('m.call')) {
     // make sure bg sync is on (needed to update hold, unhold events)
@@ -245,7 +286,11 @@ Future<void> _tryPushHelper(
       return;
     }
     final callId = (event.content['call_id'] as String?) ?? event.eventId;
-    final callerName = contactsCache.label(event.senderId);
+    final callerName = await incomingCallerName(
+      event.senderId,
+      room: event.room,
+      contactsCache: contactsCache,
+    );
     await FlutterCallkitIncoming.showCallkitIncoming(
       _trustworkCallKitParams(callId: callId, callerName: callerName),
     );
@@ -264,8 +309,23 @@ Future<void> _tryPushHelper(
   l10n ??= await L10n.delegate.load(PlatformDispatcher.instance.locale);
   final matrixLocals = MatrixLocals(l10n);
 
+  if (event.type == contactAcceptedEventType &&
+      !contactsCache.isContact(event.senderId)) {
+    // They became a contact just now; their name may be shown from here on.
+    try {
+      await contactsCache.refresh(store).timeout(const Duration(seconds: 5));
+    } catch (e) {
+      Logs().w('[Push] refreshing contacts failed: $e');
+    }
+  }
+
+  // The room may not have synced yet, so a Trustwork card brings its own title.
+  final card = trustworkNotification(event, contactsCache, l10n);
+
   // Calculate the body
-  final body = event.type == EventTypes.Encrypted
+  final body = card != null
+      ? card.body
+      : event.type == EventTypes.Encrypted
       ? l10n.newMessageInFluffyChat
       : await event.calcLocalizedBody(
           matrixLocals,
@@ -322,7 +382,7 @@ Future<void> _tryPushHelper(
 
   final id = notification.roomId.hashCode;
 
-  final senderName = contactsCache.label(event.senderId);
+  final senderName = card?.title ?? visibleName(event.senderId, contactsCache);
   // Show notification
 
   final newMessage = Message(
@@ -344,7 +404,8 @@ Future<void> _tryPushHelper(
       : null;
   messagingStyleInformation?.messages?.add(newMessage);
 
-  final roomName = contactRequestRoomTitle(event.room, contactsCache, l10n);
+  final roomName =
+      card?.title ?? contactRequestRoomTitle(event.room, contactsCache, l10n);
 
   // No quick reply into an unaccepted incoming contact request (gate P1):
   // neither on the request itself nor on anything else while it is pending.
@@ -399,14 +460,16 @@ Future<void> _tryPushHelper(
           groupConversation: !event.room.isDirectChat,
           messages: [newMessage],
         ),
-    ticker: event.calcLocalizedBodyFallback(
-      matrixLocals,
-      plaintextBody: true,
-      withSenderNamePrefix: !event.room.isDirectChat,
-      hideReply: true,
-      hideEdit: true,
-      removeMarkdown: true,
-    ),
+    ticker: card != null
+        ? '${card.title}: ${card.body}'
+        : event.calcLocalizedBodyFallback(
+            matrixLocals,
+            plaintextBody: true,
+            withSenderNamePrefix: !event.room.isDirectChat,
+            hideReply: true,
+            hideEdit: true,
+            removeMarkdown: true,
+          ),
     importance: Importance.high,
     priority: Priority.max,
     groupKey: event.room.spaceParents.firstOrNull?.roomId ?? 'rooms',
@@ -437,7 +500,7 @@ Future<void> _tryPushHelper(
     iOS: iOSPlatformChannelSpecifics,
   );
 
-  final title = contactRequestRoomTitle(event.room, contactsCache, l10n);
+  final title = roomName;
 
   if (PlatformInfos.isAndroid && messagingStyleInformation == null) {
     await _setShortcut(event, l10n, title, roomAvatarFile);

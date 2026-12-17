@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/contact_requests/contact_request_data_sheet.dart';
+import 'package:fluffychat/utils/accept_contact_request.dart';
 import 'package:fluffychat/utils/extra_id_stamps.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -66,23 +67,11 @@ class _IncomingRequestsTabState extends State<IncomingRequestsTab> {
   Future<void> _accept(IncomingContactRequest req) async {
     setState(() => _processingIds.add(req.id));
     try {
-      await TrustworkApiService.instance.acceptContactRequest(req.id);
-      if (!mounted) return;
-      await Matrix.of(context).contactsCache.refresh(Matrix.of(context).store);
-      final mxid = req.requester.matrixUserId;
-      if (mxid != null && mxid.isNotEmpty) {
-        final client = Matrix.of(context).client;
-        final room = client.rooms
-            .where((r) {
-              final ids =
-                  r.getParticipants().map((m) => m.id).toSet();
-              return ids.contains(mxid) &&
-                  ids.contains(client.userID) &&
-                  ids.length == 2;
-            })
-            .firstOrNull;
-        if (room != null) unawaited(room.addToDirectChat(mxid));
-      }
+      await acceptContactRequest(
+        Matrix.of(context),
+        requestId: req.id,
+        requesterMxid: req.requester.matrixUserId ?? '',
+      );
       if (!mounted) return;
       await _load();
     } on DioException catch (e) {
