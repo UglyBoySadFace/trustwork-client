@@ -664,23 +664,25 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
     }
     Logs().i('[VOIP] handleNewCall: RINGING path (no auto-answer) id=${call.callId}');
 
-    // The callkit accept handler may have answered this call and added its
-    // overlay while we were awaiting the restore future above — in that case
-    // re-adding the overlay or starting the ringer would fight the live call.
-    if (overlayEntry != null && _overlayCallId == call.callId) {
-      Logs().i(
-        '[VOIP] handleNewCall: overlay for ${call.callId} already shown, skipping ringing path',
-      );
+    // Show the call screen immediately — don't wait for foreground service
+    // setup. A no-op for an incoming call that [registerListeners] already
+    // shows, or that the callkit accept handler answered while we awaited the
+    // restore future above.
+    addCallingOverlay(call.callId, call);
+    if (call.isOutgoing) {
+      // Keeps the microphone and the process alive when the caller leaves the
+      // app or locks the phone. Allowed here: the user just placed the call
+      // from the open app and the microphone is already in use.
+      if (PlatformInfos.isAndroid) {
+        unawaited(_startForegroundService(call, bringToFront: false));
+      }
       return;
     }
-
-    // Show the call screen immediately — don't wait for foreground service setup.
     // We deliberately do NOT start the foreground service here: on Android 14+
     // (targetSDK 34+) starting a microphone-type FGS while the call is still
     // ringing throws SecurityException and triggers a 5-second restart loop.
     // The service is started by the dialer when the user actually answers.
-    addCallingOverlay(call.callId, call);
-    if (call.isRinging && !call.isOutgoing) {
+    if (call.isRinging && !isAnswering(call.callId)) {
       unawaited(RingerVibration.start());
     }
   }
@@ -691,6 +693,10 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   // callkit notification action) would both run createAnswer on the same
   // peer connection.
   final _answeredCallIds = <String>{};
+
+  /// Whether the user accepted this call, though it may still be [CallState]
+  /// ringing until the answer is under way.
+  bool isAnswering(String callId) => _answeredCallIds.contains(callId);
 
   /// Single funnel for answering a call — all answer paths (callkit accept,
   /// cold-start auto-answer, dialer answer button) must go through here so
@@ -713,7 +719,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   /// which Android treats as an eligible state for a microphone-type FGS.
   Future<void> _answerFromCallkit(CallSession call) async {
     if (PlatformInfos.isAndroid) {
-      unawaited(_startForegroundService());
+      unawaited(_startForegroundService(call));
     }
     // If this call arrived in a contact-request delivery room, accept the
     // request so the room unlocks. Fire-and-forget alongside the call answer.
@@ -724,15 +730,29 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   /// Called by the dialer when the user answers a call from the in-app overlay.
   /// Starts the microphone-type foreground service so mic capture survives
   /// the app going to background after accept.
-  Future<void> onCallAnswered() async {
+  Future<void> onCallAnswered(CallSession call) async {
     if (PlatformInfos.isAndroid) {
-      unawaited(_startForegroundService());
+      // The same call may be ringing in callkit when the user opened the app
+      // by its icon. Not endCall: for a call that wasn't accepted in callkit
+      // it fires the decline event, and our listener would reject the call.
+      unawaited(
+        callkit.FlutterCallkitIncoming.hideCallkitIncoming(
+          fci.CallKitParams(id: call.callId),
+        ),
+      );
+      unawaited(_startForegroundService(call));
     }
   }
 
-  Future<void> _startForegroundService() async {
+  // The call that was answered from outside the app, which opened it. When it
+  // ends, the user goes back to where they were.
+  String? _openedAppForCallId;
+
+  Future<void> _startForegroundService(
+    CallSession call, {
+    bool bringToFront = true,
+  }) async {
     try {
-      final wasForeground = await FlutterForegroundTask.isAppOnForeground;
       // When the app is already in the foreground, don't relaunch the
       // activity or wake up the screen — those calls trigger an Activity
       // re-create on some OEMs (observed on OnePlus/ColorOS), which tears
@@ -740,20 +760,23 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       // then calls call.cleanUp(), terminating the call we just answered.
       // Only set lock-screen visibility / launch-app when the user
       // actually needs the app brought to front.
-      if (wasForeground != true) {
+      if (bringToFront && !await FlutterForegroundTask.isAppOnForeground) {
+        _openedAppForCallId = call.callId;
         FlutterForegroundTask.setOnLockScreenVisibility(true);
         FlutterForegroundTask.wakeUpScreen();
         FlutterForegroundTask.launchApp();
       }
-      await matrix.store.setString(
-        'wasForeground',
-        wasForeground == true ? 'true' : 'false',
-      );
+      if (call.callHasEnded) return;
       await FlutterForegroundTask.startService(
         serviceTypes: [ForegroundServiceTypes.microphone],
         notificationTitle: 'Call in progress',
         notificationText: 'Trustwork call active',
       );
+      // Ended while the service was starting: handleCallEnded had nothing to
+      // stop yet.
+      if (call.callHasEnded && voip.currentCID == null) {
+        await FlutterForegroundTask.stopService();
+      }
     } catch (e) {
       Logs().e('VOIP foreground failed $e');
     }
@@ -763,18 +786,21 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   Future<void> handleCallEnded(CallSession session) async {
     _answeredCallIds.remove(session.callId);
     _contactAcceptedCallIds.remove(session.callId);
+    if (_overlayCallId == session.callId &&
+        _heldOverlayCallId != session.callId) {
+      _removeOverlay();
+    }
+    if (PlatformInfos.isAndroid) {
+      FlutterForegroundTask.setOnLockScreenVisibility(false);
+      FlutterForegroundTask.stopService();
+      if (_openedAppForCallId == session.callId) {
+        FlutterForegroundTask.minimizeApp();
+      }
+      _openedAppForCallId = null;
+    }
     if (PlatformInfos.isMobile) {
       unawaited(RingerVibration.stop());
       await callkit.FlutterCallkitIncoming.endCall(session.callId);
-    }
-    if (overlayEntry != null) {
-      if (_heldOverlayCallId != session.callId) _removeOverlay();
-      if (PlatformInfos.isAndroid) {
-        FlutterForegroundTask.setOnLockScreenVisibility(false);
-        FlutterForegroundTask.stopService();
-        final wasForeground = matrix.store.getString('wasForeground');
-        if (wasForeground == 'false') FlutterForegroundTask.minimizeApp();
-      }
     }
   }
 

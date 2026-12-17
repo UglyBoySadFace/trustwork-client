@@ -736,7 +736,7 @@ class MyCallingPage extends State<Calling> {
     // service is started while the call is still ringing in the background.
     final voipPlugin = Matrix.of(context).voipPlugin;
     if (voipPlugin != null) {
-      unawaited(voipPlugin.onCallAnswered());
+      unawaited(voipPlugin.onCallAnswered(call));
     }
     // If answering in a locked contact-request delivery room, also accept the
     // contact request so the room unlocks and both sides become contacts.
