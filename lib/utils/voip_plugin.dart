@@ -157,6 +157,18 @@ class _DtlsRoleFixPeerConnection extends RTCPeerConnection {
           as Future<RTCRtpTransceiver>;
 }
 
+/// [VoIP] that doesn't wait for TURN servers before it creates a call. The SDK
+/// asks for them without a time limit, so on a stalled connection nothing at
+/// all would happen after "call", and it keeps the first answer for the life
+/// of the process, long after the credentials in it expired.
+/// [VoipPlugin.createPeerConnection] fetches them per call instead.
+class _VoIP extends VoIP {
+  _VoIP(super.client, super.delegate);
+
+  @override
+  Future<List<Map<String, dynamic>>> getIceServers() async => const [];
+}
+
 class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   final MatrixState matrix;
   Client get client => matrix.client;
@@ -184,7 +196,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   Future<void>? _callkitRestoreFuture;
 
   VoipPlugin(this.matrix) {
-    voip = VoIP(client, this);
+    voip = _VoIP(client, this);
     if (!kIsWeb) {
       final wb = WidgetsBinding.instance;
       wb.addObserver(this);
@@ -499,30 +511,29 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   @override
   bool get isWeb => kIsWeb;
 
+  static const _turnServerTimeout = Duration(seconds: 3);
+  List<Map<String, dynamic>>? _lastIceServers;
+
   @override
   Future<RTCPeerConnection> createPeerConnection(
     Map<String, dynamic> configuration, [
     Map<String, dynamic> constraints = const {},
   ]) async {
-    Logs().i('[VOIP] createPeerConnection iceServers (raw): ${configuration['iceServers']}');
-    // If the SDK didn't supply any TURN/STUN servers, fetch them ourselves
-    // from the homeserver so calls between different networks can traverse NAT.
-    final rawServers = configuration['iceServers'];
-    var servers = rawServers;
-    if (rawServers == null || (rawServers is List && rawServers.isEmpty)) {
-      try {
-        final turn = await client.getTurnServer();
-        servers = <Map<String, dynamic>>[
-          {
-            'urls': turn.uris,
-            if (turn.username != null) 'username': turn.username,
-            if (turn.password != null) 'credential': turn.password,
-          },
-        ];
-        Logs().i('[VOIP] Injecting fallback iceServers from /voip/turnServer: $servers');
-      } catch (e, s) {
-        Logs().w('[VOIP] getTurnServer failed', e, s);
-      }
+    // TURN credentials are short-lived, so fetch them for every call. Without
+    // an answer in time, the last known ones are still the best guess.
+    var servers = configuration['iceServers'];
+    try {
+      final turn = await client.getTurnServer().timeout(_turnServerTimeout);
+      servers = _lastIceServers = <Map<String, dynamic>>[
+        {
+          'urls': turn.uris,
+          'username': turn.username,
+          'credential': turn.password,
+        },
+      ];
+    } catch (e, s) {
+      Logs().w('[VOIP] getTurnServer failed', e, s);
+      servers = _lastIceServers ?? servers;
     }
 
     // Sanitize URLs: matrix homeservers commonly emit
