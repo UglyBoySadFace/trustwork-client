@@ -346,11 +346,13 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   }
 
   // Scans the room's recent DB timeline for the com.trustwork.contact_request
-  // stamp. The DM room is E2EE when the callee owns device keys, so events
-  // may still be stored as m.room.encrypted if the key arrived after the
-  // sync that delivered them — retry decryption before matching.
+  // card. A delivery room is not encrypted, but a direct chat that older
+  // versions stamped for a call can be, and its events may still be stored as
+  // m.room.encrypted if the key arrived after the sync that delivered them —
+  // retry decryption before matching. Calling again from the Calls tab doesn't
+  // post a new card, so look past the events of several unanswered calls.
   Future<int?> _findContactRequestId(Room room) async {
-    final events = await client.database.getEventList(room, limit: 30);
+    final events = await client.database.getEventList(room, limit: 100);
     for (var event in events) {
       if (event.type == EventTypes.Encrypted) {
         try {
@@ -368,6 +370,9 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
         }
       }
       if (event.type == 'com.trustwork.contact_request') {
+        // My own request: they are calling me back, and only they can accept
+        // it.
+        if (event.senderId == client.userID) return null;
         final requestId = event.content.tryGet<int>('request_id');
         if (requestId == null) {
           Logs().w(
@@ -378,7 +383,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       }
     }
     Logs().i(
-      '[CALL-CONNECT] no contact_request stamp in last 30 events of ${room.id} — not a call-to-connect call',
+      '[CALL-CONNECT] no contact_request stamp in last 100 events of ${room.id} — not a call-to-connect call',
     );
     return null;
   }
@@ -401,11 +406,8 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       await TrustworkApiService.instance.acceptContactRequest(requestId);
       await matrix.contactsCache.refresh(matrix.store);
       unawaited(matrix.refreshIncomingRequestCount());
-      final callerId = room
-          .getParticipants()
-          .where((m) => m.id != client.userID)
-          .firstOrNull
-          ?.id;
+      // Not from the room's members: they may not be in memory yet.
+      final callerId = call.remoteUserId;
       if (callerId != null) {
         unawaited(room.addToDirectChat(callerId));
       }
