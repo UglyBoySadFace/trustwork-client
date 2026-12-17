@@ -649,10 +649,11 @@ class VoipPlugin
         'wasForeground',
         wasForeground == true ? 'true' : 'false',
       );
+      final l10n = await loadCallL10n();
       await FlutterForegroundTask.startService(
         serviceTypes: [ForegroundServiceTypes.microphone],
-        notificationTitle: 'Call in progress',
-        notificationText: 'Trustwork call active',
+        notificationTitle: l10n.callInProgress,
+        notificationText: l10n.callActiveInTrustwork,
       );
     } catch (e) {
       Logs().e('VOIP foreground failed $e');

@@ -885,9 +885,9 @@ class MyCallingPage extends State<Calling> {
   Widget? _buildOnHoldNotice(BuildContext context) {
     var title = '';
     if (call.localHold) {
-      title = '$displayName held the call.';
+      title = L10n.of(context).callHeldByOther(displayName);
     } else if (call.remoteOnHold) {
-      title = 'You held the call.';
+      title = L10n.of(context).callHeldByYou;
     } else {
       return null;
     }
