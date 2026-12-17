@@ -7,7 +7,8 @@ enum CallOutcome {
   answered,
 
   /// Incoming, never answered, and not declined by the local user (the
-  /// caller hung up / rejected, the invite timed out, or it is still ringing).
+  /// caller hung up / rejected, the invite timed out, the local user was in
+  /// another call, or it is still ringing).
   missed,
 
   /// Incoming, never answered, and rejected or hung up by the local user.

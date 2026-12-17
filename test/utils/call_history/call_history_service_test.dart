@@ -97,6 +97,79 @@ void main() {
       expect(e.outcome, CallOutcome.declined);
     });
 
+    CallOutcome incomingEndedByMe(
+      String type, {
+      required int atSeconds,
+      String? reason,
+    }) {
+      final room = newRoom();
+      return CallHistoryService.deriveEntries(room, [
+        call(room, EventTypes.CallInvite, 'in', sender: peer),
+        call(
+          room,
+          type,
+          'in',
+          sender: me,
+          atSeconds: atSeconds,
+          reason: reason,
+        ),
+      ]).single.outcome;
+    }
+
+    test('incoming that rang out on my side is missed', () {
+      // The SDK sends this reason whatever ended the call.
+      expect(
+        incomingEndedByMe(
+          EventTypes.CallHangup,
+          atSeconds: 60,
+          reason: 'userHangup',
+        ),
+        CallOutcome.missed,
+      );
+    });
+
+    test('a late decline and an early hang-up of mine stay declined', () {
+      expect(
+        incomingEndedByMe(EventTypes.CallReject, atSeconds: 58),
+        CallOutcome.declined,
+      );
+      expect(
+        incomingEndedByMe(
+          EventTypes.CallHangup,
+          atSeconds: 5,
+          reason: 'userHangup',
+        ),
+        CallOutcome.declined,
+      );
+    });
+
+    test('incoming while I was in another call is missed', () {
+      expect(
+        incomingEndedByMe(
+          EventTypes.CallReject,
+          atSeconds: 1,
+          reason: 'user_busy',
+        ),
+        CallOutcome.missed,
+      );
+    });
+
+    test('outgoing to a busy callee is cancelled', () {
+      final room = newRoom();
+      final e = CallHistoryService.deriveEntries(room, [
+        call(room, EventTypes.CallInvite, 'busy', sender: me),
+        call(
+          room,
+          EventTypes.CallReject,
+          'busy',
+          sender: peer,
+          atSeconds: 1,
+          reason: 'user_busy',
+        ),
+      ]).single;
+      expect(e.outcome, CallOutcome.cancelled);
+    });
+
     test('unanswered outgoing is cancelled', () {
       final room = newRoom();
       final e = CallHistoryService.deriveEntries(room, [

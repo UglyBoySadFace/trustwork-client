@@ -51,6 +51,11 @@ class CallHistoryService {
   /// `m.call.hangup` reason of a glare loser; such calls are dropped.
   static const String replacedReason = 'replaced';
 
+  /// An unanswered incoming call that I hung up this long after the invite
+  /// rang out: the SDK ends it after 60 s, but with the reason of a user
+  /// hang-up. Declining sends `m.call.reject` instead, at any time.
+  static const Duration _rangOutAfter = Duration(seconds: 55);
+
   /// roomId → eventId → call event.
   final Map<String, Map<String, Event>> _events = {};
   final Map<String, List<CallHistoryEntry>> _byRoom = {};
@@ -231,12 +236,17 @@ class CallHistoryService {
         outcome = CallOutcome.cancelled;
       } else {
         final end = ends.firstOrNull;
-        final endedByMe =
+        final reason = end?.content.tryGet<String>('reason');
+        final declined =
             end != null &&
             end.senderId == myId &&
-            end.content.tryGet<String>('reason') !=
-                CallErrorCode.inviteTimeout.reason;
-        outcome = endedByMe ? CallOutcome.declined : CallOutcome.missed;
+            reason != CallErrorCode.inviteTimeout.reason &&
+            // Turned away by the app while I was in another call.
+            reason != CallErrorCode.userBusy.reason &&
+            !(end.type == EventTypes.CallHangup &&
+                end.originServerTs.difference(invite.originServerTs) >=
+                    _rangOutAfter);
+        outcome = declined ? CallOutcome.declined : CallOutcome.missed;
       }
 
       final peer =
