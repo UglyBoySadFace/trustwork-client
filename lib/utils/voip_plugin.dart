@@ -243,10 +243,8 @@ class VoipPlugin
     final call = voip.calls[voip.currentCID];
     if (call == null || call.isOutgoing || !call.isRinging) return;
     if (!BackgroundCallService.instance.silenceCallkit(call.callId)) return;
-    try {
-      // In case it still plays from before the app was left.
-      await UserMediaManager().stopRingingTone();
-    } catch (_) {}
+    // In case it still plays from before the app was left.
+    await stopTone();
     if (call.isRinging) await playRingtone();
   }
 
@@ -577,6 +575,11 @@ class VoipPlugin
   @override
   Future<void> stopRingtone() async {
     if (_callComesIn || _incomingCallRings) return;
+    await stopTone();
+  }
+
+  @visibleForTesting
+  Future<void> stopTone() async {
     try {
       await UserMediaManager().stopRingingTone();
     } catch (_) {}
@@ -977,6 +980,8 @@ class VoipPlugin
     });
     if (session.isOutgoing) return;
     _callComesIn = false;
+    // The caller gave up while the tone was loading, which didn't stop it.
+    if (!voip.calls.containsValue(session)) unawaited(stopRingtone());
     session.onCallStateChanged.stream.listen((_) {
       if (!_isWaiting(session)) unawaited(stopRingtone());
     });

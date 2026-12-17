@@ -37,6 +37,7 @@ class TestVoipPlugin extends VoipPlugin {
 
   /// How often the in-app ringtone was started in front.
   int tones = 0;
+  bool tonePlays = false;
 
   @override
   MediaDevices get mediaDevices => media;
@@ -57,11 +58,12 @@ class TestVoipPlugin extends VoipPlugin {
   @override
   Future<void> startTone() async {
     tones++;
+    tonePlays = true;
     if (toneDelay > Duration.zero) await Future<void>.delayed(toneDelay);
   }
 
   @override
-  Future<void> stopRingtone() async {}
+  Future<void> stopTone() async => tonePlays = false;
 
   @override
   void addCallingOverlay(String callId, CallSession call) {
@@ -406,6 +408,47 @@ void main() {
     expect(plugin.screens, ['call ringing'], reason: 'it does not come back');
     expect(plugin.currentCallId, isNull);
     expect(sentCallEvents(), isEmpty);
+  });
+
+  test('a hangup while the ringtone loads stops it', () async {
+    final plugin = runZonedGuarded(
+      () => openApp(toneDelay: const Duration(milliseconds: 100)),
+      (_, _) {},
+    )!;
+    // The SDK goes on setting the call up for as long as this takes.
+    plugin.media.prompt = Completer();
+    await receive(room, [callEvent(EventTypes.CallInvite, 'call')]);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(plugin.tonePlays, isTrue);
+    expect(plugin.currentCallId, isNull);
+
+    await receive(room, [callEvent(EventTypes.CallHangup, 'call')]);
+    await settle();
+    expect(plugin.tonePlays, isFalse);
+    expect(sentCallEvents(), isEmpty);
+
+    plugin.media.prompt!.complete();
+    await settle();
+    expect(plugin.currentCallId, isNull);
+  });
+
+  test('a busy call does not stop the tone of the one that rings', () async {
+    final plugin = openApp();
+    await receive(room, [callEvent(EventTypes.CallInvite, 'call')]);
+    await settle();
+    await receive(room, [
+      callEvent(
+        EventTypes.CallInvite,
+        'other',
+        sender: '@carol:example.invalid',
+      ),
+    ]);
+    await settle();
+    expect(sentCallEvents(), ['m.call.reject other']);
+    expect(plugin.tonePlays, isTrue);
+
+    await plugin.answerCall(plugin.voip.calls.values.single);
+    expect(plugin.tonePlays, isFalse);
   });
 
   test('a second plugin for the client does not handle calls twice', () async {
