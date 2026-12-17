@@ -1,8 +1,7 @@
-import 'dart:async';
-
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/utils/trustwork_api_service.dart';
+import 'package:fluffychat/utils/voip/start_voip_call.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 
 /// Outcome of [startCallToConnect].
@@ -88,7 +87,7 @@ Future<CallToConnectOutcome> startCallToConnect({
     // itself has to say who it is for.
     await voip.voip.inviteToCall(room, CallType.kVoice, userId: mxid);
   } catch (_) {
-    _clearStuckCall(voip.voip, room.id);
+    clearStuckCalls(voip.voip, room.id);
     rethrow;
   }
   return CallToConnectStarted(room.id);
@@ -111,18 +110,4 @@ Future<Room?> _waitForJoinedRoom(
           .map((_) => joined())
           .firstWhere((room) => room != null)
           .timeout(timeout, onTimeout: () => null);
-}
-
-/// `inviteToCall` can throw after it set `currentCID` and stored the half-built
-/// session. Neither is cleared on that path, which would make every later call
-/// look busy. Same cleanup as in `startVoipCall`.
-void _clearStuckCall(VoIP voip, String roomId) {
-  final stuck = voip.calls.entries
-      .where((entry) => entry.key.roomId == roomId)
-      .toList();
-  for (final entry in stuck) {
-    voip.calls.remove(entry.key);
-    if (voip.currentCID == entry.key) voip.currentCID = null;
-    unawaited(entry.value.cleanUp().catchError((_) {}));
-  }
 }

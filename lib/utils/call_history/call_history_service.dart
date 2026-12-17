@@ -255,6 +255,8 @@ class CallHistoryService {
             reason != CallErrorCode.inviteTimeout.reason &&
             // Turned away by the app while I was in another call.
             reason != CallErrorCode.userBusy.reason &&
+            // Turned away because the app may not use the microphone.
+            reason != CallErrorCode.userMediaFailed.reason &&
             !(end.type == EventTypes.CallHangup &&
                 end.originServerTs.difference(invite.originServerTs) >=
                     _rangOutAfter);

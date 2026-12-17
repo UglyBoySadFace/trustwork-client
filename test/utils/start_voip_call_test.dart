@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/voip/start_voip_call.dart';
 import 'test_client.dart';
 import 'voip_call_harness.dart';
@@ -67,6 +68,28 @@ void main() {
     await settle(tester);
 
     expect(find.text(l10n().voiceCall), findsNothing);
+    expect(harness.voip.calls.values.single.remoteUserId, callPeer);
+  });
+
+  testWidgets('a call back to a stranger is for them only', (tester) async {
+    await pumpApp(tester);
+    harness.room.directChatMatrixID = null;
+    ContactRequestEventIndex.record(
+      Event(
+        type: contactRequestEventType,
+        content: const {'requester_matrix_id': callPeer},
+        eventId: r'$request',
+        senderId: callPeer,
+        originServerTs: DateTime(2026),
+        room: harness.room,
+      ),
+    );
+
+    start(tester);
+    await settle(tester);
+    await tester.tap(find.text(l10n().voiceCall));
+    await settle(tester);
+
     expect(harness.voip.calls.values.single.remoteUserId, callPeer);
   });
 

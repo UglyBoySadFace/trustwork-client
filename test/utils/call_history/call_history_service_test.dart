@@ -155,6 +155,17 @@ void main() {
       );
     });
 
+    test('incoming without a microphone to answer with is missed', () {
+      expect(
+        incomingEndedByMe(
+          EventTypes.CallReject,
+          atSeconds: 1,
+          reason: 'user_media_failed',
+        ),
+        CallOutcome.missed,
+      );
+    });
+
     test('outgoing to a busy callee is cancelled', () {
       final room = newRoom();
       final e = CallHistoryService.deriveEntries(room, [

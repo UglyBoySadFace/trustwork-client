@@ -138,8 +138,9 @@ class CallTestRoom extends Room {
   /// [sendEvent].
   final sent = <({String type, Map<String, dynamic> content})>[];
 
+  /// Null in the room of a contact request that isn't accepted yet.
   @override
-  String? get directChatMatrixID => callPeer;
+  String? directChatMatrixID = callPeer;
 
   /// Without the lookup in the database, which takes real time.
   @override

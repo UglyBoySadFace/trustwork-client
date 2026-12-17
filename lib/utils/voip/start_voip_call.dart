@@ -6,6 +6,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
@@ -80,37 +81,42 @@ Future<void> _startVoipCall(BuildContext context, Room room) async {
   if (_isInCall(context)) return;
 
   final voipPlugin = Matrix.of(context).voipPlugin;
+  final request = latestContactRequestEvent(room);
   try {
     await voipPlugin!.voip.inviteToCall(
       room,
       callType,
-      // Without it, anyone in the room could answer.
-      userId: room.directChatMatrixID,
+      // Without it, anyone in the room could answer. The room of a contact
+      // request isn't a direct chat until the request is accepted.
+      userId:
+          room.directChatMatrixID ??
+          (request == null ? null : contactRequestPeer(request)),
     );
   } catch (e) {
-    // inviteToCall can throw partway through setup (e.g. a null-check deep
-    // in the SDK's addLocalStream/createOffer path) after it already set
-    // voip.currentCID and stashed the half-built CallSession in voip.calls.
-    // Neither gets cleared on this path — only terminate()/hangup() clear
-    // them — so canHandleNewCall (currentCID == null) stays false and every
-    // future incoming call is silently dropped until the app is restarted.
-    // Clean up any stuck call state for this room so incoming calls keep
-    // working after a failed outbound attempt.
     Logs().e('[VOIP] inviteToCall failed, cleaning up stuck call state', e);
-    final voip = voipPlugin?.voip;
-    if (voip != null) {
-      final stuckEntries = voip.calls.entries
-          .where((entry) => entry.key.roomId == room.id)
-          .toList();
-      for (final entry in stuckEntries) {
-        voip.calls.remove(entry.key);
-        if (voip.currentCID == entry.key) voip.currentCID = null;
-        unawaited(entry.value.cleanUp().catchError((_) {}));
-      }
-    }
+    if (voipPlugin != null) clearStuckCalls(voipPlugin.voip, room.id);
     if (!context.mounted) return;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(e.toLocalizedString(context))));
+  }
+}
+
+/// Cleans up after a failed `inviteToCall` in the room [roomId].
+///
+/// It can throw partway through setup (e.g. a null-check deep in the SDK's
+/// addLocalStream/createOffer path) after it already set `voip.currentCID` and
+/// stashed the half-built CallSession in `voip.calls`. Neither gets cleared on
+/// this path — only terminate()/hangup() clear them — so canHandleNewCall
+/// (currentCID == null) stays false and every future incoming call is silently
+/// dropped until the app is restarted.
+void clearStuckCalls(VoIP voip, String roomId) {
+  final stuckEntries = voip.calls.entries
+      .where((entry) => entry.key.roomId == roomId)
+      .toList();
+  for (final entry in stuckEntries) {
+    voip.calls.remove(entry.key);
+    if (voip.currentCID == entry.key) voip.currentCID = null;
+    unawaited(entry.value.cleanUp().catchError((_) {}));
   }
 }

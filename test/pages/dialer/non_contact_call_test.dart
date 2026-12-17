@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'package:api_client/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 // ignore: implementation_imports
 import 'package:matrix/src/voip/models/call_options.dart';
@@ -126,13 +127,12 @@ void main() {
     tester.view.physicalSize = const Size(393, 852) * 2;
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      Builder(
-        builder: (context) => MaterialApp(
-          theme: FluffyThemes.buildTheme(context, Brightness.dark),
-          localizationsDelegates: L10n.localizationsDelegates,
-          supportedLocales: L10n.supportedLocales,
-          home: Provider<MatrixState>.value(
+    // The call screen listens to the system back button through the router.
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => Provider<MatrixState>.value(
             value: matrix,
             child: Calling(
               key: ValueKey(call.callId),
@@ -141,6 +141,17 @@ void main() {
               client: client,
             ),
           ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) => MaterialApp.router(
+          theme: FluffyThemes.buildTheme(context, Brightness.dark),
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          routerConfig: router,
         ),
       ),
     );
