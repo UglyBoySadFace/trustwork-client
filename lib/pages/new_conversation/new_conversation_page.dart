@@ -135,9 +135,15 @@ class _NewConversationPageState extends State<NewConversationPage> {
     } on DioException catch (e) {
       if (!mounted) return;
       if (e.response?.statusCode == 409) {
+        // They already sent me a request, or we are contacts and the local
+        // cache is stale. Same handling as the new-chat page.
         await matrix.refreshContactsAndGroups().catchError((_) {});
         if (!mounted) return;
-        _snack(l10n.alreadyConnected);
+        if (matrix.contactsCache.isContact(mxid)) {
+          _snack(l10n.alreadyConnected);
+        } else {
+          context.go('/rooms/contacts/requests');
+        }
       } else {
         _snack(TrustworkApiService.friendlyError(e));
       }

@@ -10,6 +10,7 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/new_private_chat/new_private_chat_view.dart';
 import 'package:fluffychat/utils/call_to_connect.dart';
+import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/restricted_user_search.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/utils/trustwork_identity.dart';
@@ -168,9 +169,7 @@ class NewPrivateChatController extends State<NewPrivateChat> {
     if (matrix.contactsCache.isContact(mxid)) {
       setState(() => isSendingRequest = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You are already connected with this user.'),
-        ),
+        SnackBar(content: Text(L10n.of(context).alreadyConnected)),
       );
     } else {
       context.go('/rooms/contacts/requests');
@@ -229,13 +228,12 @@ class NewPrivateChatController extends State<NewPrivateChat> {
           context.go('/rooms/$roomId');
         case CallToConnectRoomUnavailable():
           setState(() {
-            sendRequestError =
-                'Room not available — request sent, try calling from the chat.';
+            sendRequestError = L10n.of(context).callToConnectRoomUnavailable;
             isSendingRequest = false;
           });
         case CallToConnectBusy():
           setState(() {
-            sendRequestError = 'You are already in a call.';
+            sendRequestError = L10n.of(context).alreadyInACall;
             isSendingRequest = false;
           });
       }
@@ -252,7 +250,7 @@ class NewPrivateChatController extends State<NewPrivateChat> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        sendRequestError = e.toString();
+        sendRequestError = e.toLocalizedString(context);
         isSendingRequest = false;
       });
     }

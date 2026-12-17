@@ -10,6 +10,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/call_to_connect.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
+import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -431,12 +432,14 @@ class _CallToConnectActionState extends State<_CallToConnectAction> {
         case CallToConnectRoomUnavailable():
           Navigator.of(context).pop();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Room not available — request sent.')),
+            SnackBar(
+              content: Text(L10n.of(context).callToConnectRoomUnavailable),
+            ),
           );
         case CallToConnectBusy():
           Navigator.of(context).pop();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('You are already in a call.')),
+            SnackBar(content: Text(L10n.of(context).alreadyInACall)),
           );
       }
     } on DioException catch (e) {
@@ -451,9 +454,7 @@ class _CallToConnectActionState extends State<_CallToConnectAction> {
         Navigator.of(context).pop();
         if (matrix.contactsCache.isContact(widget.userId)) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('You are already connected with this user.'),
-            ),
+            SnackBar(content: Text(L10n.of(context).alreadyConnected)),
           );
         } else {
           router.go('/rooms/contacts/requests');
@@ -468,7 +469,7 @@ class _CallToConnectActionState extends State<_CallToConnectAction> {
       if (!mounted) return;
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
+        SnackBar(content: Text(e.toLocalizedString(context))),
       );
     } finally {
       if (mounted) setState(() => _calling = false);
