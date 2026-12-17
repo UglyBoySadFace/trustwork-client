@@ -37,6 +37,8 @@ class PIPViewState extends State<PIPView> with TickerProviderStateMixin {
   bool _floating = false;
   Map<PIPViewCorner, Offset> _offsets = {};
 
+  bool get isFloating => _floating;
+
   @override
   void initState() {
     super.initState();

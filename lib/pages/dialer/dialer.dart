@@ -245,6 +245,7 @@ class MyCallingPage extends State<Calling> {
   // opaque call UI. We host the sheets in a local Navigator instead, which
   // lives inside the OverlayEntry's subtree, so they stack above the call UI.
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<PIPViewState> _pipKey = GlobalKey<PIPViewState>();
 
   BuildContext get _sheetHostContext =>
       _navigatorKey.currentState?.overlay?.context ?? context;
@@ -1148,15 +1149,38 @@ class MyCallingPage extends State<Calling> {
     return stackWidgets;
   }
 
+  bool get _isFloating => _pipKey.currentState?.isFloating ?? false;
+
+  /// System back. The overlay is not part of the app's routes, so Back would
+  /// otherwise act on the page hidden under the call. Minimized, the call
+  /// leaves Back to that page.
+  Future<bool> _onSystemBack() async {
+    if (_isFloating) return false;
+    // Closes an open sheet, or ends up in [_onBackOnCallScreen].
+    return await _navigatorKey.currentState?.maybePop() ?? false;
+  }
+
+  void _onBackOnCallScreen(bool didPop, Object? _) {
+    if (didPop) return;
+    if (_state != CallState.kEnded) {
+      _pipKey.currentState?.setFloating(true);
+    } else if (!_holdsOnEnd) {
+      widget.onClear?.call();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Navigator(
-      key: _navigatorKey,
-      onGenerateRoute: (settings) => PageRouteBuilder<void>(
-        settings: settings,
-        pageBuilder: (_, _, _) => _buildCallScreen(),
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
+    return BackButtonListener(
+      onBackButtonPressed: _onSystemBack,
+      child: Navigator(
+        key: _navigatorKey,
+        onGenerateRoute: (settings) => PageRouteBuilder<void>(
+          settings: settings,
+          pageBuilder: (_, _, _) => _buildCallScreen(),
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+        ),
       ),
     );
   }
@@ -1167,6 +1191,7 @@ class MyCallingPage extends State<Calling> {
 
   Widget _buildCallScreen() {
     return PIPView(
+      key: _pipKey,
       builder: (context, isFloating) {
         final tokens = TrustworkTokens.of(context);
         void minimize() => PIPView.of(context)?.setFloating(true);
@@ -1176,7 +1201,7 @@ class MyCallingPage extends State<Calling> {
             if (context.mounted) PIPView.of(context)?.setFloating(false);
           });
         }
-        return Scaffold(
+        final screen = Scaffold(
           resizeToAvoidBottomInset: !isFloating,
           body: OrientationBuilder(
             builder: (BuildContext context, Orientation orientation) {
@@ -1219,6 +1244,13 @@ class MyCallingPage extends State<Calling> {
               );
             },
           ),
+        );
+        // Also tells Android (predictive back) that Back is for the app, even
+        // when the page under the call has nowhere to go.
+        return PopScope(
+          canPop: isFloating,
+          onPopInvokedWithResult: _onBackOnCallScreen,
+          child: screen,
         );
       },
     );
