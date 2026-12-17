@@ -268,6 +268,7 @@ class VoipPlugin
   bool shouldRingOutside(String callId) {
     final current = currentCallId;
     if (current != null && current != callId) return false;
+    if (isAnswering(callId)) return false;
     final state = _sessionFor(callId)?.state;
     if (state == CallState.kCreateAnswer ||
         state == CallState.kConnecting ||
@@ -526,6 +527,7 @@ class VoipPlugin
 
   @override
   Future<void> playRingtone() async {
+    if (_answerCallId != null) return;
     if (!background) {
       try {
         await UserMediaManager().startRingingTone();
@@ -755,7 +757,9 @@ class VoipPlugin
     }
     if (PlatformInfos.isAndroid) {
       FlutterForegroundTask.setOnLockScreenVisibility(false);
-      FlutterForegroundTask.stopService();
+      // The call that takes the place of this one needs it too, and Android
+      // doesn't let an app start it from the background.
+      if (_answerCallId == null) FlutterForegroundTask.stopService();
       if (_openedAppForCallId == session.callId) {
         FlutterForegroundTask.minimizeApp();
       }
@@ -775,21 +779,26 @@ class VoipPlugin
     }
   }
 
-  /// `m.call.reject` with a [reason], which the SDK can read but not send.
-  void _sendReject(CallSession call, CallErrorCode reason) => unawaited(
-    call.room
-        .sendEvent({
-          'call_id': call.callId,
-          'party_id': call.localPartyId,
-          'version': voipProtoVersion,
-          'reason': reason.reason,
-        }, type: EventTypes.CallReject)
-        .then(
-          (_) {},
-          onError: (Object e, StackTrace s) =>
-              Logs().w('[VOIP] sending reject failed', e, s),
-        ),
-  );
+  void _sendReject(CallSession call, CallErrorCode reason) =>
+      _sendEnd(call, EventTypes.CallReject, reason);
+
+  /// Ends [call] for the other side with a [reason], which the SDK can read
+  /// but not send.
+  void _sendEnd(CallSession call, String type, CallErrorCode reason) =>
+      unawaited(
+        call.room
+            .sendEvent({
+              'call_id': call.callId,
+              'party_id': call.localPartyId,
+              'version': voipProtoVersion,
+              'reason': reason.reason,
+            }, type: type)
+            .then(
+              (_) {},
+              onError: (Object e, StackTrace s) =>
+                  Logs().w('[VOIP] sending $type failed', e, s),
+            ),
+      );
 
   @override
   Future<void> handleGroupCallEnded(GroupCallSession groupCall) async {
@@ -833,12 +842,14 @@ class VoipPlugin
   @override
   Future<void> handleMissedCall(CallSession session) async {
     if (_disposed) return;
+    if (await _resolveGlare(session)) return;
     _onCallOver(session, missed: true);
     // Turned away because we are in another call: the SDK never removes such
     // a call, nor does it tell the caller. Nothing here may touch the other
     // call, which may itself still be ringing.
     if (voip.currentCID != null && voip.calls.containsValue(session)) {
       voip.calls.removeWhere((_, call) => identical(call, session));
+      if (_answerCallId == session.callId) _answerCallId = null;
       _sendReject(session, CallErrorCode.userBusy);
       if (PlatformInfos.isMobile) {
         // Does nothing unless a push made callkit ring for this call as well.
@@ -854,6 +865,56 @@ class VoipPlugin
     }
   }
 
+  /// The call that [_resolveGlare] answers as soon as the SDK has created it.
+  String? _answerCallId;
+
+  /// We are calling somebody who is calling us: [theirs] came in while our own
+  /// call to them wasn't answered yet. Both phones see both calls, and as the
+  /// Matrix specification says, the one with the smaller id stays. Whoever
+  /// placed the other one gives it up and answers.
+  ///
+  /// Returns false if this is not the case and we are simply busy.
+  Future<bool> _resolveGlare(CallSession theirs) async {
+    final ours = voip.calls[voip.currentCID];
+    if (ours == null ||
+        !ours.isOutgoing ||
+        !const {
+          CallState.kFledgling,
+          CallState.kWaitLocalMedia,
+          CallState.kCreateOffer,
+          CallState.kInviteSent,
+        }.contains(ours.state) ||
+        ours.room.id != theirs.room.id ||
+        (ours.remoteUserId ?? theirs.remoteUserId) != theirs.remoteUserId ||
+        _callEvents.roomIdOf(theirs.callId) == null) {
+      return false;
+    }
+    voip.calls.removeWhere((_, call) => identical(call, theirs));
+    if (ours.callId.compareTo(theirs.callId) < 0) {
+      Logs().i('[VOIP] glare: keeping our call ${ours.callId}');
+      _callEvents.markOver(theirs.callId);
+      return true;
+    }
+    Logs().i('[VOIP] glare: taking their call ${theirs.callId}');
+    // A video call would turn on the camera of a user who placed a voice call.
+    // Let that one ring.
+    if (theirs.type == CallType.kVoice || ours.type == CallType.kVideo) {
+      _answerCallId = theirs.callId;
+    }
+    final invited = ours.state == CallState.kInviteSent;
+    await ours.terminate(CallParty.kLocal, CallErrorCode.replaced, true);
+    // An invite that is still on its way is taken back by the SDK.
+    if (invited) _sendEnd(ours, EventTypes.CallHangup, CallErrorCode.replaced);
+    if (!_callEvents.replayCall(theirs.callId)) {
+      // They hung up meanwhile.
+      _answerCallId = null;
+      if (PlatformInfos.isAndroid) {
+        unawaited(FlutterForegroundTask.stopService());
+      }
+    }
+    return true;
+  }
+
   @override
   EncryptionKeyProvider? get keyProvider => null;
 
@@ -867,6 +928,22 @@ class VoipPlugin
     session.onCallStateChanged.stream.listen((_) {
       if (!_isWaiting(session)) unawaited(stopRingtone());
     });
+    if (_answerCallId == session.callId) {
+      _answerCallId = null;
+      // Ending our own call may have stopped it.
+      BackgroundCallService.instance.refreshSync();
+      if (PlatformInfos.isAndroid) {
+        unawaited(_startForegroundService(session, bringToFront: false));
+      }
+      unawaited(
+        answerCall(session).catchError(
+          (Object e, StackTrace s) =>
+              Logs().e('[VOIP] answering ${session.callId} failed', e, s),
+        ),
+      );
+      addCallingOverlay(session.callId, session);
+      return;
+    }
     unawaited(_showIncomingCall(session));
   }
 

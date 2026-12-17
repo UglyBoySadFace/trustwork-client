@@ -130,6 +130,17 @@ class CallEventBuffer {
     return (call != null && _handOver(call)) || lostEnd != null;
   }
 
+  /// Feeds all events of [callId] into the SDK once more, for a call that it
+  /// turned away at first. Returns false if the call is not buffered.
+  bool replayCall(String callId) {
+    final call = _calls[callId];
+    if (call == null) return false;
+    for (final event in call.events) {
+      event.delivered = false;
+    }
+    return _handOver(call);
+  }
+
   bool _handOver(_BufferedCall call) {
     final missed = [
       for (final event in call.events)

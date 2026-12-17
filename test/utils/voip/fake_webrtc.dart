@@ -9,11 +9,22 @@ import 'package:webrtc_interface/webrtc_interface.dart';
 class FakePeerConnection extends RTCPeerConnection {
   final candidates = <RTCIceCandidate>[];
 
+  bool _answers = false;
+
   @override
-  Future<void> setRemoteDescription(RTCSessionDescription description) async {}
+  Future<void> setRemoteDescription(RTCSessionDescription description) async =>
+      _answers = description.type == 'offer';
 
   @override
   Future<void> setLocalDescription(RTCSessionDescription description) async {}
+
+  @override
+  RTCIceGatheringState? get iceGatheringState => null;
+
+  @override
+  Future<RTCSessionDescription> createOffer([
+    Map<String, dynamic> constraints = const {},
+  ]) async => RTCSessionDescription('v=0', 'offer');
 
   @override
   Future<RTCSessionDescription> createAnswer([
@@ -28,7 +39,11 @@ class FakePeerConnection extends RTCPeerConnection {
   Future<RTCRtpSender> addTrack(
     MediaStreamTrack track, [
     MediaStream? stream,
-  ]) async => _FakeSender();
+  ]) async {
+    // The first track of a call we place makes the SDK create its offer.
+    if (!_answers) unawaited(Future(() => onRenegotiationNeeded?.call()));
+    return _FakeSender();
+  }
 
   @override
   Future<void> close() async {}

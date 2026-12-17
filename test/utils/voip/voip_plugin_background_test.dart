@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webrtc_interface/webrtc_interface.dart';
 
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/call_history/call_history_service.dart';
 import 'package:fluffychat/utils/voip/background_call_service.dart';
 import 'package:fluffychat/utils/voip/call_event_buffer.dart';
 import 'package:fluffychat/utils/voip_plugin.dart';
@@ -329,5 +330,144 @@ void main() {
     unawaited(second.voip.calls.values.single.reject());
     await settle();
     expect(sentCallEvents(), ['m.call.reject call']);
+  });
+
+  group('both people call each other', () {
+    // The ids of our own calls start with a digit.
+    const smaller = '!theirs';
+    const larger = '~theirs';
+
+    Future<CallSession> placeCall(
+      TestVoipPlugin plugin, [
+      CallType type = CallType.kVoice,
+    ]) async {
+      final ours = await plugin.voip.inviteToCall(room, type, userId: callPeer);
+      await settle();
+      expect(sentCallEvents(), ['m.call.invite ${ours.callId}']);
+      return ours;
+    }
+
+    test('our call stays if its id is smaller', () async {
+      final plugin = openApp();
+      final ours = await placeCall(plugin);
+
+      await receive(room, [callEvent(EventTypes.CallInvite, larger)]);
+      await settle();
+
+      expect(plugin.currentCallId, ours.callId);
+      expect(ours.state, CallState.kInviteSent);
+      expect(plugin.hasCall(larger), isFalse);
+      // Nothing that would look like "busy" to them.
+      expect(sentCallEvents(), ['m.call.invite ${ours.callId}']);
+
+      // They give up theirs and answer ours.
+      await receive(room, [
+        callEvent(EventTypes.CallHangup, larger),
+        callEvent(
+          EventTypes.CallAnswer,
+          ours.callId,
+          content: {
+            'answer': {'type': 'answer', 'sdp': 'v=0'},
+          },
+        ),
+      ]);
+      await settle();
+      expect(ours.state, CallState.kConnecting);
+      expect(callkit.count('showMissCallNotification', larger), 0);
+    });
+
+    test('we give up ours and answer theirs if its id is smaller', () async {
+      final plugin = openApp();
+      final ours = await placeCall(plugin);
+
+      await receive(room, [
+        callEvent(EventTypes.CallInvite, smaller),
+        candidates(smaller),
+      ]);
+      await settle();
+
+      expect(sentCallEvents(), [
+        'm.call.invite ${ours.callId}',
+        'm.call.hangup ${ours.callId}',
+        'm.call.answer $smaller',
+      ]);
+      final hangup = FakeMatrixApi.calledEndpoints.entries
+          .firstWhere((e) => e.key.contains('/send/m.call.hangup/'))
+          .value
+          .single;
+      // The call history skips it.
+      expect('$hangup', contains(CallHistoryService.replacedReason));
+      expect(plugin.currentCallId, smaller);
+      expect(plugin.voip.calls.values.single.state, CallState.kConnecting);
+      expect(plugin.screens, [
+        '${ours.callId} kCreateOffer',
+        '$smaller ringing',
+      ]);
+      expect(plugin.connection.candidates, isNotEmpty);
+    });
+
+    test('also in the background, without callkit', () async {
+      final plugin = openApp();
+      await placeCall(plugin);
+      setLifecycle(AppLifecycleState.paused);
+
+      final invite = callEvent(EventTypes.CallInvite, smaller);
+      await receive(room, [invite]);
+      await BackgroundCallService.instance.onInvitePush(
+        Event.fromMatrixEvent(invite, room),
+        callerName: 'Bob',
+      );
+      await settle();
+
+      expect(sentCallEvents(), contains('m.call.answer $smaller'));
+      expect(callkit.count('showCallkitIncoming', smaller), 0);
+      expect(await isSyncing(), isTrue);
+    });
+
+    test('their video call rings if we placed a voice call', () async {
+      final plugin = openApp();
+      final ours = await placeCall(plugin);
+
+      await receive(room, [
+        callEvent(
+          EventTypes.CallInvite,
+          smaller,
+          content: {
+            'offer': {
+              'type': 'offer',
+              'sdp': 'v=0\nm=video 9 UDP/TLS/RTP/SAVPF 96',
+            },
+          },
+        ),
+      ]);
+      await settle();
+
+      expect(sentCallEvents(), [
+        'm.call.invite ${ours.callId}',
+        'm.call.hangup ${ours.callId}',
+      ]);
+      expect(plugin.voip.calls.values.single.state, CallState.kRinging);
+      expect(plugin.tones, 1);
+    });
+
+    test('a call from somebody else is still turned away', () async {
+      final plugin = openApp();
+      final ours = await placeCall(plugin);
+
+      await receive(room, [
+        callEvent(
+          EventTypes.CallInvite,
+          smaller,
+          sender: '@carol:example.invalid',
+        ),
+      ]);
+      await settle();
+
+      expect(sentCallEvents(), [
+        'm.call.invite ${ours.callId}',
+        'm.call.reject $smaller',
+      ]);
+      expect(plugin.currentCallId, ours.callId);
+    });
   });
 }
