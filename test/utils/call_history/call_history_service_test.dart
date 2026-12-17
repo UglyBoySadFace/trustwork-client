@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/utils/call_history/call_history_service.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
 import '../test_client.dart';
 
 void main() {
@@ -97,6 +98,89 @@ void main() {
       expect(e.outcome, CallOutcome.declined);
     });
 
+    CallOutcome incomingEndedByMe(
+      String type, {
+      required int atSeconds,
+      String? reason,
+    }) {
+      final room = newRoom();
+      return CallHistoryService.deriveEntries(room, [
+        call(room, EventTypes.CallInvite, 'in', sender: peer),
+        call(
+          room,
+          type,
+          'in',
+          sender: me,
+          atSeconds: atSeconds,
+          reason: reason,
+        ),
+      ]).single.outcome;
+    }
+
+    test('incoming that rang out on my side is missed', () {
+      // The SDK sends this reason whatever ended the call.
+      expect(
+        incomingEndedByMe(
+          EventTypes.CallHangup,
+          atSeconds: 60,
+          reason: 'userHangup',
+        ),
+        CallOutcome.missed,
+      );
+    });
+
+    test('a late decline and an early hang-up of mine stay declined', () {
+      expect(
+        incomingEndedByMe(EventTypes.CallReject, atSeconds: 58),
+        CallOutcome.declined,
+      );
+      expect(
+        incomingEndedByMe(
+          EventTypes.CallHangup,
+          atSeconds: 5,
+          reason: 'userHangup',
+        ),
+        CallOutcome.declined,
+      );
+    });
+
+    test('incoming while I was in another call is missed', () {
+      expect(
+        incomingEndedByMe(
+          EventTypes.CallReject,
+          atSeconds: 1,
+          reason: 'user_busy',
+        ),
+        CallOutcome.missed,
+      );
+    });
+
+    test('outgoing to a busy callee is cancelled', () {
+      final room = newRoom();
+      final e = CallHistoryService.deriveEntries(room, [
+        call(room, EventTypes.CallInvite, 'busy', sender: me),
+        call(
+          room,
+          EventTypes.CallReject,
+          'busy',
+          sender: peer,
+          atSeconds: 1,
+          reason: 'user_busy',
+        ),
+      ]).single;
+      expect(e.outcome, CallOutcome.cancelled);
+    });
+
+    test('unanswered call to a stranger knows who it was for', () {
+      final room = newRoom();
+      final invite = call(room, EventTypes.CallInvite, 'out', sender: me);
+      invite.content['invitee'] = peer;
+      expect(
+        CallHistoryService.deriveEntries(room, [invite]).single.peerMxid,
+        peer,
+      );
+    });
+
     test('unanswered outgoing is cancelled', () {
       final room = newRoom();
       final e = CallHistoryService.deriveEntries(room, [
@@ -179,6 +263,87 @@ void main() {
       expect(emissions, [0, 1]);
       await sub.cancel();
       await service.dispose();
+    });
+
+    Future<void> sync(
+      String roomId,
+      List<MatrixEvent> events, {
+      List<MatrixEvent> state = const [],
+    }) => client.handleSync(
+      SyncUpdate(
+        nextBatch: 'calls${counter++}',
+        rooms: RoomsUpdate(
+          join: {
+            roomId: JoinedRoomUpdate(
+              state: state,
+              timeline: TimelineUpdate(events: events),
+            ),
+          },
+        ),
+      ),
+    );
+
+    MatrixEvent stored(
+      String type,
+      Map<String, Object?> content, {
+      String sender = peer,
+      String? stateKey,
+      int atSeconds = 0,
+    }) => MatrixEvent(
+      type: type,
+      content: content,
+      senderId: sender,
+      stateKey: stateKey,
+      eventId: '\$e${counter++}',
+      originServerTs: t0.add(Duration(seconds: atSeconds)),
+    );
+
+    test("calls in a contact request's room are history before it's accepted, "
+        'calls in a group are not', () async {
+      ContactRequestEventIndex.reset();
+      const request = '!calls-request:server';
+      const group = '!calls-group:server';
+      final invite = {'call_id': 'before', 'version': '1'};
+      await sync(request, [
+        stored(contactRequestEventType, {
+          'request_id': 1,
+          'requester_matrix_id': peer,
+          'target_matrix_id': me,
+        }),
+        stored(EventTypes.CallInvite, invite, atSeconds: 1),
+        // A call leaves many of these; the request must be found behind them.
+        for (var i = 0; i < 40; i++)
+          stored(EventTypes.CallCandidates, {'call_id': 'before'}),
+        stored(EventTypes.CallHangup, invite, atSeconds: 9),
+      ]);
+      await sync(
+        group,
+        [stored(EventTypes.CallInvite, invite)],
+        state: [
+          stored(EventTypes.RoomName, {'name': 'Group'}, stateKey: ''),
+        ],
+      );
+      final room = client.getRoomById(request)!;
+      expect(room.isDirectChat, isFalse);
+
+      final service = CallHistoryService(client);
+      addTearDown(service.dispose);
+      await service.start();
+
+      expect(service.forRoom(request).single.outcome, CallOutcome.missed);
+      expect(service.forRoom(request).single.peerMxid, peer);
+      expect(service.forRoom(group), isEmpty);
+      expect(latestContactRequestEvent(room)?.senderId, peer);
+
+      // And live.
+      await sync(request, [
+        stored(EventTypes.CallInvite, {
+          'call_id': 'live',
+          'version': '1',
+        }, atSeconds: 60),
+      ]);
+      await pumpEventQueue();
+      expect(service.forRoom(request).map((e) => e.callId), ['live', 'before']);
     });
   });
 }

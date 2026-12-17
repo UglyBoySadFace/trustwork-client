@@ -31,6 +31,7 @@ class DataSharingService {
       : _client = client,
         _ownUserId = client.userID,
         _toDeviceEvents = client.onToDeviceEvent.stream,
+        _now = DateTime.now,
         _sendOverride = null,
         _fetchOverride = null {
     _toDeviceSub = _toDeviceEvents.listen(_handle);
@@ -45,9 +46,11 @@ class DataSharingService {
     required String ownUserId,
     SendToDeviceFn? sendOverride,
     FetchSharedDataFn? fetchOverride,
+    DateTime Function() now = DateTime.now,
   })  : _client = null,
         _ownUserId = ownUserId,
         _toDeviceEvents = toDeviceEvents,
+        _now = now,
         _sendOverride = sendOverride,
         _fetchOverride = fetchOverride {
     _toDeviceSub = _toDeviceEvents.listen(_handle);
@@ -58,6 +61,7 @@ class DataSharingService {
   final Client? _client;
   final String? _ownUserId;
   final Stream<ToDeviceEvent> _toDeviceEvents;
+  final DateTime Function() _now;
   final SendToDeviceFn? _sendOverride;
   final FetchSharedDataFn? _fetchOverride;
   StreamSubscription<ToDeviceEvent>? _toDeviceSub;
@@ -89,6 +93,11 @@ class DataSharingService {
   // Cached so that late subscribers (e.g. the dialer widget, which opens after
   // the to-device event is already processed) can still get the data.
   ProactiveShareData? _lastProactiveShare;
+  DateTime? _lastProactiveShareAt;
+
+  /// How long a proactive share waits for the call it belongs to: as long as
+  /// a call rings. The caller sends it when the call starts.
+  static const Duration _proactiveShareMaxAge = Duration(seconds: 60);
 
   ProactiveShareData? _lastRequestApproval;
 
@@ -124,9 +133,24 @@ class DataSharingService {
   void debugSetReceived(String matrixId, SharedData data) =>
       _receivedByUser[matrixId] = data;
 
-  /// The most recent proactive share received in this session, or null if none.
-  /// Use this to replay the share to a subscriber that registered late.
-  ProactiveShareData? get lastProactiveShare => _lastProactiveShare;
+  /// The proactive share [from] sent for the call that is ringing now, or null
+  /// when there is none. For a subscriber that registered late.
+  ///
+  /// Each share is handed out once and only while it is fresh: on a later call
+  /// it would pass for something the caller shares now, though they may have
+  /// switched sharing off since.
+  ProactiveShareData? takeProactiveShare({required String from}) {
+    final share = _lastProactiveShare;
+    final receivedAt = _lastProactiveShareAt;
+    if (share == null || receivedAt == null || share.fromMatrixId != from) {
+      return null;
+    }
+    _lastProactiveShare = null;
+    _lastProactiveShareAt = null;
+    return _now().difference(receivedAt) <= _proactiveShareMaxAge
+        ? share
+        : null;
+  }
 
   /// Clears the buffered incoming request after it has been handled.
   void clearLastIncomingRequest() => _lastIncomingRequest = null;
@@ -462,6 +486,7 @@ class DataSharingService {
       }
       final share = ProactiveShareData(fromMatrixId: senderMatrixId, data: data);
       _lastProactiveShare = share;
+      _lastProactiveShareAt = _now();
       _receivedByUser[senderMatrixId] = data;
       _proactiveShares.add(share);
       _lastRequestApproval = share;
@@ -494,6 +519,7 @@ class DataSharingService {
     _pending.clear();
     _seenIds.clear();
     _lastProactiveShare = null;
+    _lastProactiveShareAt = null;
     _lastIncomingRequest = null;
     _lastRequestApproval = null;
     _receivedByUser.clear();

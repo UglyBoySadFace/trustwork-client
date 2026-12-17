@@ -289,4 +289,39 @@ void main() {
 
     service.dispose();
   });
+
+  test('a proactive share is handed out once, to its sender, while fresh',
+      () async {
+    var now = DateTime(2026, 12, 17, 12);
+    final service = DataSharingService.forTesting(
+      toDeviceEvents: incoming.stream,
+      ownUserId: ownId,
+      fetchOverride: (_) async => SharedData((b) => b..country = 'CZ'),
+      now: () => now,
+    );
+    Future<void> share(String id) async {
+      incoming.add(
+        buildEvent(
+          type: DataSharingService.eventTypeResponse,
+          sender: callerId,
+          content: {'request_id': id, 'token': 't'},
+        ),
+      );
+      await pumpEventQueue();
+    }
+
+    await share('s1');
+    expect(service.takeProactiveShare(from: '@carol:example.invalid'), isNull);
+    now = now.add(const Duration(seconds: 50));
+    expect(service.takeProactiveShare(from: callerId)?.data.country, 'CZ');
+    expect(service.takeProactiveShare(from: callerId), isNull);
+
+    await share('s2');
+    now = now.add(const Duration(seconds: 61));
+    expect(service.takeProactiveShare(from: callerId), isNull);
+    // The contact page still knows what they shared this session.
+    expect(service.receivedFrom(callerId)?.country, 'CZ');
+
+    service.dispose();
+  });
 }

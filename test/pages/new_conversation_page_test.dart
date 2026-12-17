@@ -12,9 +12,11 @@ import 'package:fluffychat/pages/new_conversation/new_conversation_page.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
+import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/utils/trustwork_identity.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import '../design_goldens/golden_harness.dart';
+import '../utils/fake_call_to_connect_voip.dart';
 import '../utils/test_client.dart';
 import '../utils/trustwork_test_helpers.dart';
 
@@ -134,5 +136,62 @@ void main() {
       picked,
       TrustworkDialTarget('@u420776836170:$trustworkServerName', extraId: 7),
     );
+  });
+
+  testWidgets('calling someone who already asked me opens the requests', (
+    tester,
+  ) async {
+    mockSecureStorage();
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await tester.runAsync(SharedPreferences.getInstance);
+    final voip = FakeVoip(client);
+    final matrixState = TestMatrixState(client: client, store: prefs)
+      ..voipPlugin = FakeVoipPlugin(voip);
+    TrustworkApiService.instance.dio.httpClientAdapter = MockAdapter(
+      (options) async => options.method == 'POST'
+          ? jsonBody(409, {'detail': 'accept it instead'})
+          : jsonBody(200, const []),
+    );
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) =>
+              const NewConversationPage(mode: NewConversationMode.call),
+        ),
+        GoRoute(
+          path: '/rooms/contacts/requests',
+          builder: (_, _) => const Text('Contact requests'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    tester.view.physicalSize = const Size(393, 852) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) => MaterialApp.router(
+          theme: FluffyThemes.buildTheme(context, Brightness.dark),
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          routerConfig: router,
+          builder: (context, child) =>
+              Provider<MatrixState>.value(value: matrixState, child: child!),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final key in '420776836170'.split('')) {
+      await tester.tap(find.byKey(Key('DialpadKey-$key')));
+    }
+    await tester.tap(find.byKey(const Key('DialpadAction')));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.text('Contact requests'), findsOneWidget);
+    expect(voip.invites, isEmpty);
   });
 }

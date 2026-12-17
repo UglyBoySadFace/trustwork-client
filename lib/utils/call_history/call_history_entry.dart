@@ -7,7 +7,8 @@ enum CallOutcome {
   answered,
 
   /// Incoming, never answered, and not declined by the local user (the
-  /// caller hung up / rejected, the invite timed out, or it is still ringing).
+  /// caller hung up / rejected, the invite timed out, the local user was in
+  /// another call, or it is still ringing).
   missed,
 
   /// Incoming, never answered, and rejected or hung up by the local user.
@@ -17,12 +18,13 @@ enum CallOutcome {
   cancelled,
 }
 
-/// One call of a direct room's local timeline, grouped by `content.call_id`.
+/// One call of a 1:1 room's local timeline, grouped by `content.call_id`.
 class CallHistoryEntry {
   final String roomId;
 
   /// The other party: the room's direct-chat partner, else the non-local
-  /// sender among the call's events. May be empty when unknown.
+  /// sender among the call's events, else who the invite was for. May be empty
+  /// when unknown.
   final String peerMxid;
   final String callId;
 

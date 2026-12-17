@@ -169,6 +169,10 @@ class MyCallingPage extends State<Calling> {
 
   CallSession get call => widget.call;
 
+  /// Who the call is with. The room of a contact request is not a direct chat
+  /// until it is accepted, so the call itself is the fallback.
+  String? get _peerMxid => call.room.directChatMatrixID ?? call.remoteUserId;
+
   MediaStream? get remoteStream {
     if (call.getRemoteStreams.isNotEmpty) {
       return call.getRemoteStreams.first.stream;
@@ -328,7 +332,7 @@ class MyCallingPage extends State<Calling> {
     );
     _infoRequest = InfoRequestViewModel(
       request: (fields) async {
-        final mxId = call.room.directChatMatrixID;
+        final mxId = _peerMxid;
         final service =
             Matrix.of(context).dataSharingServices[widget.client.clientName];
         if (mxId == null || service == null) {
@@ -349,15 +353,24 @@ class MyCallingPage extends State<Calling> {
   void _wireCalleeProactiveReceive() {
     final service = Matrix.of(context)
         .dataSharingServices[widget.client.clientName];
-    if (service == null) {
-      Logs().w('[DATA-SHARING] _wireCalleeProactiveReceive: service is null');
+    final caller = _peerMxid;
+    if (service == null || caller == null) {
+      Logs().w(
+        '[DATA-SHARING] _wireCalleeProactiveReceive: no service or caller',
+      );
       return;
     }
     Logs().i('[DATA-SHARING] _wireCalleeProactiveReceive: subscribed');
-    _proactiveShareSub = service.proactiveShares.listen(_onProactiveShare);
+    _proactiveShareSub = service.proactiveShares
+        .where((share) => share.fromMatrixId == caller)
+        .listen((share) {
+          // Used up, so the caller's next call doesn't replay it.
+          service.takeProactiveShare(from: caller);
+          _onProactiveShare(share);
+        });
     // The to-device event often arrives before the dialer widget is built.
     // Replay the cached share immediately if one already arrived.
-    final cached = service.lastProactiveShare;
+    final cached = service.takeProactiveShare(from: caller);
     if (cached != null) {
       Logs().i('[DATA-SHARING] _wireCalleeProactiveReceive: replaying cached share from=${cached.fromMatrixId}');
       _onProactiveShare(cached);
@@ -377,10 +390,6 @@ class MyCallingPage extends State<Calling> {
       Logs().i('[DATA-SHARING] _onProactiveShare: dropped — outside window');
       return;
     }
-    if (!call.room.getParticipants().any((m) => m.id == share.fromMatrixId)) {
-      Logs().i('[DATA-SHARING] _onProactiveShare: dropped — sender not in room');
-      return;
-    }
     Logs().i('[DATA-SHARING] _onProactiveShare: showing inline card');
     setState(() => _proactiveShareData = share.data);
   }
@@ -391,23 +400,27 @@ class MyCallingPage extends State<Calling> {
     if (service == null) return;
     _dataSharingService = service;
 
-    // What the peer gets: their individual override, else the global
-    // defaults.
-    final peerId = call.room.directChatMatrixID;
+    // What the peer gets: a contact's individual override, else the global
+    // defaults. Overrides can only be changed for contacts, so one still
+    // cached for somebody who isn't a contact is a leftover.
+    final peerId = _peerMxid;
+    final contactId = peerId != null && matrix.contactsCache.isContact(peerId)
+        ? peerId
+        : null;
     _cachedSharingPrefs =
-        (peerId == null
+        (contactId == null
             ? SharingPreferencesCache.read(matrix.store)
-            : IndividualSharingStore.effective(matrix.store, peerId)) ??
+            : IndividualSharingStore.effective(matrix.store, contactId)) ??
         const {};
     // Refresh in the background so the next prompt reflects any settings
     // changes the user made on a different device. Best-effort — failures
     // just leave the cache as-is.
     unawaited(
-      (peerId == null
+      (contactId == null
               ? SharingPreferencesCache.refresh(matrix.store)
               : IndividualSharingStore.refresh(
                   matrix.store,
-                  peerId,
+                  contactId,
                 ).then((result) => result.$1))
           .then(
         (next) {
@@ -424,9 +437,9 @@ class MyCallingPage extends State<Calling> {
   }
 
   void _autoProactiveShare(DataSharingService service) {
-    final calleeId = call.room.directChatMatrixID;
+    final calleeId = _peerMxid;
     if (calleeId == null) {
-      Logs().i('[DATA-SHARING] _autoProactiveShare: skipped — not a 1:1 room');
+      Logs().i('[DATA-SHARING] _autoProactiveShare: skipped — unknown callee');
       return;
     }
     final enabledFields = _cachedSharingPrefs.entries
@@ -457,7 +470,9 @@ class MyCallingPage extends State<Calling> {
   void _onIncomingDataRequest(IncomingDataRequest req) {
     if (!mounted) return;
     if (!CallConsentViewModel.inDataSharingWindow(_state)) return;
-    if (!call.room.getParticipants().any((m) => m.id == req.fromMatrixId)) {
+    // A room that just synced has no members in memory yet.
+    if (req.fromMatrixId != _peerMxid &&
+        !call.room.getParticipants().any((m) => m.id == req.fromMatrixId)) {
       return;
     }
     _consent.enqueue(req);
@@ -528,8 +543,7 @@ class MyCallingPage extends State<Calling> {
   }
 
   Future<void> _showRequestInfoSheet() async {
-    final mxId = call.room.directChatMatrixID;
-    if (mxId == null) return;
+    if (_peerMxid == null) return;
     final service =
         Matrix.of(context).dataSharingServices[widget.client.clientName];
     if (service == null || _infoRequest.value.isWaiting) return;
@@ -1052,7 +1066,7 @@ class MyCallingPage extends State<Calling> {
     VoidCallback onMinimize,
   ) {
     final l10n = L10n.of(context);
-    final callerMxId = call.room.directChatMatrixID;
+    final callerMxId = _peerMxid;
     final canRequestInfo = callerMxId != null;
     // Decline-with-message is only offered when the caller is already a
     // contact. On a call-to-connect delivery call the caller is a stranger and
