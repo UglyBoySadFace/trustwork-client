@@ -18,12 +18,13 @@ enum CallOutcome {
   cancelled,
 }
 
-/// One call of a direct room's local timeline, grouped by `content.call_id`.
+/// One call of a 1:1 room's local timeline, grouped by `content.call_id`.
 class CallHistoryEntry {
   final String roomId;
 
   /// The other party: the room's direct-chat partner, else the non-local
-  /// sender among the call's events. May be empty when unknown.
+  /// sender among the call's events, else who the invite was for. May be empty
+  /// when unknown.
   final String peerMxid;
   final String callId;
 

@@ -8,7 +8,9 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/calls/view_model/calls_view_model.dart';
 import 'package:fluffychat/utils/call_history/call_history_service.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
+import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
+import 'package:fluffychat/utils/trustwork_identity.dart';
 import 'package:fluffychat/utils/voip/start_voip_call.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/layouts/trustwork_background.dart';
@@ -20,8 +22,8 @@ import 'package:fluffychat/widgets/trustwork/trustwork_fab.dart';
 import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import 'package:fluffychat/widgets/view_model_builder.dart';
 
-/// Calls tab (`/calls`): one row per direct room with its latest call, from
-/// the client-derived [CallHistoryService].
+/// Calls tab (`/calls`): one row per 1:1 room with its latest call, from the
+/// client-derived [CallHistoryService].
 class CallsPage extends StatelessWidget {
   /// Overrides the client's shared service. For tests.
   final CallHistoryService? service;
@@ -106,6 +108,18 @@ class _CallsRowTile extends StatelessWidget {
       ? l10n.callOutgoing
       : l10n.callIncoming;
 
+  /// The number I called, when [request] is my own and they haven't accepted
+  /// it: "Pending request" wouldn't tell one call from another.
+  static String? _calledId(Event? request, ContactsCache cache) {
+    if (request == null || request.senderId != request.room.client.userID) {
+      return null;
+    }
+    final target = contactRequestPeer(request);
+    if (target == null || cache.isContact(target)) return null;
+    final id = formatTrustworkId(target);
+    return id.isEmpty ? null : id;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
@@ -115,12 +129,17 @@ class _CallsRowTile extends StatelessWidget {
     // Pending incoming request (C3 (a)): no name, no picture, no message
     // content; only the call label.
     final unknown = pendingIncomingContactRequest(room, contactsCache) != null;
+    final request = latestContactRequestEvent(room);
     final name = unknown
         ? ''
-        : contactRequestRoomTitle(room, contactsCache, l10n);
+        : _calledId(request, contactsCache) ??
+              contactRequestRoomTitle(room, contactsCache, l10n);
     final latest = row.latest;
+    // A contact request can be called back in its own room, from both sides.
     final canCall =
-        matrix.voipPlugin != null && !room.isArchived && room.isDirectChat;
+        matrix.voipPlugin != null &&
+        !room.isArchived &&
+        (room.isDirectChat || request != null);
 
     return ContactListRow(
       key: ValueKey('CallsRow-${room.id}'),

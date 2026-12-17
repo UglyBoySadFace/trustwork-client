@@ -6,13 +6,16 @@ import 'package:matrix/matrix.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fluffychat/utils/call_history/call_history_entry.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
+import 'package:fluffychat/utils/groups/group_room_extension.dart';
 
 export 'package:fluffychat/utils/call_history/call_history_entry.dart';
 
 /// Loads the locally stored timeline events of [room].
 typedef CallEventLoader = Future<List<Event>> Function(Room room);
 
-/// Client-side call history of 1:1 (direct) rooms, derived from the
+/// Client-side call history of 1:1 rooms (direct chats and rooms of contact
+/// requests that aren't accepted yet), derived from the
 /// `m.call.invite` / `answer` / `hangup` / `reject` events that are already in
 /// the local timeline store. History is never paginated from the server, so
 /// calls older than the cached timeline don't appear.
@@ -30,7 +33,13 @@ class CallHistoryService {
     CallEventLoader? loadEvents,
     bool Function(Room room)? includeRoom,
   }) : _loadEvents = loadEvents ?? _loadFromDatabase,
-       _includeRoom = includeRoom ?? ((room) => room.isDirectChat);
+       _includeRoom = includeRoom ?? _isOneToOne;
+
+  /// The room of a contact request isn't a direct chat until the request is
+  /// accepted, but people can already call each other in it.
+  static bool _isOneToOne(Room room) =>
+      room.isDirectChat ||
+      (room.membership == Membership.join && !room.isSpace && !room.isGroupRoom);
 
   static final Expando<CallHistoryService> _instances = Expando();
 
@@ -95,7 +104,7 @@ class CallHistoryService {
     yield* _controller.stream;
   }
 
-  /// Waits for the first sync, scans every direct room once and subscribes to
+  /// Waits for the first sync, scans every 1:1 room once and subscribes to
   /// live call events. Safe to call repeatedly.
   Future<void> start() => _started ??= _start();
 
@@ -175,6 +184,9 @@ class CallHistoryService {
             await client.encryption?.decryptRoomEvent(event, store: true) ??
             event;
       }
+      // The Calls tab tells by the request who the call was with, and several
+      // calls can push it out of the index's own, shorter scan.
+      if (!room.isDirectChat) ContactRequestEventIndex.record(event);
       if (callEventTypes.contains(event.type)) result.add(event);
     }
     return result;
@@ -253,7 +265,10 @@ class CallHistoryService {
           room.directChatMatrixID ??
           callEvents
               .map((e) => e.senderId)
-              .firstWhere((id) => id != myId, orElse: () => '');
+              .where((id) => id != myId)
+              .firstOrNull ??
+          invite.content.tryGet<String>('invitee') ??
+          '';
 
       result.add(
         CallHistoryEntry(

@@ -21,23 +21,17 @@ String contactRequestRoomTitle(Room room, ContactsCache cache, L10n l10n) {
   final crEvent = latestContactRequestEvent(room);
 
   if (crEvent != null) {
-    final myId = room.client.userID;
-    final requesterMxid =
-        crEvent.content.tryGet<String>('requester_matrix_id') ??
-        crEvent.senderId;
-    final targetMxid = crEvent.content.tryGet<String>('target_matrix_id') ?? '';
-    final otherMxid = requesterMxid == myId ? targetMxid : requesterMxid;
+    final otherMxid = contactRequestPeer(crEvent) ?? '';
 
     if (otherMxid.isNotEmpty && cache.isContact(otherMxid)) {
       return cache.label(otherMxid);
     }
 
-    if (crEvent.senderId == myId) {
+    if (crEvent.senderId == room.client.userID) {
       return 'Pending request';
     }
     final requester =
-        crEvent.content.tryGet<String>('requester_display_name') ??
-        requesterMxid;
+        crEvent.content.tryGet<String>('requester_display_name') ?? otherMxid;
     // Sent on behalf of a company: say so, a bare name would read as a
     // private person.
     final business = contactRequestBusiness(crEvent);
@@ -56,6 +50,16 @@ String contactRequestRoomTitle(Room room, ContactsCache cache, L10n l10n) {
 }
 
 const String contactRequestEventType = 'com.trustwork.contact_request';
+
+/// The other party of the contact request [crEvent]: who I asked, or who asked
+/// me.
+String? contactRequestPeer(Event crEvent) {
+  final requester =
+      crEvent.content.tryGet<String>('requester_matrix_id') ?? crEvent.senderId;
+  return requester == crEvent.room.client.userID
+      ? crEvent.content.tryGet<String>('target_matrix_id')
+      : requester;
+}
 
 /// The company the requester of the contact request [crEvent] was acting for
 /// when they sent it (the card's `business`), or null for a personal request.

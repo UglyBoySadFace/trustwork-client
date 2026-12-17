@@ -13,10 +13,12 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/calls/calls_page.dart';
 import 'package:fluffychat/utils/call_history/call_history_service.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
+import 'package:fluffychat/utils/voip_plugin.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/trustwork/contact_list_row.dart';
 import 'package:fluffychat/widgets/trustwork/contact_list_switch_call.dart';
 import '../../design_goldens/golden_harness.dart';
+import '../../utils/fake_call_to_connect_voip.dart';
 import '../../utils/test_client.dart';
 import '../../utils/trustwork_test_helpers.dart';
 
@@ -31,6 +33,11 @@ void main() {
     client = await prepareTestClient(loggedIn: true);
   });
 
+  // The seeded events are all there is: reading the client's other rooms from
+  // the database would leave timers behind.
+  CallHistoryService newService() =>
+      CallHistoryService(client, loadEvents: (_) async => const []);
+
   Event invite(Room room, String sender, DateTime at, String callId) => Event(
     content: <String, dynamic>{'call_id': callId, 'version': '1'},
     type: EventTypes.CallInvite,
@@ -44,13 +51,15 @@ void main() {
     WidgetTester tester,
     CallHistoryService service, {
     Map<String, String> contacts = const {},
+    VoipPlugin? voipPlugin,
   }) async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       ContactsCache.storageKey: jsonEncode(contacts),
     });
     final prefs = await tester.runAsync(SharedPreferences.getInstance);
     final state = TestMatrixState(client: client, store: prefs)
-      ..contactsCache.loadFromStore(prefs!);
+      ..contactsCache.loadFromStore(prefs!)
+      ..voipPlugin = voipPlugin;
     await pumpDesignFrame(
       tester,
       Provider<MatrixState>.value(
@@ -62,7 +71,7 @@ void main() {
   }
 
   testWidgets('empty state once loaded', (tester) async {
-    final service = CallHistoryService(client)
+    final service = newService()
       ..debugSeed(Room(id: '!empty:server', client: client), const []);
     await pump(tester, service);
     expect(find.text('No calls yet'), findsOneWidget);
@@ -70,7 +79,7 @@ void main() {
   });
 
   testWidgets('a New call button, even with no calls yet', (tester) async {
-    final service = CallHistoryService(client)
+    final service = newService()
       ..debugSeed(Room(id: '!empty:server', client: client), const []);
     await pump(tester, service);
     expect(find.byTooltip('New call'), findsOneWidget);
@@ -102,7 +111,7 @@ void main() {
       () => client.rooms.removeWhere((r) => r == known || r == stranger),
     );
 
-    final service = CallHistoryService(client)
+    final service = newService()
       ..debugSeed(known, [
         invite(
           known,
@@ -133,6 +142,56 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('a request of mine shows the number I called; both sides can '
+      'be called back', (tester) async {
+    final now = DateTime.now();
+    Room requestRoom(String id, {required String from, required String to}) {
+      final room = Room(id: id, client: client);
+      room.lastEvent = Event(
+        content: <String, dynamic>{
+          'request_id': 1,
+          'requester_matrix_id': from,
+          'target_matrix_id': to,
+        },
+        type: 'com.trustwork.contact_request',
+        eventId: '\$cr$id',
+        senderId: from,
+        originServerTs: now,
+        room: room,
+      );
+      client.rooms.add(room);
+      addTearDown(() => client.rooms.remove(room));
+      return room;
+    }
+
+    const stranger = '@u420776836170:server';
+    final mine = requestRoom('!mine:server', from: client.userID!, to: stranger);
+    final theirs = requestRoom(
+      '!theirs:server',
+      from: '@mallory:server',
+      to: client.userID!,
+    );
+    final service = newService()
+      ..debugSeed(mine, [invite(mine, client.userID!, now, 'm')])
+      ..debugSeed(theirs, [invite(theirs, '@mallory:server', now, 't')]);
+    await pump(tester, service, voipPlugin: FakeVoipPlugin(FakeVoip(client)));
+
+    final rows = {
+      for (final row in tester.widgetList<ContactListRow>(
+        find.byType(ContactListRow),
+      ))
+        row.key: row,
+    };
+    final mineRow = rows[const ValueKey('CallsRow-!mine:server')]!;
+    final theirsRow = rows[const ValueKey('CallsRow-!theirs:server')]!;
+    expect(mineRow.name, '420 776 836 170');
+    expect(theirsRow.unknown, isTrue);
+    for (final row in [mineRow, theirsRow]) {
+      expect((row.trailingOverride! as ContactListSwitchCall).onCall, isNotNull);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('tap: contacts open Last call information, others the chat', (
     tester,
   ) async {
@@ -156,7 +215,7 @@ void main() {
         client.accountData['m.direct'] = previous;
       }
     });
-    final service = CallHistoryService(client)
+    final service = newService()
       ..debugSeed(contact, [invite(contact, '@bob:server', now, 'c1')])
       ..debugSeed(other, [
         invite(
