@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:ui';
@@ -129,9 +130,19 @@ Future<void> notificationTap(
       await client.roomsLoading;
       await client.accountDataLoading;
       if (client.getRoomById(roomId) == null) {
-        await client
-            .waitForRoomInSync(roomId)
-            .timeout(const Duration(seconds: 30));
+        // Not synced yet, or gone: a declined request or a removed contact
+        // takes the chat along. Don't leave the user waiting for that one.
+        try {
+          await client
+              .waitForRoomInSync(roomId)
+              .timeout(const Duration(seconds: 10));
+        } on TimeoutException {
+          Logs().i('Room $roomId of the tapped notification is gone');
+        }
+        if (client.getRoomById(roomId) == null) {
+          router.go('/rooms');
+          return;
+        }
       }
       router.go(
         client.getRoomById(roomId)?.membership == Membership.invite

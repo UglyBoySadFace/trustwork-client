@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
+import 'package:fluffychat/utils/trustwork_identity.dart';
 
 class OutgoingRequestsTab extends StatefulWidget {
   const OutgoingRequestsTab({super.key});
@@ -109,8 +110,9 @@ class _OutgoingRequestsTabState extends State<OutgoingRequestsTab> {
         itemBuilder: (context, i) {
           final req = requests[i];
           final target = req.target;
-          final title = target != null ? target.displayName : req.targetMatrixId;
-          final subtitle = target?.matrixUserId ?? req.targetMatrixId;
+          final number = formatTrustworkId(req.targetMatrixId);
+          final subtitle = number.isEmpty ? req.targetMatrixId : number;
+          final title = target?.displayName ?? subtitle;
           final statusColor = _statusColor(req.status, theme.colorScheme);
           return ListTile(
             title: Text(title),

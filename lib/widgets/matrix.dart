@@ -20,8 +20,11 @@ import 'package:url_launcher/url_launcher_string.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/onboarding/onboarding_flow_coordinator.dart';
+import 'package:fluffychat/utils/accept_contact_request.dart';
 import 'package:fluffychat/utils/business/business_accounts_service.dart';
 import 'package:fluffychat/utils/client_manager.dart';
+import 'package:fluffychat/utils/contact_request_room_title.dart';
+import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
 import 'package:fluffychat/utils/extra_id_stamps.dart';
@@ -29,6 +32,7 @@ import 'package:fluffychat/utils/full_screen_intent_helper.dart';
 import 'package:fluffychat/utils/groups/group_room_extension.dart';
 import 'package:fluffychat/utils/groups/groups_service.dart';
 import 'package:fluffychat/utils/init_with_restore.dart';
+import 'package:fluffychat/utils/matrix_profile_privacy.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
@@ -243,36 +247,20 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
       : null;
   final Map<String, int> linuxNotificationIds = {};
 
-  Future<void> _syncDisplayName() async {
+  Future<void> _loadOwnIdentity() async {
     final c = client;
     if (!c.isLogged() || c.userID == null) return;
-
-    // Resolve the display name from our middleware (BankID source of truth).
-    // Fall back to the MXID localpart so the Synapse profile row is at least
-    // created even when the Trustwork API is temporarily unavailable.
-    String displayName;
     try {
       final profile = await TrustworkApiService.instance.getMe();
-      displayName = profile.displayName;
+      trustworkDisplayName = profile.displayName;
       trustworkPhone = profile.phone;
     } catch (e) {
-      Logs().w('[TW] getMe failed during display name sync, using localpart: $e');
-      displayName = c.userID!.localpart ?? c.userID!;
+      Logs().w('[TW] getMe failed, using the localpart as my name: $e');
+      trustworkDisplayName = c.userID!.localpart ?? c.userID!;
       // Don't keep a previous account's number around.
       trustworkPhone = null;
     }
-
-    trustworkDisplayName = displayName;
-
-    try {
-      await c.setProfileField(
-        c.userID!,
-        'displayname',
-        {'displayname': displayName},
-      );
-    } catch (e) {
-      Logs().w('[TW] setProfileField failed: $e');
-    }
+    await clearMatrixDisplayName(c);
   }
 
   @override
@@ -283,7 +271,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     BusinessAccountsService.instance.loadFromStore(store);
     if (widget.clients.any((c) => c.isLogged())) {
       unawaited(_refreshContactsAndMarkDms(client));
-      unawaited(_syncDisplayName());
+      unawaited(_loadOwnIdentity());
     }
     initMatrix();
     _twAuthExpiredSub =
@@ -426,6 +414,11 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
         .where((update) => update.state.content['membership'] == 'leave')
         .listen((update) {
           if (update.state.stateKey == c.userID) {
+            // The chat is gone, so is what its notification would open.
+            unawaited(
+              backgroundPush?.cancelNotification(update.roomId) ??
+                  Future<void>.value(),
+            );
             unawaited(_refreshContactsAndMarkDms(c));
           } else {
             unawaited(
@@ -437,7 +430,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
             );
           }
         });
-    // Caller-side unlock for call-to-connect: the callee stamps a
+    // The requester's side of an accepted contact request: the target posts a
     // com.trustwork.contact_accepted event into the (encrypted) DM room. Match
     // it to refresh contacts and unlock the caller's UI. onTimelineEvent emits
     // raw events, so an event whose Megolm key arrived late is still typed
@@ -446,8 +439,9 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     _contactAcceptedSubs[name] ??= c.onTimelineEvent.stream
         .where(
           (e) =>
-              e.type == 'com.trustwork.contact_accepted' ||
-              e.type == EventTypes.Encrypted,
+              e.type == contactAcceptedEventType ||
+              e.type == EventTypes.Encrypted ||
+              _opensMyRequest(c, e),
         )
         .listen((e) => unawaited(_handleMaybeContactAccepted(c, e)));
     // A new contact request card for me: the middleware knows which of my
@@ -577,6 +571,12 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
   void initMatrix() {
     for (final c in widget.clients) {
       _registerSubs(c.clientName);
+      // Whoever is already logged in gets rules added by an app update too.
+      unawaited(
+        (c.accountDataLoading ?? Future<void>.value()).then(
+          (_) => ensureTrustworkPushRules(c),
+        ),
+      );
     }
 
     if (PlatformInfos.isMobile) {
@@ -646,6 +646,14 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     voipPlugin = VoipPlugin(this);
   }
 
+  /// Whether [event] is the middleware lifting the lock on the room of a
+  /// request I sent. It happens on every accept, so it covers the target's
+  /// app not getting to post its contact_accepted event.
+  bool _opensMyRequest(Client c, Event event) =>
+      event.type == EventTypes.RoomPowerLevels &&
+      event.content.tryGetMap<String, Object?>('users')?[c.userID] == 100 &&
+      latestContactRequestEvent(event.room)?.senderId == c.userID;
+
   /// Handles a timeline event that may be a com.trustwork.contact_accepted
   /// unlock signal. Encrypted events get a decryption retry before matching so
   /// a late-arriving Megolm key doesn't leave the caller's UI silently locked.
@@ -661,7 +669,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
         );
         return;
       }
-      if (e.type != 'com.trustwork.contact_accepted') return;
+      if (e.type != contactAcceptedEventType) return;
     }
     unawaited(_refreshContactsAndMarkDms(c));
   }
@@ -720,12 +728,7 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
         continue;
       }
       if (room.isDirectChat) continue;
-      final participants = room.getParticipants();
-      if (participants.length != 2) continue;
-      final otherId = participants
-          .where((m) => m.id != c.userID)
-          .map((m) => m.id)
-          .firstOrNull;
+      final otherId = roomPartner(room);
       if (otherId == null) continue;
       if (contactsCache.isContact(otherId)) {
         unawaited(room.addToDirectChat(otherId));

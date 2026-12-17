@@ -12,6 +12,7 @@ import 'package:fluffychat/utils/extra_id_stamps.dart';
 import 'package:fluffychat/utils/groups/groups_service.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/room_status_extension.dart';
+import 'package:fluffychat/utils/trustwork_events.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/hover_builder.dart';
@@ -83,6 +84,10 @@ class ChatListItem extends StatelessWidget {
         ? pendingRequest.content.tryGet<String>('requester_display_name') ??
               displayname
         : contactsCache.label(directChatMatrixId ?? '');
+
+    final cardPreview = lastEvent == null
+        ? null
+        : trustworkEventPreview(lastEvent, L10n.of(context));
 
     final needLastEventSender =
         lastEvent != null &&
@@ -329,27 +334,8 @@ class ChatListItem extends StatelessWidget {
                               maxLines: 1,
                               softWrap: false,
                             )
-                          : lastEvent?.type == 'com.trustwork.contact_request'
-                          ? Text(L10n.of(context).contactRequestListPreview)
-                          : lastEvent?.type == 'com.trustwork.group_invite'
-                          ? Text(
-                              L10n.of(context).groupInviteListPreview(
-                                lastEvent!.content.tryGet<String>(
-                                      'group_name',
-                                    ) ??
-                                    '',
-                              ),
-                            )
-                          : lastEvent?.type ==
-                                'com.trustwork.suggestion_created'
-                          ? Text(
-                              L10n.of(context).suggestionListPreview(
-                                lastEvent!.content.tryGet<String>(
-                                      'group_name',
-                                    ) ??
-                                    '',
-                              ),
-                            )
+                          : cardPreview != null
+                          ? Text(cardPreview)
                           : FutureBuilder(
                               key: ValueKey(
                                 '${lastEvent?.eventId}_${lastEvent?.type}_${lastEvent?.redacted}',
@@ -564,13 +550,14 @@ class _BusinessPreview extends StatelessWidget {
             Text(
               lastEvent == null
                   ? l10n.noMessagesYet
-                  : lastEvent.calcLocalizedBodyFallback(
-                      MatrixLocals(l10n),
-                      hideReply: true,
-                      hideEdit: true,
-                      plaintextBody: true,
-                      removeMarkdown: true,
-                    ),
+                  : trustworkEventPreview(lastEvent, l10n) ??
+                        lastEvent.calcLocalizedBodyFallback(
+                          MatrixLocals(l10n),
+                          hideReply: true,
+                          hideEdit: true,
+                          plaintextBody: true,
+                          removeMarkdown: true,
+                        ),
             ),
       ],
     );

@@ -42,7 +42,7 @@ void main() {
         'requester_matrix_id': requester,
         'requester_display_name': 'Bob',
         'target_matrix_id': senderId == client.userID
-            ? '@carol:server'
+            ? '@42055566677:server'
             : client.userID,
         'status': 'pending',
         'initial_message': ?initialMessage,
@@ -175,7 +175,7 @@ void main() {
       tester.widget<ContactListRow>(find.byType(ContactListRow)).unknown,
       isFalse,
     );
-    expect(find.text('Pending request', findRichText: true), findsOneWidget);
-    expect(find.text('Contact request'), findsOneWidget);
+    expect(find.text('420 555 666 77', findRichText: true), findsOneWidget);
+    expect(find.text('Request sent, waiting for a reply'), findsOneWidget);
   });
 }
