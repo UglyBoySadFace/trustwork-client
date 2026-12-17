@@ -192,7 +192,9 @@ class MyCallingPage extends State<Calling> {
   double? _localVideoWidth;
   EdgeInsetsGeometry? _localVideoMargin;
   CallState? _state;
-  bool _speakerOn = false;
+  // The SDK starts voice calls on the earpiece (or a headset) and video calls
+  // on the loudspeaker.
+  late bool _speakerOn = !voiceonly;
   CallStats? _callStats;
   Timer? _statsTimer;
   Timer? _clearTimer;
@@ -572,12 +574,31 @@ class MyCallingPage extends State<Calling> {
       }
     });
     _state = call.state;
-    if (_state == CallState.kConnected) _startDurationTimer();
+    if (_state == CallState.kConnected) {
+      unawaited(_preferHeadsetForVideo());
+      _startDurationTimer();
+    }
 
     try {
       // Enable wakelock for all call types to prevent CPU sleep dropping audio
       unawaited(WakelockPlus.enable());
     } catch (_) {}
+  }
+
+  /// The SDK forces the loudspeaker for video calls, also when a headset is
+  /// connected. Gives the sound back to the headset.
+  Future<void> _preferHeadsetForVideo() async {
+    if (voiceonly || kIsWeb) return;
+    try {
+      await Helper.setSpeakerphoneOnButPreferBluetooth();
+      final outputs = await Helper.audiooutputs;
+      // Android device kinds and iOS port types of what is built in.
+      const builtIn = {'speaker', 'earpiece', 'Speaker', 'Receiver'};
+      final headset = outputs.any((o) => !builtIn.contains(o.groupId));
+      if (mounted) setState(() => _speakerOn = !headset);
+    } catch (e, s) {
+      Logs().w('[VOIP] audio route for the video call failed', e, s);
+    }
   }
 
   void cleanUp() {
@@ -694,6 +715,9 @@ class MyCallingPage extends State<Calling> {
 
     if (state == CallState.kConnected) {
       _stopCallSound();
+      // Only once: an ICE restart connects again, and by then the user may
+      // have chosen otherwise.
+      if (_connectedAt == null) unawaited(_preferHeadsetForVideo());
       if (kDebugMode) _startStatsPolling();
       _startDurationTimer();
       // A call that connected ends normally, even after a decline.
