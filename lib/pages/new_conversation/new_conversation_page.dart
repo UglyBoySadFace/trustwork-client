@@ -9,6 +9,7 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/call_to_connect.dart';
+import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/restricted_user_search.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
@@ -78,7 +79,7 @@ class _NewConversationPageState extends State<NewConversationPage> {
   /// Opens the contact's chat, or calls them.
   Future<void> _openContact(String mxid, String name) async {
     final client = Matrix.of(context).client;
-    final room = client.getRoomById(client.getDirectChatFromUserId(mxid) ?? '');
+    final room = findContactRoom(client, mxid);
     if (room == null) {
       // No 1:1 room synced yet: the user dialog can start one.
       await UserDialog.show(
@@ -142,7 +143,8 @@ class _NewConversationPageState extends State<NewConversationPage> {
         if (matrix.contactsCache.isContact(mxid)) {
           _snack(l10n.alreadyConnected);
         } else {
-          context.go('/rooms/contacts/requests');
+          _snack(l10n.theyAskedYouFirst);
+          context.go(incomingRequestLocation(matrix.client, mxid));
         }
       } else {
         _snack(TrustworkApiService.friendlyError(e));

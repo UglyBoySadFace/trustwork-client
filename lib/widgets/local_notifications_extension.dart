@@ -15,6 +15,7 @@ import 'package:fluffychat/utils/client_download_content_extension.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/push_helper.dart';
+import 'package:fluffychat/utils/trustwork_events.dart';
 import 'package:fluffychat/widgets/fluffy_chat_app.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 
@@ -31,21 +32,24 @@ extension LocalNotificationsExtension on MatrixState {
       }
     }
 
-    final title = contactRequestRoomTitle(
-      event.room,
-      contactsCache,
-      L10n.of(context),
-    );
-    final body = await event.calcLocalizedBody(
-      MatrixLocals(L10n.of(context)),
-      withSenderNamePrefix:
-          !event.room.isDirectChat ||
-          event.room.lastEvent?.senderId == client.userID,
-      plaintextBody: true,
-      hideReply: true,
-      hideEdit: true,
-      removeMarkdown: true,
-    );
+    if (isSilentEvent(event, client.userID)) return;
+
+    final card = trustworkNotification(event, contactsCache, L10n.of(context));
+    final title =
+        card?.title ??
+        contactRequestRoomTitle(event.room, contactsCache, L10n.of(context));
+    final body =
+        card?.body ??
+        await event.calcLocalizedBody(
+          MatrixLocals(L10n.of(context)),
+          withSenderNamePrefix:
+              !event.room.isDirectChat ||
+              event.room.lastEvent?.senderId == client.userID,
+          plaintextBody: true,
+          hideReply: true,
+          hideEdit: true,
+          removeMarkdown: true,
+        );
 
     if (kIsWeb) {
       final avatarUrl = event.senderFromMemoryOrFallback.avatarUrl;

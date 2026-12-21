@@ -1,6 +1,8 @@
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/accept_contact_request.dart';
+import 'package:fluffychat/utils/trustwork_events.dart';
 
 extension VisibleInGuiExtension on List<Event> {
   List<Event> filterByVisibleInGui({
@@ -39,10 +41,7 @@ extension IsStateExtension on Event {
       // — but always show our own Trustwork events regardless of that setting
       (!AppSettings.hideUnknownEvents.value ||
           isEventTypeKnown ||
-          type == 'com.trustwork.contact_request' ||
-          type == 'com.trustwork.data_request' ||
-          type == 'com.trustwork.group_invite' ||
-          type == 'com.trustwork.suggestion_created');
+          trustworkCardEventTypes.contains(type));
 
   bool get isState => !{
     EventTypes.Message,
@@ -61,6 +60,8 @@ extension IsStateExtension on Event {
   bool get isKnownHiddenStates =>
       {PollEventContent.responseType}.contains(type) ||
       type.startsWith('m.key.verification.') ||
+      // Only refreshes the requester's app; their request card says it.
+      type == contactAcceptedEventType ||
       // Pure metadata stamped by GroupInvitePage to carry a decision
       // timestamp for GroupInviteBubble — never meant to render as its own
       // timeline entry.

@@ -13,6 +13,7 @@ import 'package:fluffychat/utils/voip/start_voip_call.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/pages/contact_info/contact_info_page.dart';
 import 'package:fluffychat/utils/business/business_accounts_service.dart';
+import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/trustwork/call_button.dart';
 import 'package:fluffychat/widgets/trustwork/chat_start.dart';
@@ -120,9 +121,7 @@ class _BusinessMemberPageState extends State<BusinessMemberPage> {
     final isMe = widget.matrixUserId == client.userID;
     // A chat exists only with accepted contacts; colleagues who aren't one
     // can't be messaged or called from here.
-    final room = client.getRoomById(
-      client.getDirectChatFromUserId(widget.matrixUserId) ?? '',
-    );
+    final room = findContactRoom(client, widget.matrixUserId);
     final reachable =
         !isMe &&
         room != null &&

@@ -500,5 +500,6 @@ void main() {
 
 class _NoL10n implements L10n {
   @override
-  dynamic noSuchMethod(Invocation invocation) => '';
+  dynamic noSuchMethod(Invocation invocation) =>
+      invocation.memberName == #pendingRequest ? 'Pending request' : '';
 }

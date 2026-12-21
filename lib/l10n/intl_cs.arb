@@ -1169,7 +1169,7 @@
         "type": "String",
         "placeholders": {}
     },
-    "newMessageInFluffyChat": "💬 Nová zpráva ve FluffyChatu",
+    "newMessageInFluffyChat": "💬 Nová zpráva v Trustworku",
     "@newMessageInFluffyChat": {
         "type": "String",
         "placeholders": {}
@@ -3962,5 +3962,17 @@
     "extraIdRemovePictureMessage": "Nový obrázek můžete kdykoli přidat.",
     "extraIdCopied": "Extra ID {number} zkopírováno",
     "extraIdCallingBecause": "Volá kvůli: {label}",
-    "extraIdVia": "Přes Extra ID: {label}"
+    "extraIdVia": "Přes Extra ID: {label}",
+    "notifyContactRequest": "se s vámi chce spojit",
+    "notifyContactRequestMessage": "Žádost o kontakt: {message}",
+    "notifyContactAccepted": "přijal(a) vaši žádost o kontakt",
+    "notifyDataRequest": "vás žádá o sdílení údajů",
+    "contactRequestSentPreview": "Žádost odeslána, čeká na odpověď",
+    "businessInviteListPreview": "Pozvánka do firemního účtu {name}",
+    "theyAskedYouFirst": "Tento člověk vám už žádost o kontakt poslal. Přijměte ji a budete spojeni.",
+    "notificationRuleContactAccepted": "Přijatá žádost o kontakt",
+    "notificationRuleContactAcceptedDescription": "Pošle uživateli oznámení, když někdo přijme jeho žádost o kontakt.",
+    "notificationRuleBusinessInvite": "Pozvánka do firemního účtu",
+    "notificationRuleBusinessInviteDescription": "Pošle uživateli oznámení, když ho někdo pozve do firemního účtu.",
+    "pendingRequest": "Odeslaná žádost"
 }

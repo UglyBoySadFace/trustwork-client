@@ -45,6 +45,7 @@ import 'package:fluffychat/pages/dialer/widgets/caller_header.dart';
 import 'package:fluffychat/pages/dialer/widgets/caller_shares_card.dart';
 import 'package:fluffychat/pages/dialer/widgets/incoming_call_view.dart';
 import 'package:fluffychat/pages/dialer/widgets/post_call_summary.dart';
+import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/utils/data_sharing/data_sharing_service.dart';
 import 'package:fluffychat/utils/data_sharing/individual_sharing_store.dart';
 import 'package:fluffychat/utils/data_sharing/shareable_field.dart';
@@ -170,8 +171,12 @@ class MyCallingPage extends State<Calling> {
   CallSession get call => widget.call;
 
   /// Who the call is with. The room of a contact request is not a direct chat
-  /// until it is accepted, so the call itself is the fallback.
-  String? get _peerMxid => call.room.directChatMatrixID ?? call.remoteUserId;
+  /// until it is accepted, on neither side, so the call itself and then the
+  /// request card are the fallbacks.
+  String? get _peerMxid =>
+      call.room.directChatMatrixID ??
+      call.remoteUserId ??
+      roomPartner(call.room);
 
   MediaStream? get remoteStream {
     if (call.getRemoteStreams.isNotEmpty) {
@@ -313,7 +318,7 @@ class MyCallingPage extends State<Calling> {
     _isOutgoing = call.isOutgoing;
     _voipPlugin = Matrix.of(context).voipPlugin;
     _identity = CallerIdentityViewModel(
-      peerMxid: call.room.directChatMatrixID ?? call.remoteUserId,
+      peerMxid: _peerMxid,
       isOutgoing: _isOutgoing,
       contactsCache: Matrix.of(context).contactsCache,
       fallbackName: call.room.getLocalizedDisplayname(),

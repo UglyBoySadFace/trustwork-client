@@ -10,6 +10,7 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/new_private_chat/new_private_chat_view.dart';
 import 'package:fluffychat/utils/call_to_connect.dart';
+import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/restricted_user_search.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
@@ -81,10 +82,9 @@ class NewPrivateChatController extends State<NewPrivateChat> {
 
   /// A contact's 1:1 chat, or the user dialog when none is synced yet.
   void openContact(Profile profile) {
-    final client = Matrix.of(context).client;
-    final roomId = client.getDirectChatFromUserId(profile.userId);
-    if (roomId != null && client.getRoomById(roomId) != null) {
-      context.go('/rooms/$roomId');
+    final room = findContactRoom(Matrix.of(context).client, profile.userId);
+    if (room != null) {
+      context.go('/rooms/${room.id}');
       return;
     }
     openUserModal(profile);
@@ -129,16 +129,21 @@ class NewPrivateChatController extends State<NewPrivateChat> {
       sendRequestStatus = null;
     });
     try {
-      final matrixClient = Matrix.of(context).client;
-      final knownRoomIds = matrixClient.rooms.map((r) => r.id).toSet();
-      await TrustworkApiService.instance.createContactRequest(
+      final client = Matrix.of(context).client;
+      final request = await TrustworkApiService.instance.createContactRequest(
         mxid,
         initialMessage: msg.isEmpty ? null : msg,
         extraId: pickedMxid == null ? null : pickedExtraId,
       );
+      // The middleware names the request's room: new, or the one from before
+      // when this re-sends a pending request.
+      final roomId = request.matrixRoomId;
+      final room = roomId == null
+          ? null
+          : await waitForJoinedRoom(client, roomId);
       if (!mounted) return;
       setState(() => isSendingRequest = false);
-      await _navigateToRequestRoom(matrixClient, mxid, knownRoomIds);
+      context.go(room == null ? '/rooms' : '/rooms/${room.id}');
     } on DioException catch (e) {
       if (!mounted) return;
       if (e.response?.statusCode == 409) {
@@ -172,33 +177,10 @@ class NewPrivateChatController extends State<NewPrivateChat> {
         SnackBar(content: Text(L10n.of(context).alreadyConnected)),
       );
     } else {
-      context.go('/rooms/contacts/requests');
-    }
-  }
-
-  // Waits up to 10s for the backend-created room to appear in the Matrix
-  // client, then navigates there. Snapshots known rooms before the API call
-  // so only genuinely new rooms are considered.
-  Future<void> _navigateToRequestRoom(
-    Client matrixClient,
-    String targetMxid,
-    Set<String> knownRoomIds,
-  ) async {
-    var roomId = _findNewRoom(matrixClient, targetMxid, knownRoomIds);
-    if (roomId == null) {
-      await for (final _ in matrixClient.onSync.stream.timeout(
-        const Duration(seconds: 10),
-        onTimeout: (sink) => sink.close(),
-      )) {
-        roomId = _findNewRoom(matrixClient, targetMxid, knownRoomIds);
-        if (roomId != null) break;
-      }
-    }
-    if (!mounted) return;
-    if (roomId != null) {
-      context.go('/rooms/$roomId');
-    } else {
-      context.go('/rooms');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.of(context).theyAskedYouFirst)),
+      );
+      context.go(incomingRequestLocation(matrix.client, mxid));
     }
   }
 
@@ -254,22 +236,6 @@ class NewPrivateChatController extends State<NewPrivateChat> {
         isSendingRequest = false;
       });
     }
-  }
-
-  // Finds a room that (a) wasn't there before the API call and (b) has the
-  // target as a member. Doesn't rely on lastEvent or m.direct.
-  static String? _findNewRoom(
-    Client client,
-    String targetMxid,
-    Set<String> knownRoomIds,
-  ) {
-    for (final room in client.rooms) {
-      if (knownRoomIds.contains(room.id)) continue;
-      if (room.getParticipants().any((m) => m.id == targetMxid)) {
-        return room.id;
-      }
-    }
-    return null;
   }
 
   Future<List<Profile>> _searchUser(String searchTerm) => Future.value(

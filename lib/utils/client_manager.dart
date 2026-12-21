@@ -18,6 +18,7 @@ import 'package:fluffychat/utils/custom_image_resizer.dart';
 import 'package:fluffychat/utils/init_with_restore.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/voip/call_event_buffer.dart';
+import 'package:fluffychat/utils/trustwork_events.dart';
 import 'matrix_sdk_extensions/flutter_matrix_dart_sdk_database/builder.dart';
 
 abstract class ClientManager {
@@ -148,7 +149,7 @@ abstract class ClientManager {
         EventTypes.Encrypted,
         EventTypes.Sticker,
         EventTypes.CallInvite,
-        'com.trustwork.contact_request',
+        ...trustworkCardEventTypes,
       },
     );
     // Before the first sync, which may already bring a call.

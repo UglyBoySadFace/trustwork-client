@@ -36,6 +36,9 @@ void main() {
         <String, Object?>{};
   });
 
+  /// The requests that accept something; looking one up is fine.
+  Iterable<String> accepts() => requests.where((r) => r.endsWith('/accept'));
+
   setUp(() async {
     mockSecureStorage();
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -151,7 +154,7 @@ void main() {
     await plugin.acceptContactRequestForCall(call);
     await pumpEventQueue();
 
-    expect(requests, isEmpty);
+    expect(accepts(), isEmpty);
   });
 
   test('being called back does not accept my own request', () async {
@@ -160,6 +163,6 @@ void main() {
 
     await plugin.acceptContactRequestForCall(call);
 
-    expect(requests, isEmpty);
+    expect(accepts(), isEmpty);
   });
 }

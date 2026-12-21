@@ -1397,7 +1397,7 @@
     "type": "String",
     "placeholders": {}
   },
-  "newMessageInFluffyChat": "💬 New message in FluffyChat",
+  "newMessageInFluffyChat": "💬 New message in Trustwork",
   "@newMessageInFluffyChat": {
     "type": "String",
     "placeholders": {}
@@ -4833,5 +4833,29 @@
   "extraIdCallingBecause": "Calling because: {label}",
   "@extraIdCallingBecause": {"placeholders": {"label": {"type": "String"}}},
   "extraIdVia": "Via Extra ID: {label}",
-  "@extraIdVia": {"placeholders": {"label": {"type": "String"}}}
+  "@extraIdVia": {"placeholders": {"label": {"type": "String"}}},
+  "notifyContactRequest": "wants to connect with you",
+  "@notifyContactRequest": {},
+  "notifyContactRequestMessage": "Contact request: {message}",
+  "@notifyContactRequestMessage": {"placeholders": {"message": {"type": "String"}}},
+  "notifyContactAccepted": "accepted your contact request",
+  "@notifyContactAccepted": {},
+  "notifyDataRequest": "is asking you to share information",
+  "@notifyDataRequest": {},
+  "contactRequestSentPreview": "Request sent, waiting for a reply",
+  "@contactRequestSentPreview": {},
+  "businessInviteListPreview": "Invitation to the business account of {name}",
+  "@businessInviteListPreview": {"placeholders": {"name": {"type": "String"}}},
+  "theyAskedYouFirst": "This person has already sent you a contact request. Accept it to connect.",
+  "@theyAskedYouFirst": {},
+  "notificationRuleContactAccepted": "Accepted contact request",
+  "@notificationRuleContactAccepted": {},
+  "notificationRuleContactAcceptedDescription": "Notifies the user when someone accepts their contact request.",
+  "@notificationRuleContactAcceptedDescription": {},
+  "notificationRuleBusinessInvite": "Business account invitation",
+  "@notificationRuleBusinessInvite": {},
+  "notificationRuleBusinessInviteDescription": "Notifies the user when someone invites them to a business account.",
+  "@notificationRuleBusinessInviteDescription": {},
+  "pendingRequest": "Pending request",
+  "@pendingRequest": {}
 }

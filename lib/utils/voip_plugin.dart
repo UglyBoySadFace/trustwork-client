@@ -12,6 +12,8 @@ import 'package:webrtc_interface/webrtc_interface.dart' hide Navigator;
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/dialer/dialer.dart';
+import 'package:fluffychat/utils/accept_contact_request.dart';
+import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/ringer_vibration.dart';
 import 'package:fluffychat/utils/trustwork_api_service.dart';
@@ -226,8 +228,12 @@ class VoipPlugin
 
   /// The com.trustwork.contact_request id stamped in [call]'s room, or null
   /// when this isn't a call-to-connect call.
-  Future<int?> contactRequestIdForCall(CallSession call) =>
-      _findContactRequestId(call.room);
+  Future<int?> contactRequestIdForCall(CallSession call) async {
+    final id = await _findContactRequestId(call.room);
+    final callerId = call.remoteUserId ?? roomPartner(call.room);
+    return id ??
+        (callerId == null ? null : await _pendingRequestIdFrom(callerId));
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState? state) {
@@ -356,6 +362,22 @@ class VoipPlugin
     return null;
   }
 
+  /// The pending request [mxid] sent me, asked from the middleware: a few
+  /// unanswered calls push the request card out of the scanned events.
+  Future<int?> _pendingRequestIdFrom(String mxid) async {
+    try {
+      final requests = await TrustworkApiService.instance
+          .getIncomingContactRequests();
+      return requests
+          .where((r) => r.requester.matrixUserId == mxid)
+          .firstOrNull
+          ?.id;
+    } catch (e) {
+      Logs().w('[CALL-CONNECT] looking up the request of $mxid failed: $e');
+      return null;
+    }
+  }
+
   // Calls whose contact request we already accepted (or are accepting), so
   // overlapping answer paths (in-app button + callkit action) don't fire the
   // accept twice. Entries are dropped on failure so a later path can retry.
@@ -367,25 +389,22 @@ class VoipPlugin
   /// deduped per callId.
   Future<void> acceptContactRequestForCall(CallSession call) async {
     if (!_contactAcceptedCallIds.add(call.callId)) return;
-    final requestId = await _findContactRequestId(
-      call.room,
-      onlyPending: true,
-    );
-    if (requestId == null) return;
     final room = call.room;
+    final callerId = call.remoteUserId ?? roomPartner(room);
+    // Answering a contact's call has nothing to accept, even when their old
+    // request card is still among the room's last events.
+    if (callerId == null || matrix.contactsCache.isContact(callerId)) return;
+    final requestId =
+        await _findContactRequestId(room, onlyPending: true) ??
+        await _pendingRequestIdFrom(callerId);
+    if (requestId == null) return;
     try {
-      await TrustworkApiService.instance.acceptContactRequest(requestId);
-      await matrix.contactsCache.refresh(matrix.store);
-      unawaited(matrix.refreshIncomingRequestCount());
-      // Not from the room's members: they may not be in memory yet.
-      final callerId = call.remoteUserId;
-      if (callerId != null) {
-        unawaited(room.addToDirectChat(callerId));
-      }
-      unawaited(
-        room
-            .sendEvent({}, type: 'com.trustwork.contact_accepted')
-            .catchError((_) => ''),
+      await acceptContactRequest(
+        matrix,
+        requestId: requestId,
+        requesterMxid: callerId,
+        room: room,
+        inCall: true,
       );
     } on DioException catch (e) {
       _contactAcceptedCallIds.remove(call.callId);

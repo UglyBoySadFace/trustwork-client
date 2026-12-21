@@ -12,6 +12,7 @@ import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat/chat_app_bar_title.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
 import 'package:fluffychat/utils/contacts/contacts_cache.dart';
+import 'package:fluffychat/utils/trustwork_identity.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/layouts/trustwork_background.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -172,9 +173,14 @@ void main() {
 
   testWidgets("requester's own pending room: no status line", (tester) async {
     final room = newRoom();
-    room.lastEvent = request(room, sender: client.userID!, target: _stranger);
+    room.lastEvent = request(
+      room,
+      sender: client.userID!,
+      target: '@42012345678:server',
+    );
     await pumpHeader(tester, room);
-    expect(find.text('Pending request'), findsOneWidget);
+    // Only the number it was sent to: who they are stays hidden.
+    expect(find.text(formatTrustworkId('@42012345678:server')), findsOneWidget);
     expect(find.text('(unknown)'), findsNothing);
     expect(find.text('(Verified)'), findsNothing);
   });
