@@ -13,6 +13,7 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_view.dart';
 import 'package:fluffychat/utils/contact_request_room_title.dart';
+import 'package:fluffychat/utils/hidden_chats.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -143,9 +144,10 @@ class ChatListController extends State<ChatList>
     }
   }
 
-  List<Room> get filteredRooms => Matrix.of(
-    context,
-  ).client.rooms.where(getRoomFilterByActiveFilter(activeFilter)).toList();
+  List<Room> get filteredRooms => Matrix.of(context).client.rooms
+      .where(getRoomFilterByActiveFilter(activeFilter))
+      .where((room) => !isChatHidden(room))
+      .toList();
 
   bool isSearchMode = false;
   Timer? _coolDown;
@@ -487,27 +489,40 @@ class ChatListController extends State<ChatList>
               ),
             ),
         ],
-        PopupMenuItem(
-          value: ChatContextAction.leave,
-          child: Row(
-            mainAxisSize: .min,
-            children: [
-              Icon(
-                Icons.delete_outlined,
-                color: Theme.of(context).colorScheme.onErrorContainer,
-              ),
-              const SizedBox(width: 12),
-              Text(
-                room.membership == Membership.invite
-                    ? L10n.of(context).delete
-                    : L10n.of(context).leave,
-                style: TextStyle(
+        if (canHideChat(room))
+          PopupMenuItem(
+            value: ChatContextAction.hide,
+            child: Row(
+              mainAxisSize: .min,
+              children: [
+                const Icon(Icons.visibility_off_outlined),
+                const SizedBox(width: 12),
+                Text(L10n.of(context).hideChat),
+              ],
+            ),
+          )
+        else
+          PopupMenuItem(
+            value: ChatContextAction.leave,
+            child: Row(
+              mainAxisSize: .min,
+              children: [
+                Icon(
+                  Icons.delete_outlined,
                   color: Theme.of(context).colorScheme.onErrorContainer,
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Text(
+                  room.membership == Membership.invite
+                      ? L10n.of(context).delete
+                      : L10n.of(context).leave,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onErrorContainer,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
         if (room.membership == Membership.invite)
           PopupMenuItem(
             value: ChatContextAction.block,
@@ -572,6 +587,18 @@ class ChatListController extends State<ChatList>
           '/settings/security/ignorelist',
           extra: inviteEvent?.senderId,
         );
+      case ChatContextAction.hide:
+        final messenger = ScaffoldMessenger.of(context);
+        final hidden = await showFutureLoadingDialog(
+          context: context,
+          future: () => hideChat(room),
+        );
+        if (hidden.error != null || !mounted) return;
+        setState(() {});
+        messenger.showSnackBar(
+          SnackBar(content: Text(L10n.of(context).chatHidden)),
+        );
+        return;
       case ChatContextAction.leave:
         final confirmed = await showOkCancelAlertDialog(
           context: context,
@@ -756,6 +783,7 @@ enum ChatContextAction {
   favorite,
   markUnread,
   mute,
+  hide,
   leave,
   addToSpace,
   block,

@@ -9,6 +9,7 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/call_to_connect.dart';
+import 'package:fluffychat/utils/contact_request_errors.dart';
 import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
@@ -341,7 +342,7 @@ class _SendRequestActionState extends State<_SendRequestAction> {
       }
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(TrustworkApiService.friendlyError(e))),
+        SnackBar(content: Text(contactRequestErrorText(e, L10n.of(context)))),
       );
     } catch (e) {
       if (!mounted) return;
@@ -433,7 +434,7 @@ class _CallToConnectActionState extends State<_CallToConnectAction> {
       }
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(TrustworkApiService.friendlyError(e))),
+        SnackBar(content: Text(contactRequestErrorText(e, L10n.of(context)))),
       );
     } catch (e) {
       if (!mounted) return;

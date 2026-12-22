@@ -3974,5 +3974,10 @@
     "notificationRuleContactAcceptedDescription": "Pošle uživateli oznámení, když někdo přijme jeho žádost o kontakt.",
     "notificationRuleBusinessInvite": "Pozvánka do firemního účtu",
     "notificationRuleBusinessInviteDescription": "Pošle uživateli oznámení, když ho někdo pozve do firemního účtu.",
-    "pendingRequest": "Odeslaná žádost"
+    "pendingRequest": "Odeslaná žádost",
+    "hideChat": "Skrýt chat",
+    "chatHidden": "Chat je skrytý. Znovu se objeví s další zprávou.",
+    "contactRequestNotSent": "Žádost se nepodařilo odeslat.",
+    "contactRequestYouBlockedThem": "Tohoto člověka jste zablokovali. Žádost mu pošlete, až ho v Nastavení odblokujete.",
+    "contactRequestStatusNotAccepted": "Nepřijato"
 }

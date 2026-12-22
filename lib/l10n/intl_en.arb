@@ -4857,5 +4857,15 @@
   "notificationRuleBusinessInviteDescription": "Notifies the user when someone invites them to a business account.",
   "@notificationRuleBusinessInviteDescription": {},
   "pendingRequest": "Pending request",
-  "@pendingRequest": {}
+  "@pendingRequest": {},
+  "hideChat": "Hide chat",
+  "@hideChat": {},
+  "chatHidden": "Chat hidden. It comes back with the next message.",
+  "@chatHidden": {},
+  "contactRequestNotSent": "The request couldn't be sent.",
+  "@contactRequestNotSent": {},
+  "contactRequestYouBlockedThem": "You have blocked this person. Unblock them in Settings to send a request.",
+  "@contactRequestYouBlockedThem": {},
+  "contactRequestStatusNotAccepted": "Not accepted",
+  "@contactRequestStatusNotAccepted": {}
 }

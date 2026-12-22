@@ -9,10 +9,10 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/config/trustwork_tokens.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/call_to_connect.dart';
+import 'package:fluffychat/utils/contact_request_errors.dart';
 import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/restricted_user_search.dart';
-import 'package:fluffychat/utils/trustwork_api_service.dart';
 import 'package:fluffychat/utils/trustwork_identity.dart';
 import 'package:fluffychat/utils/voip/start_voip_call.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/user_dialog.dart';
@@ -147,7 +147,7 @@ class _NewConversationPageState extends State<NewConversationPage> {
           context.go(incomingRequestLocation(matrix.client, mxid));
         }
       } else {
-        _snack(TrustworkApiService.friendlyError(e));
+        _snack(contactRequestErrorText(e, l10n));
       }
     } catch (e) {
       if (mounted) _snack(e.toLocalizedString(context));

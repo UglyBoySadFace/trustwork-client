@@ -32,8 +32,8 @@ class _OutgoingRequestsTabState extends State<OutgoingRequestsTab> {
       _error = null;
     });
     try {
-      final requests =
-          await TrustworkApiService.instance.getOutgoingContactRequests();
+      final requests = await TrustworkApiService.instance
+          .getOutgoingContactRequests();
       if (!mounted) return;
       setState(() {
         _requests = requests;
@@ -56,8 +56,9 @@ class _OutgoingRequestsTabState extends State<OutgoingRequestsTab> {
 
   String _statusLabel(String status, L10n l10n) => switch (status) {
     'accepted' => l10n.contactRequestStatusAccepted,
-    'declined' => l10n.contactRequestStatusDeclined,
-    'blocked' => l10n.contactRequestStatusBlocked,
+    // Neutral: a requester can't tell a block from a decline (the middleware
+    // reports both as declined; older versions still said blocked).
+    'declined' || 'blocked' => l10n.contactRequestStatusNotAccepted,
     _ => l10n.contactRequestStatusPending,
   };
 

@@ -10,6 +10,7 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/new_private_chat/new_private_chat_view.dart';
 import 'package:fluffychat/utils/call_to_connect.dart';
+import 'package:fluffychat/utils/contact_request_errors.dart';
 import 'package:fluffychat/utils/contact_rooms.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/restricted_user_search.dart';
@@ -151,7 +152,7 @@ class NewPrivateChatController extends State<NewPrivateChat> {
         return;
       }
       setState(() {
-        sendRequestError = TrustworkApiService.friendlyError(e);
+        sendRequestError = contactRequestErrorText(e, L10n.of(context));
         isSendingRequest = false;
       });
     } catch (e) {
@@ -226,7 +227,7 @@ class NewPrivateChatController extends State<NewPrivateChat> {
         return;
       }
       setState(() {
-        sendRequestError = TrustworkApiService.friendlyError(e);
+        sendRequestError = contactRequestErrorText(e, L10n.of(context));
         isSendingRequest = false;
       });
     } catch (e) {

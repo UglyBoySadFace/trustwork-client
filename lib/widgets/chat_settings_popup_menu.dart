@@ -8,13 +8,14 @@ import 'package:matrix/matrix.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/groups/group_room_extension.dart';
 import 'package:fluffychat/utils/groups/leave_group_action.dart';
+import 'package:fluffychat/utils/hidden_chats.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/trustwork/tw_icon.dart';
 import 'package:fluffychat/widgets/trustwork/upper_navbar.dart';
 import 'matrix.dart';
 
-enum ChatPopupMenuActions { details, mute, unmute, emote, leave, search }
+enum ChatPopupMenuActions { details, mute, unmute, emote, hide, leave, search }
 
 class ChatSettingsPopupMenu extends StatefulWidget {
   final Room room;
@@ -64,6 +65,20 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
           useRootNavigator: true,
           onSelected: (choice) async {
             switch (choice) {
+              case ChatPopupMenuActions.hide:
+                final router = GoRouter.of(context);
+                final messenger = ScaffoldMessenger.of(context);
+                final l10n = L10n.of(context);
+                final hidden = await showFutureLoadingDialog(
+                  context: context,
+                  future: () => hideChat(widget.room),
+                );
+                if (hidden.error != null) return;
+                router.go('/rooms');
+                messenger.showSnackBar(
+                  SnackBar(content: Text(l10n.chatHidden)),
+                );
+                break;
               case ChatPopupMenuActions.leave:
                 final router = GoRouter.of(context);
                 final confirmed = await showOkCancelAlertDialog(
@@ -162,7 +177,19 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                 ],
               ),
             ),
-            // 1:1 chats have no "leave": "Remove contact" in the details covers it.
+            // 1:1 chats are hidden, never left: "Remove contact" in the
+            // details ends the relationship.
+            if (canHideChat(widget.room))
+              PopupMenuItem<ChatPopupMenuActions>(
+                value: ChatPopupMenuActions.hide,
+                child: Row(
+                  children: [
+                    const Icon(Icons.visibility_off_outlined),
+                    const SizedBox(width: 12),
+                    Text(L10n.of(context).hideChat),
+                  ],
+                ),
+              ),
             if (widget.room.isGroupRoom)
               PopupMenuItem<ChatPopupMenuActions>(
                 value: ChatPopupMenuActions.leave,

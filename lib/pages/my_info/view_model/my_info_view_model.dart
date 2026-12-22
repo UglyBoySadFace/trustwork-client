@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:fluffychat/utils/call_history/call_history_service.dart';
+import 'package:fluffychat/utils/hidden_chats.dart';
 
 enum RecentActionType {
   directMessage,
@@ -170,7 +171,10 @@ class MyInfoViewModel extends ValueNotifier<MyInfoState> {
   void _updateRecents() {
     if (_disposed) return;
     value = value.copyWith(
-      recents: mergeRecents(rooms: client.rooms, calls: callHistory.entries),
+      recents: mergeRecents(
+        rooms: client.rooms.where((room) => !isChatHidden(room)),
+        calls: callHistory.entries,
+      ),
     );
   }
 
